@@ -16,6 +16,7 @@ class Settings {
     illustR18Badge.addListener(_saveIllustR18Badge);
     novelR18Badge.addListener(_saveNovelR18Badge);
     hideAi.addListener(_saveHideAi);
+    autoCheckUpdates.addListener(_saveAutoCheckUpdates);
   }
   static final instance = Settings._();
 
@@ -47,6 +48,10 @@ class Settings {
   /// it (`hidesWork` in feed.dart) and searches send it to Pixiv.
   final hideAi = ValueNotifier<bool>(false);
 
+  /// Settings → 关于 → 自动检查更新; on by default. `UpdateChecker.autoCheck`
+  /// reads it at start-up.
+  final autoCheckUpdates = ValueNotifier<bool>(true);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -72,6 +77,8 @@ class Settings {
         await prefs.getString('${_prefix}novelR18Badge'),
       );
       hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
+      autoCheckUpdates.value =
+          await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -122,6 +129,19 @@ class Settings {
       try {
         await (_prefs ??= SharedPreferencesAsync()).setBool(
           '${_prefix}hideAi',
+          on,
+        );
+      } catch (_) {}
+    }());
+  }
+
+  void _saveAutoCheckUpdates() {
+    if (_loading) return;
+    final on = autoCheckUpdates.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}autoCheckUpdates',
           on,
         );
       } catch (_) {}

@@ -14,6 +14,8 @@ import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
 import '../state/settings.dart';
+import '../update/update_check.dart';
+import '../update/update_sheet.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
 import 'ui.dart';
@@ -129,6 +131,31 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
     setState(() => _clearing = false);
     await _measure();
+  }
+
+  String? _updateLabel(UpdateChecker u) => switch (u.status) {
+    UpdateStatus.idle => null,
+    UpdateStatus.checking => '检查中…',
+    UpdateStatus.upToDate => '已是最新',
+    UpdateStatus.available => '新版本 ${u.available!.version}',
+    UpdateStatus.failed => '检查失败',
+  };
+
+  /// Always asks GitHub and always offers what it finds, skipped or not.
+  Future<void> _checkUpdate() async {
+    final u = UpdateChecker.instance;
+    if (u.status == UpdateStatus.checking) return;
+    try {
+      final release = await u.check();
+      if (!mounted) return;
+      if (release == null) {
+        showToast('已是最新版本');
+      } else {
+        await showUpdateSheet(context, release);
+      }
+    } catch (_) {
+      showToast('没能连上 GitHub，稍后再试');
+    }
   }
 
   void _pickCacheLimit() {
@@ -349,6 +376,29 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       _Row(label: 'PixNote', value: '版本 $appVersion'),
                       _Row(label: '非官方 Pixiv 客户端', labelLevel: 2),
+                      ListenableBuilder(
+                        listenable: UpdateChecker.instance,
+                        builder: (context, _) => _Row(
+                          label: '检查更新',
+                          value: _updateLabel(UpdateChecker.instance),
+                          onTap: _checkUpdate,
+                        ),
+                      ),
+                      _Row(
+                        label: '自动检查更新',
+                        chevron: false,
+                        onTap: () => Settings.instance.autoCheckUpdates.value =
+                            !Settings.instance.autoCheckUpdates.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.autoCheckUpdates,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.autoCheckUpdates.value = v,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ],

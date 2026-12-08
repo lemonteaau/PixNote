@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +18,7 @@ import 'state/bookmarks.dart';
 import 'state/history.dart';
 import 'state/session.dart';
 import 'state/settings.dart';
+import 'update/update_check.dart';
 import 'widgets/toast.dart';
 
 Future<void> main() async {
@@ -60,6 +63,14 @@ Future<void> main() async {
 
   Settings.instance.accent.addListener(rebuildAllWidgets);
   runApp(PixNoteApp(initialHomePage: initialPage));
+
+  // Once the home screen has settled: at most daily, quiet when offline.
+  unawaited(
+    Future<void>.delayed(
+      const Duration(seconds: 3),
+      UpdateChecker.instance.autoCheck,
+    ),
+  );
 }
 
 /// Widgets read `Palette.accent` straight from the settings, not through an
