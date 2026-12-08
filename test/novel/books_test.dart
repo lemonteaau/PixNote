@@ -221,6 +221,26 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     });
 
+    testWidgets('pick: says so when there is nothing else to merge', (
+      tester,
+    ) async {
+      final src = FakeSource()
+        ..userNovelList = [_novel(8, title: '別の連載', seriesId: 4), _novel(1)];
+      await tester.pumpWidget(
+        app(
+          BookPickPage(
+            author: testAuthor,
+            initial: _novel(1),
+            books: BookStore.memory(),
+            src: src,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('物語 1'), findsOneWidget);
+      expect(find.text('${testAuthor.name} 没有别的单篇小说可以合并'), findsOneWidget);
+    });
+
     testWidgets('book page lists the chapters and where reading stopped', (
       tester,
     ) async {

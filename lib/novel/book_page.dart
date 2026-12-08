@@ -667,13 +667,13 @@ class _BookPickPageState extends State<BookPickPage> {
                   if (i == 0) {
                     return _PickNote(
                       target == null
-                          ? '选出 ${widget.author.name} 的同一个故事的几篇，'
-                                '合成一本书按发布时间排好，之后可以拖动调整。'
-                                '已经是 pixiv 系列的不在这里。'
+                          ? '从 ${widget.author.name} 的小说里选出同一个故事的几篇，'
+                                '合成一本书，按发布时间排好，之后可以拖动调整。'
+                                'pixiv 系列本来就是一本，不在这里。'
                           : '选的几篇会按发布时间接在「${target.title}」后面。',
                     );
                   }
-                  if (i == rows.length + 1) return _footer(context);
+                  if (i == rows.length + 1) return _footer(context, rows);
                   final n = rows[i - 1];
                   final other = _books.bookOf(n.id);
                   return _PickRow(
@@ -713,7 +713,7 @@ class _BookPickPageState extends State<BookPickPage> {
     );
   }
 
-  Widget _footer(BuildContext context) {
+  Widget _footer(BuildContext context, List<Novel> rows) {
     final style = TextStyle(fontSize: 13, color: Palette.text(context, 2));
     Widget line(String text, {VoidCallback? onTap}) => GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -735,7 +735,16 @@ class _BookPickPageState extends State<BookPickPage> {
         child: Center(child: CupertinoActivityIndicator()),
       );
     }
-    if (_novels.isEmpty) return line('没有可以合并的小说');
+    // Only the novel the picker was opened from (or nothing) is listed:
+    // say so, rather than leave a list that cannot make a book.
+    final initial = widget.initial?.id;
+    if (_done && rows.every((n) => n.id == initial)) {
+      return line(
+        _target == null
+            ? '${widget.author.name} 没有别的单篇小说可以合并'
+            : '${widget.author.name} 没有别的单篇小说可以加入',
+      );
+    }
     return const SizedBox(height: 8);
   }
 }
