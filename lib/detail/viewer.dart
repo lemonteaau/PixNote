@@ -9,6 +9,7 @@ import '../app/physics.dart';
 import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import 'carousel.dart';
+import 'ugoira_view.dart';
 
 /// Full-screen image viewer (§10): black, Hero from the carousel page
 /// (`viewerOpen`), pinch / double-tap zoom 1×–4×, drag down to close at 1×
@@ -431,6 +432,8 @@ class _ViewerPageState extends State<_ViewerPage>
             fit: fit,
             placeholder: Colors.transparent,
           ),
+        // Over the original too: zoomed in, the animation keeps playing.
+        if (widget.index == 0 && i.isUgoira) UgoiraView(illust: i, fit: fit),
       ],
     );
     image = Center(

@@ -658,6 +658,11 @@ class WebPreviewSource implements PixivSource {
     final lastPage = parseInt(m['lastPage'], 1);
     return PageOf(items, p < lastPage && data.isNotEmpty ? '${p + 1}' : null);
   }
+
+  @override
+  Future<UgoiraMeta> ugoiraMeta(int id) async => UgoiraMeta.fromWebJson(
+    await _ajax('/ajax/illust/$id/ugoira_meta') as Map,
+  );
 }
 
 final _sizedThumb = RegExp(

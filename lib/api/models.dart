@@ -568,3 +568,56 @@ int _int(Object? v, [int fallback = 0]) {
 }
 
 int parseInt(Object? v, [int fallback = 0]) => _int(v, fallback);
+
+/// One frame of an ugoira: its file name inside the zip and how long it
+/// stays on screen, in milliseconds.
+class UgoiraFrame {
+  final String file;
+  final int delay;
+  const UgoiraFrame(this.file, this.delay);
+}
+
+/// What an ugoira needs to play: the zip of frames and each frame's delay.
+class UgoiraMeta {
+  /// Frames fitted into 600×600.
+  final String zip;
+
+  /// Frames at the uploaded size (up to 1920×1080); null when unknown.
+  final String? zipLarge;
+
+  final List<UgoiraFrame> frames;
+
+  const UgoiraMeta({required this.zip, this.zipLarge, required this.frames});
+
+  /// `/v1/ugoira/metadata`. The app API only lists the 600×600 zip; the
+  /// uploaded size sits next to it under the same name.
+  factory UgoiraMeta.fromAppJson(Map<String, dynamic> j) {
+    final m = (j['ugoira_metadata'] as Map?) ?? const {};
+    final zip = ((m['zip_urls'] as Map?)?['medium'] as String?) ?? '';
+    return UgoiraMeta(
+      zip: zip,
+      zipLarge: zip.contains('ugoira600x600')
+          ? zip.replaceFirst('ugoira600x600', 'ugoira1920x1080')
+          : null,
+      frames: _ugoiraFrames(m['frames']),
+    );
+  }
+
+  /// The web's `/ajax/illust/{id}/ugoira_meta` body.
+  factory UgoiraMeta.fromWebJson(Map j) {
+    final src = j['src'] as String? ?? '';
+    final original = j['originalSrc'] as String?;
+    return UgoiraMeta(
+      zip: src.isNotEmpty ? src : (original ?? ''),
+      zipLarge: (original == null || original.isEmpty || original == src)
+          ? null
+          : original,
+      frames: _ugoiraFrames(j['frames']),
+    );
+  }
+}
+
+List<UgoiraFrame> _ugoiraFrames(Object? list) => [
+  for (final f in (list as List?) ?? const [])
+    if (f is Map) UgoiraFrame(f['file'] as String? ?? '', _int(f['delay'])),
+];

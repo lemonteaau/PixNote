@@ -69,6 +69,9 @@ abstract class PixivSource {
   Future<List<TagSuggestion>> trendingTags();
   Future<PageOf<Illust>> searchIllusts(String word, {String? next});
   Future<PageOf<Novel>> searchNovels(String word, {String? next});
+
+  /// Frame list and zips of an ugoira (animated work).
+  Future<UgoiraMeta> ugoiraMeta(int id);
 }
 
 /// Pixiv's `search_ai_type`: 1 leaves AI-generated works out of search
