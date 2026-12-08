@@ -15,6 +15,7 @@ class Settings {
     cacheLimitMB.addListener(_saveCacheLimit);
     illustR18Badge.addListener(_saveIllustR18Badge);
     novelR18Badge.addListener(_saveNovelR18Badge);
+    hideAi.addListener(_saveHideAi);
   }
   static final instance = Settings._();
 
@@ -42,6 +43,10 @@ class Settings {
   final illustR18Badge = ValueNotifier<R18Badge>(R18Badge.all);
   final novelR18Badge = ValueNotifier<R18Badge>(R18Badge.all);
 
+  /// Settings → 浏览 → 隐藏 AI 生成的作品; off by default. Lists filter on
+  /// it (`hidesWork` in feed.dart) and searches send it to Pixiv.
+  final hideAi = ValueNotifier<bool>(false);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -66,6 +71,7 @@ class Settings {
       novelR18Badge.value = R18Badge.parse(
         await prefs.getString('${_prefix}novelR18Badge'),
       );
+      hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -104,6 +110,19 @@ class Settings {
         await (_prefs ??= SharedPreferencesAsync()).setInt(
           '${_prefix}cacheLimitMB',
           mb,
+        );
+      } catch (_) {}
+    }());
+  }
+
+  void _saveHideAi() {
+    if (_loading) return;
+    final on = hideAi.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}hideAi',
+          on,
         );
       } catch (_) {}
     }());

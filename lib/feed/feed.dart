@@ -5,20 +5,37 @@ import 'package:flutter/foundation.dart';
 import '../api/models.dart';
 import '../api/source.dart';
 import '../state/session.dart';
+import '../state/settings.dart';
 
 typedef Fetch<T> = Future<PageOf<T>> Function(String? next);
 
 /// A paged list: first load, refresh, load more. One per channel; kept alive
 /// with the page so the list and its scroll position survive tab switches.
+///
+/// With [hides], [items] leaves out what it matches. Everything loaded is
+/// kept, so when [hidesChanged] fires the list is filtered again in place:
+/// no reload, and turning the filter off brings the hidden works back.
 class Feed<T> extends ChangeNotifier {
-  Feed(this._fetch, {this.idOf});
+  Feed(this._fetch, {this.idOf, this.hides, this.hidesChanged}) {
+    hidesChanged?.addListener(_refilter);
+  }
 
   final Fetch<T> _fetch;
 
   /// For dropping duplicates across pages.
   final int Function(T)? idOf;
 
-  List<T> items = const [];
+  /// Items to leave out of [items]; read again on every page and whenever
+  /// [hidesChanged] fires.
+  final bool Function(T)? hides;
+  final Listenable? hidesChanged;
+
+  /// Pages in a row a load may fetch that leave nothing to show before it
+  /// gives up, so a list of only hidden works doesn't load forever.
+  static const maxHiddenPages = 10;
+
+  List<T> _all = const [];
+  List<T> _items = const [];
   String? _next;
   bool _hasMore = true;
   bool loading = false;
@@ -27,8 +44,24 @@ class Feed<T> extends ChangeNotifier {
   Object? error;
   int _generation = 0;
 
+  /// Pages fetched in a row whose works were all hidden.
+  int _hiddenRun = 0;
+
+  /// Loading stopped at [maxHiddenPages] although Pixiv has more.
+  bool _gaveUp = false;
+
+  /// What the list shows.
+  List<T> get items => _items;
+  set items(List<T> v) {
+    _all = v;
+    _items = _visible(v);
+  }
+
   bool get hasMore => _hasMore;
   bool get isEmpty => loaded && items.isEmpty;
+
+  /// Something was loaded, but [hides] left nothing of it to show.
+  bool get allHidden => loaded && _items.isEmpty && _all.isNotEmpty;
 
   /// A page that owns its feed may close while a fetch is in flight; moving
   /// the generation on makes the late answer drop itself instead of
@@ -36,6 +69,7 @@ class Feed<T> extends ChangeNotifier {
   @override
   void dispose() {
     _generation++;
+    hidesChanged?.removeListener(_refilter);
     super.dispose();
   }
 
@@ -50,13 +84,13 @@ class Feed<T> extends ChangeNotifier {
     loading = true;
     refreshing = loaded;
     error = null;
+    _hiddenRun = 0;
+    _gaveUp = false;
     notifyListeners();
     try {
-      final page = await _fetch(null);
+      final got = await _fetchShowable(gen, null, const []);
       if (gen != _generation) return;
-      items = _dedupe(page.items, const []);
-      _next = page.next;
-      _hasMore = page.next != null && page.items.isNotEmpty;
+      _apply(got, const []);
       loaded = true;
     } catch (e) {
       if (gen != _generation) return;
@@ -76,11 +110,10 @@ class Feed<T> extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      final page = await _fetch(_next);
+      final before = _all;
+      final got = await _fetchShowable(gen, _next, before);
       if (gen != _generation) return;
-      items = [...items, ..._dedupe(page.items, items)];
-      _next = page.next;
-      _hasMore = page.next != null && page.items.isNotEmpty;
+      _apply(got, before);
     } catch (e) {
       if (gen != _generation) return;
       error = e;
@@ -92,6 +125,45 @@ class Feed<T> extends ChangeNotifier {
     }
   }
 
+  /// Fetches from [next] and, while every new work is hidden, the pages
+  /// after it, up to [maxHiddenPages] in a row. Without this a list whose
+  /// page was filtered out entirely would sit empty: nothing new reaches the
+  /// bottom to ask for more. Stops early if [gen] goes stale; the caller
+  /// checks that before applying anything.
+  Future<_Fetched<T>> _fetchShowable(
+    int gen,
+    String? next,
+    List<T> before,
+  ) async {
+    final got = <T>[];
+    var run = _hiddenRun;
+    var cursor = next;
+    while (true) {
+      final page = await _fetch(cursor);
+      final fresh = _dedupe(page.items, [...before, ...got]);
+      got.addAll(fresh);
+      final more = page.next != null && page.items.isNotEmpty;
+      final shown = _visible(fresh).isNotEmpty;
+      if (shown) run = 0;
+      // Go on only when this page brought works and hid all of them.
+      if (gen != _generation || !more || fresh.isEmpty || shown) {
+        return _Fetched(got, page.next, more, run, gaveUp: false);
+      }
+      if (++run >= maxHiddenPages) {
+        return _Fetched(got, page.next, false, run, gaveUp: true);
+      }
+      cursor = page.next;
+    }
+  }
+
+  void _apply(_Fetched<T> f, List<T> before) {
+    items = [...before, ...f.items];
+    _next = f.next;
+    _hasMore = f.hasMore;
+    _hiddenRun = f.hiddenRun;
+    _gaveUp = f.gaveUp;
+  }
+
   /// After an error at the bottom: try the same page again.
   Future<void> retry() async {
     if (!loaded) return refresh();
@@ -100,32 +172,88 @@ class Feed<T> extends ChangeNotifier {
     await loadMore();
   }
 
+  void _refilter() {
+    _items = _visible(_all);
+    _hiddenRun = 0;
+    if (_gaveUp) {
+      // Whatever made loading give up may be shown now; let it go on.
+      _gaveUp = false;
+      _hasMore = _next != null;
+    }
+    notifyListeners();
+  }
+
+  List<T> _visible(List<T> all) {
+    final h = hides;
+    if (h == null) return all;
+    return [
+      for (final e in all)
+        if (!h(e)) e,
+    ];
+  }
+
   List<T> _dedupe(List<T> incoming, List<T> existing) {
     final f = idOf;
     if (f == null) return incoming;
     final seen = {for (final e in existing) f(e)};
     return [
       for (final e in incoming)
-        if (seen.add(f(e))) e
+        if (seen.add(f(e))) e,
     ];
   }
 }
 
-Feed<Work> illustFeed(Future<PageOf<Illust>> Function(String? next) f) =>
-    Feed<Work>((next) async {
-      final p = await f(next);
-      return PageOf([for (final i in p.items) IllustWork(i)], p.next);
-    }, idOf: (w) => w.id);
+class _Fetched<T> {
+  const _Fetched(
+    this.items,
+    this.next,
+    this.hasMore,
+    this.hiddenRun, {
+    required this.gaveUp,
+  });
+  final List<T> items;
+  final String? next;
+  final bool hasMore;
+  final int hiddenRun;
+  final bool gaveUp;
+}
 
-Feed<Work> novelFeed(Future<PageOf<Novel>> Function(String? next) f) =>
-    Feed<Work>((next) async {
-      final p = await f(next);
-      return PageOf([for (final n in p.items) NovelWork(n)], p.next);
-    }, idOf: (w) => w.id);
+/// Settings → 浏览 → 隐藏 AI 生成的作品.
+bool hidesWork(Work w) =>
+    Settings.instance.hideAi.value &&
+    switch (w) {
+      IllustWork(:final illust) => illust.isAi,
+      NovelWork(:final novel) => novel.isAi,
+    };
+
+/// A feed of works that follows the AI setting. [filterAi] is off only for
+/// the user's own lists (我的: bookmarks, history).
+Feed<Work> workFeed(Fetch<Work> fetch, {bool filterAi = true}) => Feed<Work>(
+  fetch,
+  idOf: (w) => w is NovelWork ? -w.id : w.id,
+  hides: filterAi ? hidesWork : null,
+  hidesChanged: filterAi ? Settings.instance.hideAi : null,
+);
+
+Feed<Work> illustFeed(
+  Future<PageOf<Illust>> Function(String? next) f, {
+  bool filterAi = true,
+}) => workFeed((next) async {
+  final p = await f(next);
+  return PageOf([for (final i in p.items) IllustWork(i)], p.next);
+}, filterAi: filterAi);
+
+Feed<Work> novelFeed(
+  Future<PageOf<Novel>> Function(String? next) f, {
+  bool filterAi = true,
+}) => workFeed((next) async {
+  final p = await f(next);
+  return PageOf([for (final n in p.items) NovelWork(n)], p.next);
+}, filterAi: filterAi);
 
 /// 关注 · 全部: followed illusts and novels merged by publish time (§3).
 /// The cursor keeps both next URLs.
-Feed<Work> followAllFeed() => Feed<Work>((next) async {
+Feed<Work> followAllFeed() => workFeed((next) async {
       String? illustNext, novelNext;
       var first = next == null;
       if (next != null) {
@@ -152,7 +280,7 @@ Feed<Work> followAllFeed() => Feed<Work>((next) async {
       final i = pages[0].next, n = pages[1].next;
       return PageOf(merged,
           i == null && n == null ? null : jsonEncode({'i': i, 'n': n}));
-    }, idOf: (w) => w is NovelWork ? -w.id : w.id);
+    });
 
 /// Every channel of the home page in swipe order (§3, §6). One horizontal
 /// pager runs through all of them, so there is only one level of sideways

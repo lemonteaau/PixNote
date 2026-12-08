@@ -8,36 +8,38 @@ import 'package:pixnote/me/settings_page.dart';
 import 'package:pixnote/state/history.dart';
 import 'package:pixnote/state/settings.dart';
 
-Widget _app(Widget home) => MaterialApp(
-      theme: buildTheme(Brightness.light),
-      home: home,
-    );
+Widget _app(Widget home) =>
+    MaterialApp(theme: buildTheme(Brightness.light), home: home);
 
 Novel _novel(int id) => Novel(
-      id: id,
-      title: '小说 $id',
-      author: const Author(id: 8, name: '写手'),
-      createDate: DateTime.utc(2024, 1, 2),
-      textLength: 1200,
-    );
+  id: id,
+  title: '小说 $id',
+  author: const Author(id: 8, name: '写手'),
+  createDate: DateTime.utc(2024, 1, 2),
+  textLength: 1200,
+);
 
 void main() {
   group('parseLoginCode', () {
     test('reads the code from the callback URL', () {
-      expect(parseLoginCode('pixiv://account/login?code=abcDEF123_-xyz&via=login'),
-          'abcDEF123_-xyz');
+      expect(
+        parseLoginCode('pixiv://account/login?code=abcDEF123_-xyz&via=login'),
+        'abcDEF123_-xyz',
+      );
       expect(parseLoginCode('  pixiv://account/login?code=QQQ  '), 'QQQ');
     });
     test('accepts a bare code, rejects other text', () {
-      expect(parseLoginCode('aVeryLongCodeValue_123'), 'aVeryLongCodeValue_123');
+      expect(
+        parseLoginCode('aVeryLongCodeValue_123'),
+        'aVeryLongCodeValue_123',
+      );
       expect(parseLoginCode(''), isNull);
       expect(parseLoginCode('https://www.pixiv.net/'), isNull);
       expect(parseLoginCode('short'), isNull);
     });
   });
 
-  testWidgets('signed out: sign-in card, history section, settings',
-      (t) async {
+  testWidgets('signed out: sign-in card, history section, settings', (t) async {
     // Set directly: addNovel would start the save timer.
     History.instance.items.value = [NovelWork(_novel(1)), NovelWork(_novel(2))];
     await t.pumpWidget(_app(const MePage()));
@@ -52,34 +54,51 @@ void main() {
     await t.tap(find.bySemanticsLabel('设置'));
     await t.pumpAndSettle();
     expect(find.text('设置'), findsOneWidget);
-    expect(find.text('清除浏览记录'), findsOneWidget);
-    expect(find.text('2 条'), findsOneWidget);
-    expect(find.text('退出登录'), findsNothing);
-    expect(find.text('缓存上限'), findsOneWidget);
-    expect(find.text('1 GB'), findsOneWidget);
+    final list = find.byType(Scrollable).last;
 
     await t.tap(find.text('深色'));
     await t.pumpAndSettle();
     expect(Settings.instance.themeMode.value, ThemeMode.dark);
+    Settings.instance.themeMode.value = ThemeMode.system;
+
+    // 浏览 → 隐藏 AI 生成的作品: tapping the row flips the switch.
+    await t.scrollUntilVisible(find.text('隐藏 AI 生成的作品'), 200, scrollable: list);
+    expect(Settings.instance.hideAi.value, isFalse);
+    await t.tap(find.text('隐藏 AI 生成的作品'));
+    await t.pump();
+    expect(Settings.instance.hideAi.value, isTrue);
+    Settings.instance.hideAi.value = false;
+    await t.pumpAndSettle();
 
     // Rating pills: the illustration row's 仅 R-18G.
+    await t.scrollUntilVisible(
+      find.text('仅 R-18G').first,
+      200,
+      scrollable: list,
+    );
     await t.tap(find.text('仅 R-18G').first);
     await t.pumpAndSettle();
     expect(Settings.instance.illustR18Badge.value, R18Badge.r18gOnly);
     expect(Settings.instance.novelR18Badge.value, R18Badge.all);
     Settings.instance.illustR18Badge.value = R18Badge.all;
 
-    await t.scrollUntilVisible(find.text('版本 0.1.0'), 200);
+    await t.scrollUntilVisible(find.text('清除浏览记录'), 200, scrollable: list);
+    expect(find.text('2 条'), findsOneWidget);
+    expect(find.text('缓存上限'), findsOneWidget);
+    expect(find.text('1 GB'), findsOneWidget);
+
+    await t.scrollUntilVisible(find.text('版本 0.1.0'), 200, scrollable: list);
     expect(find.text('版本 0.1.0'), findsOneWidget);
-    Settings.instance.themeMode.value = ThemeMode.system;
+    expect(find.text('退出登录'), findsNothing);
     History.instance.items.value = const [];
     await t.pumpAndSettle();
   });
 
-  testWidgets('drags on the header scroll the list; its button still taps',
-      (t) async {
+  testWidgets('drags on the header scroll the list; its button still taps', (
+    t,
+  ) async {
     History.instance.items.value = [
-      for (var i = 0; i < 40; i++) NovelWork(_novel(i))
+      for (var i = 0; i < 40; i++) NovelWork(_novel(i)),
     ];
     await t.pumpWidget(_app(const MePage()));
     await t.pump();
@@ -107,8 +126,9 @@ void main() {
     await t.pumpAndSettle();
   });
 
-  testWidgets('login page: other ways expand, buttons wait for input',
-      (t) async {
+  testWidgets('login page: other ways expand, buttons wait for input', (
+    t,
+  ) async {
     await t.pumpWidget(_app(const LoginPage()));
     expect(find.text('用 Pixiv 账号登录'), findsOneWidget);
     expect(find.text('粘贴回调链接'), findsNothing);
@@ -119,8 +139,10 @@ void main() {
     expect(find.text('用 refresh token 登录'), findsOneWidget);
 
     // A callback without a pending login attempt is refused politely.
-    await t.enterText(find.byType(TextField).first,
-        'pixiv://account/login?code=abcdefghijklmnop');
+    await t.enterText(
+      find.byType(TextField).first,
+      'pixiv://account/login?code=abcdefghijklmnop',
+    );
     await t.pump();
     await t.tap(find.text('继续'));
     await t.pump();

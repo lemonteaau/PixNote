@@ -228,6 +228,30 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
+                    title: '浏览',
+                    footer:
+                        '首页、搜索、作者页和相关作品里不显示 AI 生成的插画、'
+                        '漫画和小说，搜索也会请 Pixiv 排除它们。'
+                        '"我的"里的收藏和浏览记录不受影响。',
+                    children: [
+                      _Row(
+                        label: '隐藏 AI 生成的作品',
+                        chevron: false,
+                        onTap: () => Settings.instance.hideAi.value =
+                            !Settings.instance.hideAi.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.hideAi,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.hideAi.value = v,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Group(
                     title: '卡片上的分级角标',
                     footer: '作品详情里的 R-18 / R-18G 标签不受影响。',
                     children: [

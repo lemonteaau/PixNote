@@ -163,11 +163,14 @@ class _MeViewState extends State<_MeView> {
   Feed<Work> _createFeed(_Kind k) {
     final uid = widget.account?.userId ?? 0;
     return switch (k) {
+      // The user's own bookmarks show everything, AI setting or not.
       _Kind.illusts => illustFeed(
         (n) => Session.instance.source.userBookmarks(uid, next: n),
+        filterAi: false,
       ),
       _Kind.novels => novelFeed(
         (n) => Session.instance.source.userNovelBookmarks(uid, next: n),
+        filterAi: false,
       ),
       _Kind.history => _history,
     };

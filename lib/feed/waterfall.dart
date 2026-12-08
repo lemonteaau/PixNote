@@ -186,7 +186,8 @@ class _WaterfallState extends State<Waterfall> {
         hasScrollBody: false,
         child: Center(
           child: Text(
-            '这里还没有内容',
+            // Lists filter only by the AI setting so far (feed.dart).
+            feed.allHidden ? '这里只有 AI 生成的作品，已按设置隐藏' : '这里还没有内容',
             style: TextStyle(color: Palette.text(context, 2)),
           ),
         ),

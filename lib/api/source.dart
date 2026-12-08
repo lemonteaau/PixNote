@@ -1,3 +1,4 @@
+import '../state/settings.dart';
 import 'models.dart';
 
 /// Channels under each top tab (spec §3).
@@ -69,3 +70,7 @@ abstract class PixivSource {
   Future<PageOf<Illust>> searchIllusts(String word, {String? next});
   Future<PageOf<Novel>> searchNovels(String word, {String? next});
 }
+
+/// Pixiv's `search_ai_type`: 1 leaves AI-generated works out of search
+/// results, 0 keeps them. Follows Settings → 浏览 → 隐藏 AI 生成的作品.
+int get searchAiType => Settings.instance.hideAi.value ? 1 : 0;
