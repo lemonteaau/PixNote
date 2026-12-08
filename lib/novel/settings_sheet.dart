@@ -7,8 +7,9 @@ import '../app/theme.dart';
 import 'reader_settings.dart';
 import 'sheet.dart';
 
-/// Reading settings (§12): font size, line height, background, furigana and
-/// auto-scroll. Changes apply to the page behind at once and are saved.
+/// Reading settings (§12): font size, line height, background, furigana,
+/// auto-scroll and how long it waits before the next chapter. Changes apply
+/// to the page behind at once and are saved.
 Future<void> showReaderSettings(
   BuildContext context, {
   required bool autoScrolling,
@@ -150,6 +151,37 @@ class _SettingsPanel extends StatelessWidget {
                   ],
                 ),
               ),
+              _Row(
+                label: '自动进入下一话',
+                palette: p,
+                child: _Stepper(
+                  palette: p,
+                  valueWidth: 48,
+                  value: prefs.autoNextDelay <= 0
+                      ? '关'
+                      : '${prefs.autoNextDelay} 秒',
+                  onMinus: prefs.autoNextDelay > ReaderPrefs.nextDelays.first
+                      ? () => set(
+                          prefs.copyWith(
+                            autoNextDelay: ReaderPrefs.stepNextDelay(
+                              prefs.autoNextDelay,
+                              -1,
+                            ),
+                          ),
+                        )
+                      : null,
+                  onPlus: prefs.autoNextDelay < ReaderPrefs.nextDelays.last
+                      ? () => set(
+                          prefs.copyWith(
+                            autoNextDelay: ReaderPrefs.stepNextDelay(
+                              prefs.autoNextDelay,
+                              1,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
             ],
           ),
         );
@@ -192,10 +224,12 @@ class _Stepper extends StatelessWidget {
     required this.value,
     required this.onMinus,
     required this.onPlus,
+    this.valueWidth = 34,
   });
 
   final ReaderPalette palette;
   final String value;
+  final double valueWidth;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
 
@@ -224,7 +258,7 @@ class _Stepper extends StatelessWidget {
         children: [
           button(Icons.remove_rounded, onMinus),
           SizedBox(
-            width: 34,
+            width: valueWidth,
             child: Text(
               value,
               textAlign: TextAlign.center,

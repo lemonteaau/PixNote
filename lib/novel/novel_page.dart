@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../api/models.dart';
 import '../api/source.dart';
@@ -23,6 +24,7 @@ import '../state/session.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
 import 'chrome.dart';
+import 'countdown.dart';
 import 'header.dart';
 import 'image_view.dart';
 import 'markup.dart';
@@ -47,6 +49,9 @@ import 'text_blocks.dart';
 /// back swipe and the card underneath stay as they were, nothing stacks up
 /// however many chapters are read, and closing returns straight to the
 /// waterfall (the cover Hero only flies for the novel the card opened).
+///
+/// Auto-scroll keeps the screen on, and at the end of a chapter with a next
+/// one it counts down ([ReaderPrefs.autoNextDelay]) and carries on there.
 class NovelPage extends StatefulWidget {
   const NovelPage({super.key, required this.novel, required this.heroTag});
 
@@ -142,9 +147,23 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   // -------------------------------------------------------- auto scroll
 
   Ticker? _ticker;
+
+  /// Reading with auto-scroll: from starting it until it is stopped. The
+  /// ticker only runs while the text is actually moving; at the end of a
+  /// chapter [_countdown] runs instead, then [_waitForText] while the next
+  /// chapter loads.
   bool _auto = false;
+  bool _waitForText = false;
   Duration _lastTick = Duration.zero;
   double _carry = 0;
+  late final _countdown = ChapterCountdown(onDone: _autoNext);
+
+  /// The screen stays on while auto-scrolling, as long as the page is on
+  /// top ([_visible]) and the app in front ([_foreground]); see [_syncWake].
+  bool _visible = true;
+  bool _foreground = true;
+  bool _wakeHeld = false;
+  late final AppLifecycleListener _life;
 
   late ReaderPrefs _prefs = ReaderSettings.instance.prefs.value;
   ModalRoute<dynamic>? _route;
@@ -159,6 +178,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     ReaderSettings.instance.prefs.addListener(_prefsChanged);
     unawaited(ReaderSettings.instance.ensureLoaded());
     HardwareKeyboard.instance.addHandler(_onKey);
+    _life = AppLifecycleListener(onStateChange: _onLifecycle);
     _load();
   }
 
@@ -166,6 +186,9 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
+    // Off while another page covers this one.
+    _visible = TickerMode.valuesOf(context).enabled;
+    _syncWake();
   }
 
   @override
@@ -173,6 +196,9 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _saveNow();
     HardwareKeyboard.instance.removeHandler(_onKey);
     ReaderSettings.instance.prefs.removeListener(_prefsChanged);
+    _life.dispose();
+    _countdown.dispose();
+    _setWake(false);
     _ticker?.dispose();
     _fade.dispose();
     _bars.dispose();
@@ -212,9 +238,21 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
       _jumpAfterLoad = null;
       if (jump != null && doc.blocks.isNotEmpty) _jumpToOffset(jump);
       _scheduleTrack();
+      if (_waitForText) {
+        // Moved on by auto-scroll: carry on from the top once laid out.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || gen != _gen || !_waitForText) return;
+          _waitForText = false;
+          if (_auto) _runTicker();
+        });
+      }
     } catch (e) {
       if (!mounted || gen != _gen) return;
       setState(() => _error = e);
+      if (_waitForText) {
+        _stopAuto();
+        _showBars();
+      }
     }
   }
 
@@ -276,10 +314,18 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
 
   // ----------------------------------------------------------- chapters
 
-  void _goChapter(int id, {String? title}) {
+  /// Opens chapter [id] in place. With [auto], auto-scroll carries on there
+  /// from the top and the bars stay hidden.
+  void _goChapter(int id, {String? title, bool auto = false}) {
     if (!mounted || id == _novel.id) return;
     _saveNow();
-    _stopAuto();
+    if (auto && _auto) {
+      _ticker?.stop();
+      _countdown.cancel();
+      _waitForText = true;
+    } else {
+      _stopAuto();
+    }
     final cur = _novel;
     _resetScroll(0);
     setState(() {
@@ -310,7 +356,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _pull.value = 0;
     _armed = false;
     _heroOn.value = false;
-    _showBars();
+    if (!_waitForText) _showBars();
     _fade.forward(from: 0);
     _load();
   }
@@ -318,6 +364,17 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   void _next() {
     final t = _text;
     if (t?.nextId != null) _goChapter(t!.nextId!, title: t.nextTitle);
+  }
+
+  /// The countdown at the end of a chapter ran out (or was skipped).
+  void _autoNext() {
+    final t = _text;
+    if (!mounted || !_auto || t?.nextId == null) {
+      _stopAuto();
+      _showBars();
+      return;
+    }
+    _goChapter(t!.nextId!, title: t.nextTitle, auto: true);
   }
 
   void _prev() {
@@ -580,6 +637,12 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     } else if (n is ScrollUpdateNotification) {
       _sinceScroll.reset();
       if (n.dragDetails != null) _userScrolled = true;
+      if (_countdown.running && m.extentAfter > 1) {
+        // Scrolled back from the end: keep auto-scrolling from wherever the
+        // user stops, and count down again if that is the end.
+        _countdown.cancel();
+        _runTicker();
+      }
       _barsFor(n.scrollDelta ?? 0, m);
       _pullFor(n, m);
       _scheduleTrack();
@@ -738,19 +801,70 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
 
   void _startAuto() {
     if (_text == null || !_scroll.hasClients) return;
+    _countdown.cancel();
+    _waitForText = false;
+    setState(() => _auto = true);
+    _syncWake();
+    _hideBars();
+    _runTicker();
+  }
+
+  /// (Re)starts moving the text; [_tick] waits out drags and flings.
+  void _runTicker() {
     final t = _ticker ??= createTicker(_tick);
     if (t.isActive) t.stop();
     _lastTick = Duration.zero;
     _carry = 0;
     _userScrolled = true;
-    setState(() => _auto = true);
-    _hideBars();
     t.start();
   }
 
   void _stopAuto() {
     _ticker?.stop();
+    _countdown.cancel();
+    _waitForText = false;
     if (_auto && mounted) setState(() => _auto = false);
+    _syncWake();
+  }
+
+  /// Auto-scroll reached the bottom: count down to the next chapter, or
+  /// stop when there is none or moving on is turned off.
+  void _reachedEnd() {
+    _ticker?.stop();
+    final delay = _prefs.autoNextDelay;
+    if (_text?.nextId == null || delay <= 0) {
+      _stopAuto();
+      _showBars();
+      return;
+    }
+    if (!_countdown.running) _countdown.start(delay);
+  }
+
+  void _onLifecycle(AppLifecycleState s) {
+    _foreground =
+        s == AppLifecycleState.resumed || s == AppLifecycleState.inactive;
+    _syncWake();
+  }
+
+  /// Holds the screen on while auto-scrolling on screen, and keeps the
+  /// countdown from running out behind another page or in the background.
+  void _syncWake() {
+    _countdown.paused = !_visible || !_foreground;
+    _setWake(_auto && _visible && _foreground);
+  }
+
+  void _setWake(bool on) {
+    if (on == _wakeHeld) return;
+    _wakeHeld = on;
+    unawaited(_toggleWake(on));
+  }
+
+  static Future<void> _toggleWake(bool on) async {
+    try {
+      await WakelockPlus.toggle(enable: on);
+    } catch (_) {
+      // No plugin (tests) or the platform refused: the screen just sleeps.
+    }
   }
 
   void _tick(Duration elapsed) {
@@ -761,8 +875,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     // Let a fling or a key scroll finish first.
     if (p.isScrollingNotifier.value) return;
     if (p.pixels >= p.maxScrollExtent - 0.5) {
-      _stopAuto();
-      _showBars();
+      _reachedEnd();
       return;
     }
     // Move in whole device pixels so text never shimmers between them.
@@ -989,28 +1102,55 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                   onToc: toc ? _openToc : null,
                 ),
               ),
-              if (_auto)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: media.padding.bottom + 20,
-                  child: Center(
-                    child: AutoScrollPill(
-                      palette: p,
-                      speed: _prefs.autoSpeed,
-                      onSlower: _prefs.autoSpeed > ReaderPrefs.minSpeed
-                          ? () => _setSpeed(-1)
-                          : null,
-                      onFaster: _prefs.autoSpeed < ReaderPrefs.maxSpeed
-                          ? () => _setSpeed(1)
-                          : null,
-                      onStop: () {
-                        _stopAuto();
-                        _showBars();
-                      },
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: media.padding.bottom + 20,
+                child: Center(
+                  child: ValueListenableBuilder<int?>(
+                    valueListenable: _countdown,
+                    // The fading-out pill must not catch taps meant for the
+                    // bottom bar that comes back.
+                    builder: (context, left, _) => IgnorePointer(
+                      ignoring: !_auto,
+                      child: AnimatedSwitcher(
+                        duration: Motion.imageFadeIn,
+                        child: !_auto
+                            ? const SizedBox.shrink()
+                            : left != null
+                            ? NextChapterPrompt(
+                                key: const ValueKey('next'),
+                                palette: p,
+                                seconds: _countdown,
+                                title: _text?.nextTitle,
+                                onNow: _countdown.finishNow,
+                                onCancel: () {
+                                  _stopAuto();
+                                  _showBars();
+                                },
+                              )
+                            : AutoScrollPill(
+                                key: const ValueKey('auto'),
+                                palette: p,
+                                speed: _prefs.autoSpeed,
+                                onSlower:
+                                    _prefs.autoSpeed > ReaderPrefs.minSpeed
+                                    ? () => _setSpeed(-1)
+                                    : null,
+                                onFaster:
+                                    _prefs.autoSpeed < ReaderPrefs.maxSpeed
+                                    ? () => _setSpeed(1)
+                                    : null,
+                                onStop: () {
+                                  _stopAuto();
+                                  _showBars();
+                                },
+                              ),
+                      ),
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
