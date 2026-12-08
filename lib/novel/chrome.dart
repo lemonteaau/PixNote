@@ -394,3 +394,122 @@ class AutoScrollPill extends StatelessWidget {
     );
   }
 }
+
+/// Shown in place of [AutoScrollPill] when auto-scroll reaches the end of a
+/// chapter: counts down to the next one, which can be opened at once (立即)
+/// or not at all (取消, which also ends auto-scroll).
+class NextChapterPrompt extends StatelessWidget {
+  const NextChapterPrompt({
+    super.key,
+    required this.palette,
+    required this.seconds,
+    required this.title,
+    required this.onNow,
+    required this.onCancel,
+  });
+
+  final ReaderPalette palette;
+
+  /// Seconds left; the prompt keeps its last number once it turns null, so
+  /// it doesn't flash empty while fading out.
+  final ValueListenable<int?> seconds;
+  final String? title;
+  final VoidCallback onNow;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final name = title?.trim() ?? '';
+    int last = seconds.value ?? 0;
+    return Container(
+      height: name.isEmpty ? 44 : 52,
+      padding: const EdgeInsets.only(left: 18, right: 6),
+      decoration: BoxDecoration(
+        color: p.dark ? p.surface : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 200),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ValueListenableBuilder<int?>(
+                  valueListenable: seconds,
+                  builder: (context, s, _) {
+                    last = s ?? last;
+                    return Text(
+                      '$last 秒后进入下一话',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: p.text(0),
+                        fontFeatures: tabular,
+                      ),
+                    );
+                  },
+                ),
+                if (name.isNotEmpty) ...[
+                  const SizedBox(height: 1),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.text(2)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Pressable(
+            onTap: onNow,
+            child: Container(
+              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Palette.accent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '立即',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Palette.onAccent,
+                ),
+              ),
+            ),
+          ),
+          Pressable(
+            onTap: onCancel,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(
+                '取消',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: p.text(0),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

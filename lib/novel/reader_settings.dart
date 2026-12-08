@@ -16,6 +16,7 @@ class ReaderPrefs {
     this.bg = ReaderBg.auto,
     this.ruby = true,
     this.autoSpeed = 3,
+    this.autoNextDelay = defaultNextDelay,
   });
 
   /// Body text size, [minFont]–[maxFont].
@@ -31,12 +32,37 @@ class ReaderPrefs {
   /// Auto-scroll speed level, 1–10.
   final int autoSpeed;
 
+  /// Seconds auto-scroll waits at the end of a chapter before opening the
+  /// next one; 0 stops at the end instead. One of [nextDelays].
+  final int autoNextDelay;
+
   static const minFont = 14.0;
   static const maxFont = 28.0;
   static const minLine = 1.4;
   static const maxLine = 2.2;
   static const minSpeed = 1;
   static const maxSpeed = 10;
+
+  /// The choices for [autoNextDelay], 0 being off.
+  static const nextDelays = [0, 3, 5, 10, 15, 30];
+  static const defaultNextDelay = 5;
+
+  /// The [nextDelays] entry [steps] away from [current] (which need not be
+  /// one of them), stopping at either end.
+  static int stepNextDelay(int current, int steps) {
+    final at = _nearestDelay(current);
+    final i = (nextDelays.indexOf(at) + steps).clamp(0, nextDelays.length - 1);
+    return nextDelays[i];
+  }
+
+  /// The closest of [nextDelays]; on a tie, the shorter one.
+  static int _nearestDelay(int v) {
+    var best = nextDelays.first;
+    for (final d in nextDelays) {
+      if ((d - v).abs() < (best - v).abs()) best = d;
+    }
+    return best;
+  }
 
   /// Auto-scroll speed in logical pixels per second.
   double get autoPixelsPerSecond => autoSpeed * 8.0;
@@ -47,6 +73,7 @@ class ReaderPrefs {
     ReaderBg? bg,
     bool? ruby,
     int? autoSpeed,
+    int? autoNextDelay,
   }) => ReaderPrefs(
     fontSize: (fontSize ?? this.fontSize).clamp(minFont, maxFont),
     lineHeight: _round1(
@@ -55,6 +82,7 @@ class ReaderPrefs {
     bg: bg ?? this.bg,
     ruby: ruby ?? this.ruby,
     autoSpeed: (autoSpeed ?? this.autoSpeed).clamp(minSpeed, maxSpeed),
+    autoNextDelay: _nearestDelay(autoNextDelay ?? this.autoNextDelay),
   );
 
   /// True when [other] lays text out differently (needs re-anchoring).
@@ -70,10 +98,12 @@ class ReaderPrefs {
       other.lineHeight == lineHeight &&
       other.bg == bg &&
       other.ruby == ruby &&
-      other.autoSpeed == autoSpeed;
+      other.autoSpeed == autoSpeed &&
+      other.autoNextDelay == autoNextDelay;
 
   @override
-  int get hashCode => Object.hash(fontSize, lineHeight, bg, ruby, autoSpeed);
+  int get hashCode =>
+      Object.hash(fontSize, lineHeight, bg, ruby, autoSpeed, autoNextDelay);
 }
 
 double _round1(double v) => (v * 10).roundToDouble() / 10;
@@ -89,6 +119,7 @@ class ReaderSettings {
   static const _kBg = 'novel.reader.background';
   static const _kRuby = 'novel.reader.ruby';
   static const _kSpeed = 'novel.reader.autoScrollSpeed';
+  static const _kNextDelay = 'novel.reader.autoNextDelay';
 
   final prefs = ValueNotifier<ReaderPrefs>(const ReaderPrefs());
 
@@ -102,7 +133,7 @@ class ReaderSettings {
     try {
       final s = _store ??= SharedPreferencesAsync();
       final all = await s.getAll(
-        allowList: {_kFont, _kLine, _kBg, _kRuby, _kSpeed},
+        allowList: {_kFont, _kLine, _kBg, _kRuby, _kSpeed, _kNextDelay},
       );
       final bgName = all[_kBg];
       final bg = ReaderBg.values.where((e) => e.name == bgName).firstOrNull;
@@ -112,6 +143,7 @@ class ReaderSettings {
         bg: bg,
         ruby: all[_kRuby] as bool?,
         autoSpeed: (all[_kSpeed] as num?)?.toInt(),
+        autoNextDelay: (all[_kNextDelay] as num?)?.toInt(),
       );
     } catch (_) {
       // No plugin (tests) or unreadable values: keep the defaults.
@@ -135,6 +167,9 @@ class ReaderSettings {
       if (old.bg != p.bg) await s.setString(_kBg, p.bg.name);
       if (old.ruby != p.ruby) await s.setBool(_kRuby, p.ruby);
       if (old.autoSpeed != p.autoSpeed) await s.setInt(_kSpeed, p.autoSpeed);
+      if (old.autoNextDelay != p.autoNextDelay) {
+        await s.setInt(_kNextDelay, p.autoNextDelay);
+      }
     } catch (_) {}
   }
 }
