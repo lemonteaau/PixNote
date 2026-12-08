@@ -1,0 +1,395 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+
+import '../api/models.dart';
+import '../app/motion.dart';
+import '../app/physics.dart';
+import '../app/theme.dart';
+import '../image/pixiv_image.dart';
+import '../widgets/heart.dart';
+import 'detail_route.dart';
+
+/// Hero tag of page [i] of a work whose card tag is [heroTag]. Page 0 shares
+/// the card's tag so the card → detail zoom lands on it.
+String pageHeroTag(String heroTag, int i) => i == 0 ? heroTag : '$heroTag/p$i';
+
+/// The multi-page image carousel (§8 多页作品).
+///
+/// The pager has no drag recognizer of its own: the detail route's
+/// full-screen horizontal drag decides first whether a sideways drag is a
+/// back swipe or a page turn (first page + rightwards = back), and hands
+/// page turns to this pager through [SideDragClaimer]. Pages snap on
+/// `carouselSpring`; a flick over 300/s turns the page.
+/// The phone carousel's box for a first page of [aspect] (height / width):
+/// full width, as tall as the image, but no shorter than 3:4 and no taller
+/// than [maxHeight], the room between the top bar and the action bar. A long
+/// image fills that whole room, cropped from the top, as on Xiaohongshu
+/// (iPhone Air, 2026-12-06); [fillsView] says it does.
+({Size size, bool fillsView}) carouselBox(
+  double aspect, {
+  required double width,
+  required double maxHeight,
+}) {
+  final minH = width * 0.75;
+  final cap = math.max(minH, maxHeight);
+  final h = width * aspect;
+  if (h >= cap) return (size: Size(width, cap), fillsView: true);
+  return (size: Size(width, math.max(h, minH)), fillsView: false);
+}
+
+class IllustCarousel extends StatefulWidget {
+  const IllustCarousel({
+    super.key,
+    required this.illust,
+    required this.heroTag,
+    required this.size,
+    this.fitAll = false,
+    this.onTapPage,
+    this.onDoubleTap,
+    this.showDots = true,
+  });
+
+  final Illust illust;
+  final String heroTag;
+
+  /// The carousel's box.
+  final Size size;
+
+  /// Wide layout: every page (including the first) is fitted whole.
+  /// Narrow layout: the first page covers the box from the top, like the
+  /// card, so the zoom lands without a jump.
+  final bool fitAll;
+
+  final ValueChanged<int>? onTapPage;
+
+  /// Local position of a double tap (bookmark with a big heart).
+  final ValueChanged<Offset>? onDoubleTap;
+  final bool showDots;
+
+  @override
+  State<IllustCarousel> createState() => IllustCarouselState();
+}
+
+class IllustCarouselState extends State<IllustCarousel>
+    implements SideDragClaimer {
+  final _pc = PageController();
+  final page = ValueNotifier<int>(0);
+  final _chip = ValueNotifier<bool>(false);
+  Timer? _chipTimer;
+  DetailScope? _scope;
+  Offset _doubleTapAt = Offset.zero;
+  final _hearts = GlobalKey<HeartBurstLayerState>();
+
+  int get _count => math.max(1, widget.illust.pages.length);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = DetailScope.maybeOf(context);
+    if (s != _scope) {
+      _scope?.removeClaimer(this);
+      _scope = s;
+      s?.addClaimer(this);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scope?.removeClaimer(this);
+    _chipTimer?.cancel();
+    _pc.dispose();
+    page.dispose();
+    _chip.dispose();
+    super.dispose();
+  }
+
+  @override
+  Drag? claim(DragStartDetails start, double firstDx) {
+    if (_count <= 1 || !_pc.hasClients) return null;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return null;
+    final local = box.globalToLocal(start.globalPosition);
+    if (!(Offset.zero & box.size).contains(local)) return null;
+    final p = _pc.page ?? 0;
+    // First page, dragging right: that's going back.
+    if (p < 0.5 && firstDx > 0) return null;
+    _showChip();
+    return _pc.position.drag(start, () {});
+  }
+
+  /// Keyboard / arrow buttons.
+  void go(int delta) {
+    if (!_pc.hasClients) return;
+    final target = (page.value + delta).clamp(0, _count - 1);
+    if (target == page.value) return;
+    _showChip();
+    _pc.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+    _hideChipLater();
+  }
+
+  /// Keeps the carousel on the page the viewer is showing, so the Hero
+  /// flies back to the right place.
+  void jumpTo(int i) {
+    if (_pc.hasClients && i != page.value) _pc.jumpToPage(i);
+  }
+
+  void showHeart(Offset at) => _hearts.currentState?.add(at);
+
+  void _showChip() {
+    _chipTimer?.cancel();
+    _chip.value = true;
+  }
+
+  void _hideChipLater() {
+    _chipTimer?.cancel();
+    _chipTimer = Timer(Motion.pageChipHold, () => _chip.value = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i = widget.illust;
+    final size = widget.size;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    Widget pager = PageView.builder(
+      controller: _pc,
+      physics: const _CarouselPhysics(),
+      // The spring physics pick the target page; PageView's own snapping
+      // would wrap them and override that choice.
+      pageSnapping: false,
+      itemCount: _count,
+      onPageChanged: (p) => page.value = p,
+      itemBuilder: (context, p) => _page(context, i, p, size, dpr),
+    );
+    pager = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.depth != 0) return false;
+        if (n is ScrollStartNotification) _showChip();
+        if (n is ScrollEndNotification) _hideChipLater();
+        return false;
+      },
+      child: pager,
+    );
+
+    final multi = i.pageCount > 1 || _count > 1;
+    return SizedBox(
+      width: size.width,
+      height: size.height,
+      child: Listener(
+        onPointerDown: (_) {
+          if (multi) _showChip();
+        },
+        onPointerUp: (_) {
+          if (multi) _hideChipLater();
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTapPage == null
+              ? null
+              : () => widget.onTapPage!(page.value),
+          onDoubleTapDown: widget.onDoubleTap == null
+              ? null
+              : (d) => _doubleTapAt = d.localPosition,
+          onDoubleTap: widget.onDoubleTap == null
+              ? null
+              : () => widget.onDoubleTap!(_doubleTapAt),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: pager),
+              Positioned.fill(child: HeartBurstLayer(key: _hearts)),
+              if (multi)
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _chip,
+                    builder: (context, show, child) => AnimatedOpacity(
+                      opacity: show ? 1 : 0,
+                      duration: show ? Motion.pageChipIn : Motion.pageChipOut,
+                      child: child,
+                    ),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: page,
+                      builder: (context, p, _) => _PageChip(
+                        '${p + 1}/${math.max(i.pageCount, _count)}',
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, Illust i, int p, Size box, double dpr) {
+    final urls = p < i.pages.length ? i.pages[p] : null;
+    if (urls == null) return const SizedBox.shrink();
+    final first = p == 0;
+    // Fitted size of this page inside the box.
+    final aspect =
+        (urls.width != null && urls.height != null && urls.width! > 0)
+        ? urls.height! / urls.width!
+        : (first ? i.aspect : null);
+    Size imageSize;
+    if (first && !widget.fitAll) {
+      imageSize = box;
+    } else if (aspect != null) {
+      final w = math.min(box.width, box.height / aspect);
+      imageSize = Size(w, w * aspect);
+    } else {
+      imageSize = box;
+    }
+    final cover = first && !widget.fitAll;
+    final large = pixivImage(
+      urls.regular,
+      logicalWidth: imageSize.width,
+      dpr: dpr,
+    );
+    final fit = cover || aspect != null ? BoxFit.cover : BoxFit.contain;
+    final align = cover ? Alignment.topCenter : Alignment.center;
+    final image = Stack(
+      fit: StackFit.expand,
+      children: [
+        NetImage(
+          thumbImage(urls.thumb),
+          fit: fit,
+          alignment: align,
+          fade: !first,
+          placeholder: first ? null : Colors.transparent,
+        ),
+        NetImage(
+          large,
+          fit: fit,
+          alignment: align,
+          placeholder: Colors.transparent,
+        ),
+      ],
+    );
+    return Center(
+      child: SizedBox(
+        width: imageSize.width,
+        height: imageSize.height,
+        child: Hero(
+          tag: pageHeroTag(widget.heroTag, p),
+          curve: Motion.openDetailCurve,
+          reverseCurve: Motion.closeDetailCurve.flipped,
+          createRectTween: (a, b) => RectTween(begin: a, end: b),
+          child: image,
+        ),
+      ),
+    );
+  }
+}
+
+/// No drag recognizer (drags arrive through [SideDragClaimer]); spring
+/// snapping with the carousel's numbers.
+class _CarouselPhysics extends SpringPagePhysics {
+  const _CarouselPhysics({super.parent})
+    : super(pageSpring: Motion.carouselSpring);
+
+  @override
+  _CarouselPhysics applyTo(ScrollPhysics? ancestor) =>
+      _CarouselPhysics(parent: buildParent(ancestor));
+
+  @override
+  bool shouldAcceptUserOffset(ScrollMetrics position) => false;
+}
+
+class _PageChip extends StatelessWidget {
+  const _PageChip(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          fontFeatures: tabular,
+        ),
+      ),
+    );
+  }
+}
+
+/// Dots under the carousel: 6 across, 6 apart, accent for the current page;
+/// at most 7 shown, the window slides and the edge dots shrink (§8).
+/// [onImage]: drawn over the picture (a long image that fills the screen),
+/// so the other dots are translucent white with a faint shadow.
+class CarouselDots extends StatelessWidget {
+  const CarouselDots({
+    super.key,
+    required this.page,
+    required this.count,
+    this.onImage = false,
+  });
+  final ValueListenable<int> page;
+  final int count;
+  final bool onImage;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 1) return const SizedBox(height: 18);
+    const maxDots = 7;
+    final off = onImage
+        ? Colors.white.withValues(alpha: 0.7)
+        : Palette.text(context, 3);
+    final shadow = onImage
+        ? const [BoxShadow(color: Color(0x40000000), blurRadius: 2)]
+        : null;
+    return SizedBox(
+      height: 18,
+      child: ValueListenableBuilder<int>(
+        valueListenable: page,
+        builder: (context, p, _) {
+          final n = math.min(count, maxDots);
+          var start = p - n ~/ 2;
+          start = start.clamp(0, count - n);
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var k = start; k < start + n; k++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Container(
+                    width: _dotSize(k, start, n),
+                    height: _dotSize(k, start, n),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: k == p ? Palette.accent : off,
+                      boxShadow: shadow,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  double _dotSize(int k, int start, int n) {
+    if (count <= 7) return 6;
+    final atStartEdge = k == start && start > 0;
+    final atEndEdge = k == start + n - 1 && start + n < count;
+    return atStartEdge || atEndEdge ? 4 : 6;
+  }
+}

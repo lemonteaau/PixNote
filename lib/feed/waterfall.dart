@@ -1,0 +1,415 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/services.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+
+import '../api/models.dart';
+import '../api/source.dart';
+import '../app/layout.dart';
+import '../app/motion.dart';
+import '../app/physics.dart';
+import '../app/theme.dart';
+import '../detail/open.dart';
+import 'cards.dart';
+import 'feed.dart';
+import 'work_menu.dart';
+
+/// The two-column (more on wide windows) waterfall every channel uses (§4).
+class Waterfall extends StatefulWidget {
+  const Waterfall({
+    super.key,
+    required this.feed,
+    required this.heroPrefix,
+    this.controller,
+    this.topPadding = 0,
+    this.bottomPadding = 0,
+    this.refreshable = true,
+    this.onNeedLogin,
+    this.novelSkeleton = false,
+  });
+
+  final Feed<Work> feed;
+
+  /// Makes Hero tags unique when the same work is in two lists.
+  final String heroPrefix;
+  final ScrollController? controller;
+  final double topPadding;
+  final double bottomPadding;
+  final bool refreshable;
+  final VoidCallback? onNeedLogin;
+
+  /// Novel feeds show novel-shaped placeholders while the first page loads.
+  final bool novelSkeleton;
+
+  @override
+  State<Waterfall> createState() => _WaterfallState();
+}
+
+class _WaterfallState extends State<Waterfall> {
+  ScrollController? _own;
+  ScrollController get _controller =>
+      widget.controller ?? (_own ??= ScrollController());
+  bool _pulling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.feed.addListener(_changed);
+    _controller.addListener(_onScroll);
+    widget.feed.ensureLoaded();
+  }
+
+  @override
+  void didUpdateWidget(Waterfall old) {
+    super.didUpdateWidget(old);
+    if (old.feed != widget.feed) {
+      old.feed.removeListener(_changed);
+      widget.feed.addListener(_changed);
+      widget.feed.ensureLoaded();
+    }
+    if (old.controller != widget.controller) {
+      (old.controller ?? _own)?.removeListener(_onScroll);
+      _controller.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.feed.removeListener(_changed);
+    _controller.removeListener(_onScroll);
+    _own?.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    setState(() {});
+    // A short first page may not fill the screen: keep loading.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final p = _controller.position;
+    if (p.extentAfter < p.viewportDimension * Motion.loadMoreViewports) {
+      widget.feed.loadMore();
+    }
+  }
+
+  Future<void> _pullRefresh() async {
+    _pulling = true;
+    try {
+      await widget.feed.refresh();
+    } finally {
+      _pulling = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feed = widget.feed;
+    final wc = WindowClass.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(constraints.maxWidth, maxContentWidth);
+        final side = (constraints.maxWidth - width) / 2;
+        final gap = wc.gap;
+        final cols = columnsFor(width - gap * 2, wc);
+        return CustomScrollView(
+          controller: _controller,
+          physics: pixAlwaysScroll,
+          scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+          slivers: [
+            // The refresh control only works as the first sliver; its
+            // indicator is shifted down past [topPadding] in _refreshBuilder.
+            if (widget.refreshable && feed.loaded)
+              CupertinoSliverRefreshControl(
+                refreshTriggerPullDistance: Motion.refreshTrigger,
+                refreshIndicatorExtent: Motion.refreshTrigger,
+                onRefresh: _pullRefresh,
+                builder: _refreshBuilder,
+              ),
+            SliverToBoxAdapter(child: SizedBox(height: widget.topPadding)),
+            if (feed.refreshing && !_pulling)
+              const SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 48,
+                  child: Center(child: PullSpinner()),
+                ),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(side + gap, gap, side + gap, gap),
+              sliver: _grid(context, feed, cols, gap),
+            ),
+            if (feed.loaded) SliverToBoxAdapter(child: _footer(context, feed)),
+            SliverToBoxAdapter(child: SizedBox(height: widget.bottomPadding)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _grid(BuildContext context, Feed<Work> feed, int cols, double gap) {
+    if (!feed.loaded) {
+      if (feed.error != null) {
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: _ErrorView(
+            error: feed.error!,
+            onRetry: feed.refresh,
+            onNeedLogin: widget.onNeedLogin,
+          ),
+        );
+      }
+      const aspects = [1.33, 1.0, 1.25, 1.5, 0.8, 1.2, 1.4, 0.9];
+      // Novel cards: cover 1 : 0.7, text card 4 : 3 (cards.dart novelAspect).
+      const novelAspects = [1 / 0.7, 4 / 3, 4 / 3, 1 / 0.7, 1 / 0.7, 4 / 3];
+      final novel = widget.novelSkeleton;
+      return SliverMasonryGrid.count(
+        crossAxisCount: cols,
+        mainAxisSpacing: gap,
+        crossAxisSpacing: gap,
+        childCount: cols * 4,
+        itemBuilder: (context, i) => SkeletonCard(
+          aspect: novel
+              ? novelAspects[i % novelAspects.length]
+              : aspects[i % aspects.length],
+          metaLine: novel,
+        ),
+      );
+    }
+    if (feed.items.isEmpty) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Text(
+            '这里还没有内容',
+            style: TextStyle(color: Palette.text(context, 2)),
+          ),
+        ),
+      );
+    }
+    final items = feed.items;
+    return SliverMasonryGrid.count(
+      crossAxisCount: cols,
+      mainAxisSpacing: gap,
+      crossAxisSpacing: gap,
+      childCount: items.length,
+      itemBuilder: (context, i) => _card(context, items[i]),
+    );
+  }
+
+  Widget _card(BuildContext context, Work w) {
+    switch (w) {
+      case IllustWork(:final illust):
+        final tag = '${widget.heroPrefix}/i${illust.id}';
+        return IllustCard(
+          key: ValueKey('i${illust.id}'),
+          illust: illust,
+          heroTag: tag,
+          onTap: () => openIllust(context, illust, heroTag: tag),
+          onLongPress: () => showWorkMenu(context, w),
+        );
+      case NovelWork(:final novel):
+        final tag = '${widget.heroPrefix}/n${novel.id}';
+        return NovelCard(
+          key: ValueKey('n${novel.id}'),
+          novel: novel,
+          heroTag: tag,
+          onTap: () => openNovel(context, novel, heroTag: tag),
+          onLongPress: () => showWorkMenu(context, w),
+        );
+    }
+  }
+
+  Widget _footer(BuildContext context, Feed<Work> feed) {
+    final style = TextStyle(fontSize: 12, color: Palette.text(context, 2));
+    Widget child;
+    if (feed.error != null) {
+      child = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: feed.retry,
+        child: Text('加载失败，点这里重试', style: style),
+      );
+    } else if (feed.loading) {
+      child = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(width: 14, height: 14, child: PullSpinner(size: 14)),
+          const SizedBox(width: 8),
+          Text('加载中', style: style),
+        ],
+      );
+    } else if (!feed.hasMore && feed.items.isNotEmpty) {
+      child = Text('— 到底了 —', style: style);
+    } else {
+      child = const SizedBox.shrink();
+    }
+    return SizedBox(height: 56, child: Center(child: child));
+  }
+
+  RefreshIndicatorMode? _lastMode;
+
+  Widget _refreshBuilder(
+    BuildContext context,
+    RefreshIndicatorMode mode,
+    double pulledExtent,
+    double triggerDistance,
+    double indicatorExtent,
+  ) {
+    // Haptic once when the pull passes the trigger (§5).
+    if (mode == RefreshIndicatorMode.armed &&
+        _lastMode == RefreshIndicatorMode.drag) {
+      HapticFeedback.lightImpact();
+    }
+    _lastMode = mode;
+    final t = (pulledExtent / triggerDistance).clamp(0.0, 1.0);
+    final spinning =
+        mode == RefreshIndicatorMode.refresh ||
+        mode == RefreshIndicatorMode.armed;
+    return Transform.translate(
+      offset: Offset(0, widget.topPadding),
+      child: Center(
+        child: Opacity(
+          opacity: mode == RefreshIndicatorMode.inactive ? 0 : 1,
+          child: spinning ? const PullSpinner() : PullSpinner(progress: t),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thin accent arc, about 20 across: follows the finger while pulling
+/// (`progress`), spins (one turn a second) while refreshing (§5).
+class PullSpinner extends StatefulWidget {
+  const PullSpinner({super.key, this.progress, this.size = 20});
+
+  /// Null spins.
+  final double? progress;
+  final double size;
+
+  @override
+  State<PullSpinner> createState() => _PullSpinnerState();
+}
+
+class _PullSpinnerState extends State<PullSpinner>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.progress == null) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(PullSpinner old) {
+    super.didUpdateWidget(old);
+    if (widget.progress == null && !_c.isAnimating) _c.repeat();
+    if (widget.progress != null && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: widget.size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => CustomPaint(
+          painter: _ArcPainter(
+            sweep: widget.progress ?? 0.75,
+            rotation: widget.progress == null ? _c.value : 0,
+            color: Palette.accent,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcPainter extends CustomPainter {
+  _ArcPainter({
+    required this.sweep,
+    required this.rotation,
+    required this.color,
+  });
+  final double sweep;
+  final double rotation;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      r.deflate(1),
+      -math.pi / 2 + rotation * 2 * math.pi,
+      sweep * 2 * math.pi * 0.95,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.sweep != sweep || old.rotation != rotation || old.color != color;
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({
+    required this.error,
+    required this.onRetry,
+    this.onNeedLogin,
+  });
+  final Object error;
+  final VoidCallback onRetry;
+  final VoidCallback? onNeedLogin;
+
+  @override
+  Widget build(BuildContext context) {
+    final needLogin = error is NeedLogin;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              needLogin ? '登录 Pixiv 后可以看关注的作者的新作' : '没加载出来：$error',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Palette.text(context, 1), height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            CupertinoButton(
+              color: Palette.accent,
+              borderRadius: BorderRadius.circular(999),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
+              minimumSize: Size.zero,
+              onPressed: needLogin ? onNeedLogin : onRetry,
+              child: Text(
+                needLogin ? '去登录' : '重试',
+                style: const TextStyle(color: Colors.white, fontSize: 15),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

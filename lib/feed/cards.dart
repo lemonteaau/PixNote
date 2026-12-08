@@ -1,0 +1,581 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+
+import '../api/models.dart';
+import '../app/motion.dart';
+import '../app/theme.dart';
+import '../image/pixiv_image.dart';
+import '../novel/progress.dart';
+import '../state/bookmarks.dart';
+import '../widgets/format.dart';
+import '../widgets/heart.dart';
+
+/// Image height / width, clamped to [0.75, 1.5] (§4). Out-of-range works
+/// are cropped from the top.
+double cardAspect(Illust i) => i.aspect.clamp(0.75, 1.5);
+
+/// Base for both card kinds: no pressed state (the transition starting is the
+/// feedback, §0-2), dark overlay on desktop hover (§4 点按).
+class _CardShell extends StatefulWidget {
+  const _CardShell({
+    required this.child,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  State<_CardShell> createState() => _CardShellState();
+}
+
+class _CardShellState extends State<_CardShell> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  TapGestureRecognizer.new,
+                  (r) => r
+                    ..onTap = widget.onTap
+                    ..onSecondaryTap = widget.onLongPress,
+                ),
+            if (widget.onLongPress != null)
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    // 0.4 s instead of Flutter's 0.5 s (§2.3).
+                    () =>
+                        LongPressGestureRecognizer(duration: Motion.longPress),
+                    (r) => r..onLongPress = widget.onLongPress,
+                  ),
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Sizes.cardRadius),
+            child: ColoredBox(
+              color: Palette.card(context),
+              child: Stack(
+                children: [
+                  widget.child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: _hover ? 1 : 0,
+                        duration: Motion.hover,
+                        child: const ColoredBox(color: Color(0x33000000)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class IllustCard extends StatelessWidget {
+  const IllustCard({
+    super.key,
+    required this.illust,
+    required this.heroTag,
+    required this.onTap,
+    this.onLongPress,
+    this.compact = false,
+  });
+
+  final Illust illust;
+  final String heroTag;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  /// Related works in a narrow column: smaller text.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = illust;
+    return _CardShell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1 / cardAspect(i),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Hero(
+                  tag: heroTag,
+                  curve: Motion.openDetailCurve,
+                  reverseCurve: Motion.closeDetailCurve.flipped,
+                  createRectTween: (a, b) => RectTween(begin: a, end: b),
+                  child: NetImage(
+                    thumbImage(i.thumb),
+                    alignment: Alignment.topCenter,
+                  ),
+                ),
+                Positioned(top: 6, right: 6, child: _badges(i)),
+                if (i.isR18)
+                  const Positioned(
+                    top: 6,
+                    left: 6,
+                    child: _Pill('R-18', red: true),
+                  ),
+              ],
+            ),
+          ),
+          _CardText(
+            title: i.title,
+            author: i.author,
+            bookmarks: i.totalBookmarks,
+            bookmarked: Toggles.instance.illust(i.id, i.isBookmarked),
+            compact: compact,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badges(Illust i) {
+    final pills = <Widget>[
+      if (i.isAi) const _Pill('AI'),
+      if (i.isUgoira) const _Pill('动图'),
+      if (i.pageCount > 1) _Pill('${i.pageCount}', icon: Icons.filter_none),
+    ];
+    if (pills.isEmpty) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var k = 0; k < pills.length; k++) ...[
+          if (k > 0) const SizedBox(width: 4),
+          pills[k],
+        ],
+      ],
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.text, {this.icon, this.red = false});
+
+  final String text;
+  final IconData? icon;
+  final bool red;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: red
+            ? const Color(0xE6FF3B30)
+            : Colors.black.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 10, color: Colors.white),
+            const SizedBox(width: 2),
+          ],
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+              fontFeatures: tabular,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardText extends StatelessWidget {
+  const _CardText({
+    required this.title,
+    required this.author,
+    required this.bookmarks,
+    required this.bookmarked,
+    this.meta,
+    this.compact = false,
+  });
+
+  final String title;
+  final Author author;
+  final int? bookmarks;
+  final ValueNotifier<bool> bookmarked;
+  final String? meta;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      // Measured against Xiaohongshu's feed on an iPhone Air (2026-12-06):
+      // 14 pt titles on a 21 pt line, 12 pt author, 13 pt count.
+      padding: const EdgeInsets.fromLTRB(10, 8.5, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title.isNotEmpty)
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 13 : 14,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
+                color: Palette.text(context, 0),
+              ),
+            ),
+          if (meta != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              meta!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: Palette.text(context, 2),
+                fontFeatures: tabular,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8.5),
+          Row(
+            children: [
+              ClipOval(
+                child: SizedBox(
+                  width: 17,
+                  height: 17,
+                  child: author.avatar.isEmpty
+                      ? ColoredBox(color: Palette.skeletonOf(context))
+                      : NetImage(thumbImage(author.avatar)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  author.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Palette.text(context, 1),
+                  ),
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: bookmarked,
+                builder: (context, on, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CardHeart(
+                      filled: on,
+                      color: on ? Palette.accent : Palette.text(context, 2),
+                    ),
+                    if (bookmarks != null) ...[
+                      const SizedBox(width: 3),
+                      Text(
+                        compactCount(bookmarks),
+                        style: TextStyle(
+                          fontSize: 13,
+                          // Xiaohongshu's digits are PingFang's, a shade
+                          // heavier than SF Regular.
+                          fontWeight: FontWeight.w500,
+                          color: Palette.text(context, 1),
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft colours for novels without their own cover (§12), with matching
+/// dark-mode tones. Picked stably from the novel id.
+const _textCardLight = [
+  Color(0xFFFFF1E6),
+  Color(0xFFFDE2E4),
+  Color(0xFFE2ECE9),
+  Color(0xFFDFE7FD),
+  Color(0xFFF0EFEB),
+  Color(0xFFE8E0F5),
+  Color(0xFFFFF5CC),
+  Color(0xFFDDF1F7),
+  Color(0xFFEAF4D3),
+];
+const _textCardDark = [
+  Color(0xFF3A2C22),
+  Color(0xFF3A2528),
+  Color(0xFF223330),
+  Color(0xFF242C42),
+  Color(0xFF302F2B),
+  Color(0xFF2E2638),
+  Color(0xFF38331C),
+  Color(0xFF1F3238),
+  Color(0xFF2B3520),
+];
+
+Color textCardColor(BuildContext context, int id) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final list = dark ? _textCardDark : _textCardLight;
+  return list[id % list.length];
+}
+
+/// Cover cards are 0.7 wide : 1 high; text cards 3 : 4 (§12).
+double novelAspect(Novel n) => n.hasDefaultCover ? 4 / 3 : 1 / 0.7;
+
+class NovelCard extends StatelessWidget {
+  const NovelCard({
+    super.key,
+    required this.novel,
+    required this.heroTag,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final Novel novel;
+  final String heroTag;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = novel;
+    final meta = '${wordCount(n.textLength)} · ${readingMinutes(n.minutes)}';
+    return _CardShell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1 / novelAspect(n),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Hero(
+                  tag: heroTag,
+                  curve: Motion.openDetailCurve,
+                  reverseCurve: Motion.closeDetailCurve.flipped,
+                  createRectTween: (a, b) => RectTween(begin: a, end: b),
+                  child: NovelCover(novel: n),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (n.isAi) const _Pill('AI'),
+                      if (n.seriesId != null) ...[
+                        const SizedBox(width: 4),
+                        const _Pill('连载'),
+                      ],
+                    ],
+                  ),
+                ),
+                if (n.xRestrict >= 1)
+                  const Positioned(
+                    top: 6,
+                    left: 6,
+                    child: _Pill('R-18', red: true),
+                  ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _ReadBar(novelId: n.id),
+                ),
+              ],
+            ),
+          ),
+          _CardText(
+            title: n.hasDefaultCover ? '' : n.title,
+            meta: meta,
+            author: n.author,
+            bookmarks: n.totalBookmarks,
+            bookmarked: Toggles.instance.novel(n.id, n.isBookmarked),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The cover image, or the text card when the novel has the stock cover.
+/// Used on the card and on the reading page header (same Hero child).
+class NovelCover extends StatelessWidget {
+  const NovelCover({super.key, required this.novel, this.large = false});
+
+  final Novel novel;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = novel;
+    if (!n.hasDefaultCover) {
+      return NetImage(thumbImage(n.cover), alignment: Alignment.topCenter);
+    }
+    final caption = plainText(n.caption);
+    return ColoredBox(
+      color: textCardColor(context, n.id),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final scale = (c.maxWidth / 180).clamp(0.6, 2.4);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              14 * scale,
+              16 * scale,
+              14 * scale,
+              12 * scale,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  n.title,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18 * scale,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: Palette.text(context, 0),
+                  ),
+                ),
+                SizedBox(height: 8 * scale),
+                if (caption.isNotEmpty)
+                  Expanded(
+                    child: Text(
+                      caption,
+                      overflow: TextOverflow.fade,
+                      style: TextStyle(
+                        fontSize: 12 * scale,
+                        height: 1.5,
+                        color: Palette.text(context, 1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReadBar extends StatelessWidget {
+  const _ReadBar({required this.novelId});
+  final int novelId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ReadingProgress?>(
+      valueListenable: NovelProgressStore.instance.of(novelId),
+      builder: (context, p, _) {
+        if (p == null || p.percent <= 0.01) return const SizedBox.shrink();
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: p.percent.clamp(0.0, 1.0),
+            child: Container(height: 2.5, color: Palette.accent),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Grey card of the same shape as a real one: the first screen shows these
+/// instead of a spinner (§4 加载).
+class SkeletonCard extends StatelessWidget {
+  const SkeletonCard({super.key, required this.aspect, this.metaLine = false});
+  final double aspect;
+
+  /// Novel cards carry a word count / reading time line under the title.
+  final bool metaLine;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Palette.skeletonOf(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Sizes.cardRadius),
+      child: ColoredBox(
+        color: Palette.card(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1 / aspect,
+              child: ColoredBox(color: c),
+            ),
+            Padding(
+              // Two title lines and the author row where _CardText puts
+              // them: 11 pt bars centred on 21 pt lines.
+              padding: const EdgeInsets.fromLTRB(10, 13.5, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(height: 11, color: c),
+                  const SizedBox(height: 10),
+                  FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: Container(height: 11, color: c),
+                  ),
+                  if (metaLine) ...[
+                    const SizedBox(height: 7),
+                    FractionallySizedBox(
+                      widthFactor: 0.45,
+                      child: Container(height: 9, color: c),
+                    ),
+                  ],
+                  const SizedBox(height: 13.5),
+                  Row(
+                    children: [
+                      ClipOval(
+                        child: Container(width: 17, height: 17, color: c),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(width: 48, height: 9, color: c),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

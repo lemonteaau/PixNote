@@ -1,0 +1,765 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:isolate';
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../app/physics.dart';
+import '../app/theme.dart';
+import '../state/bookmarks.dart';
+import '../state/history.dart';
+import '../state/session.dart';
+import '../state/settings.dart';
+import '../widgets/action_menu.dart';
+import '../widgets/toast.dart';
+import 'ui.dart';
+
+const appVersion = '0.1.0';
+
+/// The image disk cache written by lib/image/pixiv_image.dart.
+Future<Directory> _imageCacheDir() async =>
+    Directory('${(await getApplicationCacheDirectory()).path}/images');
+
+/// Bytes in the image cache, counted in a background isolate.
+Future<int> imageCacheBytes() async {
+  final path = (await _imageCacheDir()).path;
+  return Isolate.run(() {
+    final dir = Directory(path);
+    if (!dir.existsSync()) return 0;
+    var total = 0;
+    for (final e in dir.listSync(followLinks: false)) {
+      if (e is File) {
+        try {
+          total += e.lengthSync();
+        } catch (_) {}
+      }
+    }
+    return total;
+  });
+}
+
+/// Deletes every file in the image cache (the folder stays, so the image
+/// pipeline keeps writing to it). Images already on screen stay in memory.
+Future<void> clearImageCache() async {
+  final path = (await _imageCacheDir()).path;
+  await Isolate.run(() {
+    final dir = Directory(path);
+    if (!dir.existsSync()) return;
+    for (final e in dir.listSync(followLinks: false)) {
+      try {
+        e.deleteSync(recursive: true);
+      } catch (_) {}
+    }
+  });
+}
+
+String formatBytes(int bytes) {
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).ceil()} KB';
+  final mb = bytes / (1024 * 1024);
+  if (mb < 1024) return '${mb.toStringAsFixed(mb < 10 ? 1 : 0)} MB';
+  return '${(mb / 1024).toStringAsFixed(1)} GB';
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  int? _cacheBytes;
+  bool _clearing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Session.instance.addListener(_changed);
+    History.instance.items.addListener(_changed);
+    Settings.instance.themeMode.addListener(_changed);
+    Settings.instance.accent.addListener(_changed);
+    _measure();
+  }
+
+  @override
+  void dispose() {
+    Session.instance.removeListener(_changed);
+    History.instance.items.removeListener(_changed);
+    Settings.instance.themeMode.removeListener(_changed);
+    Settings.instance.accent.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _measure() async {
+    try {
+      final b = await imageCacheBytes();
+      if (mounted) setState(() => _cacheBytes = b);
+    } catch (_) {
+      // No cache directory on this platform.
+    }
+  }
+
+  Future<void> _clearCache() async {
+    if (_clearing) return;
+    setState(() => _clearing = true);
+    try {
+      await clearImageCache();
+      showToast('图片缓存已清除');
+    } catch (_) {
+      showToast('没能清除缓存');
+    }
+    if (!mounted) return;
+    setState(() => _clearing = false);
+    await _measure();
+  }
+
+  void _clearHistory() {
+    final n = History.instance.items.value.length;
+    if (n == 0) {
+      showToast('没有浏览记录');
+      return;
+    }
+    showActionMenu(
+      context,
+      title: '清除全部 $n 条浏览记录？清除后不能恢复。',
+      items: [
+        ActionItem('清除浏览记录', () {
+          History.instance.clear();
+          showToast('浏览记录已清除');
+        }, destructive: true),
+      ],
+    );
+  }
+
+  Future<void> _customAccent() async {
+    final c = await showCupertinoDialog<Color>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => _HexDialog(initial: Settings.instance.accent.value),
+    );
+    if (c != null) Settings.instance.accent.value = c;
+  }
+
+  void _signOut() {
+    showActionMenu(
+      context,
+      title: '退出后，这台设备不再保存这个账号的登录信息。',
+      items: [
+        ActionItem('退出登录', () async {
+          final nav = Navigator.of(context);
+          await Session.instance.signOut();
+          Toggles.instance.clear();
+          if (mounted) nav.pop();
+        }, destructive: true),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final account = Session.instance.account;
+    final historyCount = History.instance.items.value.length;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyleFor(context),
+      child: Scaffold(
+        backgroundColor: Palette.feed(context),
+        body: Column(
+          children: [
+            const PageBar(title: '设置'),
+            Expanded(
+              child: ListView(
+                physics: pixAlwaysScroll,
+                padding: EdgeInsets.fromLTRB(0, 8, 0, bottom + 24),
+                children: [
+                  _Group(
+                    title: '外观',
+                    children: [
+                      _Row(
+                        label: '主题',
+                        trailing: _ThemePicker(
+                          value: Settings.instance.themeMode.value,
+                          onChanged: (m) =>
+                              Settings.instance.themeMode.value = m,
+                        ),
+                      ),
+                      _AccentPicker(
+                        value: Settings.instance.accent.value,
+                        onChanged: (c) => Settings.instance.accent.value = c,
+                        onCustom: _customAccent,
+                      ),
+                    ],
+                  ),
+                  _Group(
+                    title: '网络',
+                    footer:
+                        '在中国大陆不开代理访问 Pixiv：接口走 HTTP/3，'
+                        '图片不带域名直连 Pixiv 的服务器。用的是暂时没被封的路，'
+                        '随时可能失效。登录网页不经过这里，需要代理，'
+                        '或用 refresh token 登录。',
+                    children: [
+                      _Row(
+                        label: '直连（实验性）',
+                        chevron: false,
+                        onTap: () => Settings.instance.directConnect.value =
+                            !Settings.instance.directConnect.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.directConnect,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.directConnect.value = v,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Group(
+                    title: '存储',
+                    children: [
+                      _Row(
+                        label: '清除图片缓存',
+                        value: _clearing
+                            ? '正在清除…'
+                            : (_cacheBytes == null
+                                  ? null
+                                  : formatBytes(_cacheBytes!)),
+                        onTap: _clearCache,
+                      ),
+                      _Row(
+                        label: '清除浏览记录',
+                        value: historyCount == 0 ? '无' : '$historyCount 条',
+                        onTap: _clearHistory,
+                      ),
+                    ],
+                  ),
+                  if (account != null)
+                    _Group(
+                      title: '账号',
+                      children: [
+                        _Row(
+                          label: account.name.isEmpty
+                              ? 'Pixiv 账号'
+                              : account.name,
+                          value: account.account.isEmpty
+                              ? null
+                              : '@${account.account}',
+                        ),
+                        _Row(
+                          label: '退出登录',
+                          labelColor: const Color(0xFFE5484D),
+                          onTap: _signOut,
+                          chevron: false,
+                        ),
+                      ],
+                    ),
+                  _Group(
+                    title: '关于',
+                    children: [
+                      _Row(label: 'PixNote', value: '版本 $appVersion'),
+                      _Row(label: '非官方 Pixiv 客户端', labelLevel: 2),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded white group with a small grey title above it.
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.children, this.footer});
+  final String title;
+  final List<Widget> children;
+
+  /// Small grey note under the group.
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Sizes.pageMargin,
+            12,
+            Sizes.pageMargin,
+            4,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 6),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Palette.text(context, 2),
+                  ),
+                ),
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Sizes.radius),
+                child: ColoredBox(
+                  color: Palette.card(context),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < children.length; i++) ...[
+                        if (i > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 16),
+                            child: Container(
+                              height: 0.5,
+                              color: Palette.divider(context),
+                            ),
+                          ),
+                        children[i],
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (footer != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Text(
+                    footer!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: Palette.text(context, 2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.label,
+    this.value,
+    this.trailing,
+    this.onTap,
+    this.labelColor,
+    this.labelLevel = 0,
+    this.chevron = true,
+  });
+
+  final String label;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final Color? labelColor;
+  final int labelLevel;
+  final bool chevron;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressableRow(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: labelColor ?? Palette.text(context, labelLevel),
+                ),
+              ),
+            ),
+            if (value != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(
+                  value!,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Palette.text(context, 2),
+                    fontFeatures: tabular,
+                  ),
+                ),
+              ),
+            ?trailing,
+            if (onTap != null && chevron)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 14,
+                  color: Palette.text(context, 3),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker({required this.value, required this.onChanged});
+  final ThemeMode value;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    TextStyle style() =>
+        TextStyle(fontSize: 13, color: Palette.text(context, 0));
+    return CupertinoSlidingSegmentedControl<ThemeMode>(
+      groupValue: value,
+      onValueChanged: (m) {
+        if (m != null) onChanged(m);
+      },
+      children: {
+        ThemeMode.system: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text('跟随系统', style: style()),
+        ),
+        ThemeMode.light: Text('浅色', style: style()),
+        ThemeMode.dark: Text('深色', style: style()),
+      },
+    );
+  }
+}
+
+/// Accent presets for Settings → 外观 → 主题色; the first is the default.
+/// Saturated enough for the accent's jobs (hearts, dots, the tab underline,
+/// white text on the 关注 pill) on white and on the dark background.
+const accentPresets = <(String, Color)>[
+  ('活力橙', Settings.defaultAccent),
+  ('珊瑚红', Color(0xFFFF5A47)),
+  ('樱花粉', Color(0xFFFF5C8D)),
+  ('葡萄紫', Color(0xFF8B5CF6)),
+  ('晴空蓝', Color(0xFF2D8CFF)),
+  ('薄荷青', Color(0xFF13B5A5)),
+  ('森林绿', Color(0xFF2EB86B)),
+];
+
+bool _sameColor(Color a, Color b) => a.toARGB32() == b.toARGB32();
+
+/// 主题色: the presets as swatches, then 自定义 (a hex value).
+class _AccentPicker extends StatelessWidget {
+  const _AccentPicker({
+    required this.value,
+    required this.onChanged,
+    required this.onCustom,
+  });
+  final Color value;
+  final ValueChanged<Color> onChanged;
+  final VoidCallback onCustom;
+
+  @override
+  Widget build(BuildContext context) {
+    final preset = accentPresets.any((p) => _sameColor(p.$2, value));
+    final swatches = [
+      for (final (name, c) in accentPresets)
+        _Swatch(
+          label: name,
+          color: c,
+          selected: _sameColor(c, value),
+          onTap: () => onChanged(c),
+        ),
+      _Swatch(
+        label: '自定义',
+        color: preset ? null : value,
+        selected: !preset,
+        onTap: onCustom,
+      ),
+    ];
+    // The group's 16 pt inset less the dots' own margin, so the first dot
+    // lines up with the label.
+    const inset = 16 - _Swatch.margin;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(inset, 15, inset, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _Swatch.margin),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '主题色',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Palette.text(context, 0),
+                    ),
+                  ),
+                ),
+                Text(
+                  '#${Settings.hexOf(value)}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Palette.text(context, 2),
+                    fontFeatures: tabular,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          // One row across the group on a phone; on a wide window the gaps
+          // stop growing at 16 and the row sits on the left.
+          LayoutBuilder(
+            builder: (context, box) {
+              final n = swatches.length;
+              final spare = box.maxWidth - n * _Swatch.cell;
+              // A Row when they fit: a Wrap would break the line on a
+              // rounding error when the gaps fill the width exactly.
+              if (spare < 0) {
+                return Wrap(runSpacing: 6, children: swatches);
+              }
+              final gap = math.min(spare / (n - 1), 16.0);
+              return Row(
+                children: [
+                  for (var k = 0; k < n; k++) ...[
+                    if (k > 0) SizedBox(width: gap),
+                    swatches[k],
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A 30 pt colour dot in a 40 pt cell. Selected: a ring at the cell's edge
+/// and a tick. [color] null is the 自定义 dot before a custom colour is
+/// chosen: a colour wheel with a plus.
+class _Swatch extends StatefulWidget {
+  static const cell = 40.0;
+  static const margin = 5.0;
+
+  const _Swatch({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final Color? color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_Swatch> createState() => _SwatchState();
+}
+
+class _SwatchState extends State<_Swatch> {
+  bool _down = false;
+
+  void _press(bool v) {
+    if (v != _down) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.color;
+    final fill = BoxDecoration(
+      shape: BoxShape.circle,
+      color: c,
+      gradient: c == null
+          ? const SweepGradient(
+              colors: [
+                Color(0xFFFF5A47),
+                Color(0xFFFF8E00),
+                Color(0xFFF5C400),
+                Color(0xFF2EB86B),
+                Color(0xFF13B5A5),
+                Color(0xFF2D8CFF),
+                Color(0xFF8B5CF6),
+                Color(0xFFFF5C8D),
+                Color(0xFFFF5A47),
+              ],
+            )
+          : null,
+    );
+    final onFill = c == null || c.computeLuminance() <= 0.6
+        ? Colors.white
+        : const Color(0xE6000000);
+    final IconData? icon = widget.selected
+        ? Icons.check_rounded
+        : (c == null ? Icons.add_rounded : null);
+    Widget dot = Container(
+      decoration: fill,
+      alignment: Alignment.center,
+      child: icon == null ? null : Icon(icon, size: 18, color: onFill),
+    );
+    if (widget.selected) {
+      dot = Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: c ?? Palette.text(context, 2), width: 2),
+        ),
+        child: dot,
+      );
+    } else {
+      dot = Padding(padding: const EdgeInsets.all(_Swatch.margin), child: dot);
+    }
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _press(true),
+        onTapUp: (_) => _press(false),
+        onTapCancel: () => _press(false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.88 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: SizedBox.square(dimension: _Swatch.cell, child: dot),
+        ),
+      ),
+    );
+  }
+}
+
+/// 自定义主题色: a hex field with a live preview.
+class _HexDialog extends StatefulWidget {
+  const _HexDialog({required this.initial});
+  final Color initial;
+
+  @override
+  State<_HexDialog> createState() => _HexDialogState();
+}
+
+class _HexDialogState extends State<_HexDialog> {
+  late final _text = TextEditingController(
+    text: Settings.hexOf(widget.initial),
+  );
+
+  Color? get _color => Settings.parseHex(_text.text);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final c = _color;
+    if (c != null) Navigator.of(context).pop(c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _color;
+    final hint = c == null
+        ? '6 位十六进制色值，比如 FF8E00'
+        : (c.computeLuminance() > 0.75 ? '颜色很浅，在白色背景上可能看不清' : ' ');
+    return CupertinoAlertDialog(
+      title: const Text('自定义主题色'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c ?? Colors.transparent,
+                    border: Border.all(
+                      color: Palette.text(context, 3),
+                      width: c == null ? 1 : 0,
+                      style: c == null ? BorderStyle.solid : BorderStyle.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CupertinoTextField(
+                    controller: _text,
+                    autofocus: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.characters,
+                    keyboardType: TextInputType.visiblePassword,
+                    prefix: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        '#',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Palette.text(context, 2),
+                        ),
+                      ),
+                    ),
+                    placeholder: 'FF8E00',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Palette.text(context, 0),
+                      fontFeatures: tabular,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')),
+                      TextInputFormatter.withFunction(
+                        (_, v) => v.copyWith(text: v.text.toUpperCase()),
+                      ),
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _done(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              hint,
+              style: TextStyle(fontSize: 12, color: Palette.text(context, 2)),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: c == null ? null : _done,
+          child: const Text('确定'),
+        ),
+      ],
+    );
+  }
+}

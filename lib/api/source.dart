@@ -1,0 +1,71 @@
+import 'models.dart';
+
+/// Channels under each top tab (spec §3).
+enum IllustChannel { recommend, manga, ranking, newest }
+
+enum NovelChannel { recommend, ranking, newest }
+
+enum FollowChannel { all, illust, novel }
+
+/// Thrown by the preview source for things that need a Pixiv account.
+class NeedLogin implements Exception {
+  const NeedLogin();
+  @override
+  String toString() => '需要登录 Pixiv';
+}
+
+class ApiError implements Exception {
+  final String message;
+  const ApiError(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Everything the UI reads from Pixiv. Two implementations: the app API for
+/// a signed-in user ([AppApiSource]) and the public web endpoints for the
+/// signed-out preview ([WebPreviewSource]).
+abstract class PixivSource {
+  /// True for the signed-out preview: no bookmarks, follows or comments.
+  bool get isPreview;
+
+  Future<PageOf<Illust>> illusts(IllustChannel channel, {String? next});
+  Future<PageOf<Novel>> novels(NovelChannel channel, {String? next});
+  Future<PageOf<Illust>> followIllusts({String? next});
+  Future<PageOf<Novel>> followNovels({String? next});
+
+  /// Fills in what a card does not have (all pages, caption, counts).
+  Future<Illust> illustDetail(Illust partial);
+  Future<PageOf<Illust>> relatedIllusts(int id, {String? next});
+
+  Future<Novel> novelDetail(int id);
+  Future<NovelText> novelText(int id);
+
+  Future<UserDetail> user(int id);
+  Future<PageOf<Illust>> userIllusts(
+    int id, {
+    WorkType type = WorkType.illust,
+    String? next,
+  });
+  Future<PageOf<Novel>> userNovels(int id, {String? next});
+  Future<PageOf<Illust>> userBookmarks(int id, {String? next});
+  Future<PageOf<Novel>> userNovelBookmarks(int id, {String? next});
+
+  Future<PageOf<Comment>> illustComments(int id, {String? next});
+  Future<PageOf<Comment>> novelComments(int id, {String? next});
+
+  /// Replies under one comment, oldest first.
+  Future<PageOf<Comment>> commentReplies(
+    int commentId, {
+    required bool novel,
+    String? next,
+  });
+
+  Future<void> setIllustBookmark(int id, bool on, {bool public = true});
+  Future<void> setNovelBookmark(int id, bool on, {bool public = true});
+  Future<void> setFollow(int userId, bool on, {bool public = true});
+
+  Future<List<TagSuggestion>> autocomplete(String word);
+  Future<List<TagSuggestion>> trendingTags();
+  Future<PageOf<Illust>> searchIllusts(String word, {String? next});
+  Future<PageOf<Novel>> searchNovels(String word, {String? next});
+}

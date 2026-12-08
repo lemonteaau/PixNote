@@ -1,0 +1,448 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+import '../app/theme.dart';
+import 'reader_settings.dart';
+import 'sheet.dart';
+
+/// Reading settings (§12): font size, line height, background, furigana and
+/// auto-scroll. Changes apply to the page behind at once and are saved.
+Future<void> showReaderSettings(
+  BuildContext context, {
+  required bool autoScrolling,
+  required VoidCallback onToggleAuto,
+}) {
+  return showReaderSheet<void>(
+    context,
+    builder: (_) => _SettingsPanel(
+      autoScrolling: autoScrolling,
+      onToggleAuto: onToggleAuto,
+    ),
+  );
+}
+
+class _SettingsPanel extends StatelessWidget {
+  const _SettingsPanel({
+    required this.autoScrolling,
+    required this.onToggleAuto,
+  });
+  final bool autoScrolling;
+  final VoidCallback onToggleAuto;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ReaderSettings.instance;
+    final app = Theme.of(context).brightness;
+    return ValueListenableBuilder<ReaderPrefs>(
+      valueListenable: settings.prefs,
+      builder: (context, prefs, _) {
+        final p = ReaderPalette.of(prefs.bg, app);
+        void set(ReaderPrefs next) => settings.update(next);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Row(
+                label: '字号',
+                palette: p,
+                child: _Stepper(
+                  palette: p,
+                  value: prefs.fontSize.round().toString(),
+                  onMinus: prefs.fontSize > ReaderPrefs.minFont
+                      ? () => set(prefs.copyWith(fontSize: prefs.fontSize - 1))
+                      : null,
+                  onPlus: prefs.fontSize < ReaderPrefs.maxFont
+                      ? () => set(prefs.copyWith(fontSize: prefs.fontSize + 1))
+                      : null,
+                ),
+              ),
+              _Row(
+                label: '行距',
+                palette: p,
+                child: _Stepper(
+                  palette: p,
+                  value: prefs.lineHeight.toStringAsFixed(1),
+                  onMinus: prefs.lineHeight > ReaderPrefs.minLine + 0.01
+                      ? () => set(
+                          prefs.copyWith(lineHeight: prefs.lineHeight - 0.1),
+                        )
+                      : null,
+                  onPlus: prefs.lineHeight < ReaderPrefs.maxLine - 0.01
+                      ? () => set(
+                          prefs.copyWith(lineHeight: prefs.lineHeight + 0.1),
+                        )
+                      : null,
+                ),
+              ),
+              _Row(
+                label: '背景',
+                palette: p,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final bg in ReaderBg.values)
+                      _Swatch(
+                        bg: bg,
+                        selected: prefs.bg == bg,
+                        palette: p,
+                        onTap: () => set(prefs.copyWith(bg: bg)),
+                      ),
+                  ],
+                ),
+              ),
+              _Row(
+                label: '注音',
+                palette: p,
+                child: CupertinoSwitch(
+                  value: prefs.ruby,
+                  activeTrackColor: Palette.accent,
+                  onChanged: (v) => set(prefs.copyWith(ruby: v)),
+                ),
+              ),
+              _Row(
+                label: '自动滚动',
+                palette: p,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Stepper(
+                      palette: p,
+                      value: '${prefs.autoSpeed}',
+                      onMinus: prefs.autoSpeed > ReaderPrefs.minSpeed
+                          ? () => set(
+                              prefs.copyWith(autoSpeed: prefs.autoSpeed - 1),
+                            )
+                          : null,
+                      onPlus: prefs.autoSpeed < ReaderPrefs.maxSpeed
+                          ? () => set(
+                              prefs.copyWith(autoSpeed: prefs.autoSpeed + 1),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Pressable(
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        onToggleAuto();
+                      },
+                      child: Container(
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: autoScrolling ? p.surface : Palette.accent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          autoScrolling ? '停止' : '开始',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: autoScrolling ? p.text(0) : Palette.onAccent,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.palette, required this.child});
+  final String label;
+  final ReaderPalette palette;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: palette.text(0),
+            ),
+          ),
+          const Spacer(),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.palette,
+    required this.value,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final ReaderPalette palette;
+  final String value;
+  final VoidCallback? onMinus;
+  final VoidCallback? onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(IconData icon, VoidCallback? onTap) => Pressable(
+      onTap: onTap,
+      child: SizedBox(
+        width: 40,
+        height: 32,
+        child: Icon(
+          icon,
+          size: 18,
+          color: onTap == null ? palette.text(3) : palette.text(0),
+        ),
+      ),
+    );
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.remove_rounded, onMinus),
+          SizedBox(
+            width: 34,
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: palette.text(0),
+                fontFeatures: tabular,
+              ),
+            ),
+          ),
+          button(Icons.add_rounded, onPlus),
+        ],
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.bg,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final ReaderBg bg;
+  final bool selected;
+  final ReaderPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ReaderPalette.swatch(bg);
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: Tooltip(
+          message: ReaderPalette.label(bg),
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? Palette.accent : palette.text(3),
+                width: selected ? 2 : 0.5,
+              ),
+            ),
+            padding: EdgeInsets.all(selected ? 2.5 : 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: bg == ReaderBg.auto
+                  ? Center(
+                      child: Text(
+                        'A',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ toc
+
+/// A table-of-contents row: a chapter heading or a page.
+class TocEntry {
+  const TocEntry(this.title, this.block);
+  final String title;
+
+  /// Block index to jump to; -1 is the top of the text.
+  final int block;
+}
+
+Future<void> showReaderToc(
+  BuildContext context, {
+  required List<TocEntry> entries,
+  required int current,
+  required void Function(TocEntry entry) onSelect,
+}) {
+  return showReaderSheet<void>(
+    context,
+    builder: (_) =>
+        _TocPanel(entries: entries, current: current, onSelect: onSelect),
+  );
+}
+
+class _TocPanel extends StatefulWidget {
+  const _TocPanel({
+    required this.entries,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final List<TocEntry> entries;
+  final int current;
+  final void Function(TocEntry entry) onSelect;
+
+  @override
+  State<_TocPanel> createState() => _TocPanelState();
+}
+
+class _TocPanelState extends State<_TocPanel> {
+  static const _rowHeight = 48.0;
+  late final _scroll = ScrollController(
+    initialScrollOffset: math.max(0, (widget.current - 2) * _rowHeight),
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ReaderSettings.instance.prefs.value;
+    final p = ReaderPalette.of(prefs.bg, Theme.of(context).brightness);
+    final maxH = MediaQuery.sizeOf(context).height * 0.6;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          child: Text(
+            '目录',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: p.text(0),
+            ),
+          ),
+        ),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: ListView.builder(
+            controller: _scroll,
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 8),
+            itemExtent: _rowHeight,
+            itemCount: widget.entries.length,
+            itemBuilder: (context, i) {
+              final e = widget.entries[i];
+              final on = i == widget.current;
+              return Pressable(
+                onTap: () {
+                  Navigator.of(context).pop();
+                  widget.onSelect(e);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                        color: on ? Palette.accent : p.text(0),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// --------------------------------------------------------------- shared
+
+/// Tap target that dims while pressed (no ripple, §4). Disabled when
+/// [onTap] is null.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.onTap, required this.child});
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: enabled ? (_) => _set(true) : null,
+        onTapUp: enabled ? (_) => _set(false) : null,
+        onTapCancel: enabled ? () => _set(false) : null,
+        child: Opacity(opacity: _down ? 0.5 : 1, child: widget.child),
+      ),
+    );
+  }
+}

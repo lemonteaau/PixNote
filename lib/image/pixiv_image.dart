@@ -1,0 +1,266 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../api/direct.dart';
+import '../app/motion.dart';
+import '../app/theme.dart';
+
+/// Image pipeline (spec §17):
+/// - one shared HttpClient with keep-alive, Referer for i.pximg.net;
+/// - bytes collected with BytesBuilder (no `List<int>` copies);
+/// - disk cache = plain files named by URL hash, async IO only, trimmed in a
+///   background isolate; no database on the UI isolate;
+/// - big images decoded at display size (see [pixivImage]).
+class ImageFetcher {
+  ImageFetcher._();
+  static final instance = ImageFetcher._();
+
+  final HttpClient _http = HttpClient()
+    ..maxConnectionsPerHost = 8
+    ..idleTimeout = const Duration(seconds: 20)
+    ..connectionTimeout = const Duration(seconds: 15)
+    ..autoUncompress = true;
+
+  Directory? _dir;
+  final _inFlight = <String, Future<Uint8List>>{};
+
+  static const _maxCacheBytes = 768 * 1024 * 1024;
+  static const _trimToBytes = 512 * 1024 * 1024;
+
+  Future<void> init() async {
+    final base = await getApplicationCacheDirectory();
+    final dir = Directory('${base.path}/images');
+    await dir.create(recursive: true);
+    _dir = dir;
+    // Trim later, off the UI isolate, so start-up is not slowed down.
+    Timer(const Duration(seconds: 8), () {
+      final path = dir.path;
+      Isolate.run(() => _trim(path, _maxCacheBytes, _trimToBytes))
+          .catchError((_) {});
+    });
+  }
+
+  String _name(String url) => md5.convert(url.codeUnits).toString();
+
+  /// True when [url] is already on disk (for picking a placeholder).
+  bool isCachedSync(String url) {
+    final d = _dir;
+    return d != null && File('${d.path}/${_name(url)}').existsSync();
+  }
+
+  // The block body matters: `() => _inFlight.remove(url)` would return the
+  // in-flight future itself, and whenComplete would then wait on itself.
+  Future<Uint8List> fetch(String url) =>
+      _inFlight[url] ??= _fetch(url).whenComplete(() {
+        _inFlight.remove(url);
+      });
+
+  Future<Uint8List> _fetch(String url) async {
+    final dir = _dir;
+    final file = dir == null ? null : File('${dir.path}/${_name(url)}');
+    if (file != null) {
+      try {
+        final bytes = await file.readAsBytes();
+        if (bytes.isNotEmpty) return bytes;
+      } on FileSystemException {
+        // not cached
+      }
+    }
+    final bytes = await _download(url);
+    if (file != null) {
+      // Write to a temp name, then rename: a crash never leaves half a file.
+      final tmp = File('${file.path}.part');
+      unawaited(
+        tmp
+            .writeAsBytes(bytes, flush: false)
+            .then((_) => tmp.rename(file.path))
+            .catchError((_) => tmp),
+      );
+    }
+    return bytes;
+  }
+
+  static const _referer = 'https://app-api.pixiv.net/';
+  static const _userAgent = 'PixivAndroidApp/5.0.234 (Android 14.0; PixNote)';
+
+  Future<Uint8List> _download(String url, [int attempt = 0]) async {
+    try {
+      final uri = Uri.parse(url);
+      if (Direct.routesImage(uri)) {
+        return await Direct.imageBytes(url, const {
+          'Referer': _referer,
+          'User-Agent': _userAgent,
+        });
+      }
+      final req = await _http.getUrl(uri);
+      req.headers
+        ..set(HttpHeaders.refererHeader, _referer)
+        ..set(HttpHeaders.userAgentHeader, _userAgent);
+      final res = await req.close();
+      if (res.statusCode != 200) {
+        await res.drain<void>();
+        throw HttpException('HTTP ${res.statusCode}', uri: Uri.parse(url));
+      }
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in res) {
+        builder.add(chunk);
+      }
+      return builder.takeBytes();
+    } catch (e) {
+      if (attempt < 2 && e is! HttpException) {
+        await Future<void>.delayed(Duration(milliseconds: 300 * (attempt + 1)));
+        return _download(url, attempt + 1);
+      }
+      rethrow;
+    }
+  }
+}
+
+void _trim(String path, int max, int target) {
+  final dir = Directory(path);
+  final files = <(File, int, DateTime)>[];
+  var total = 0;
+  for (final e in dir.listSync()) {
+    if (e is File) {
+      final s = e.statSync();
+      files.add((e, s.size, s.modified));
+      total += s.size;
+    }
+  }
+  if (total <= max) return;
+  files.sort((a, b) => a.$3.compareTo(b.$3));
+  for (final f in files) {
+    if (total <= target) break;
+    try {
+      f.$1.deleteSync();
+      total -= f.$2;
+    } catch (_) {}
+  }
+}
+
+/// Raw provider; prefer [pixivImage], which adds resizing.
+@immutable
+class PixivImage extends ImageProvider<PixivImage> {
+  const PixivImage(this.url);
+
+  final String url;
+
+  @override
+  Future<PixivImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(PixivImage key, ImageDecoderCallback decode) {
+    return MultiFrameImageStreamCompleter(
+      codec: _load(decode),
+      scale: 1.0,
+      debugLabel: url,
+      informationCollector: () => [DiagnosticsProperty('url', url)],
+    );
+  }
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    try {
+      final bytes = await ImageFetcher.instance.fetch(url);
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      return await decode(buffer);
+    } catch (_) {
+      // Let the next build try again instead of caching the failure.
+      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(this));
+      rethrow;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) => other is PixivImage && other.url == url;
+
+  @override
+  int get hashCode => url.hashCode;
+
+  @override
+  String toString() => 'PixivImage($url)';
+}
+
+/// Thumbnails (≤540 px) decode at their own size: the card is about that
+/// wide anyway, and the Hero needs both ends to be the same provider.
+ImageProvider thumbImage(String url) => PixivImage(url);
+
+/// Large images decode at the width they are shown at (logical × dpr,
+/// rounded up to 240 px steps so nearby sizes share one cache entry).
+ImageProvider pixivImage(
+  String url, {
+  required double logicalWidth,
+  required double dpr,
+}) {
+  final px = ((logicalWidth * dpr) / 240).ceil() * 240;
+  return ResizeImage(
+    PixivImage(url),
+    width: px.clamp(240, 2400),
+    policy: ResizeImagePolicy.fit,
+  );
+}
+
+/// Network image with the spec's loading behaviour (§4 加载): a flat
+/// placeholder colour, 200 ms fade-in on first load, no fade when the frame
+/// arrives synchronously (memory cache), so going back never flashes.
+class NetImage extends StatelessWidget {
+  const NetImage(
+    this.image, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
+    this.placeholder,
+    this.fade = true,
+    this.width,
+    this.height,
+  });
+
+  final ImageProvider image;
+  final BoxFit fit;
+  final Alignment alignment;
+  final Color? placeholder;
+  final bool fade;
+  final double? width;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = placeholder ?? Palette.skeletonOf(context);
+    return ColoredBox(
+      color: bg,
+      child: Image(
+        image: image,
+        fit: fit,
+        alignment: alignment,
+        width: width,
+        height: height,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        frameBuilder: (context, child, frame, sync) {
+          if (sync || !fade) return child;
+          return AnimatedOpacity(
+            opacity: frame == null ? 0 : 1,
+            duration: Motion.imageFadeIn,
+            curve: Curves.easeOut,
+            child: child,
+          );
+        },
+        errorBuilder: (context, error, stack) => Center(
+          child: Icon(
+            Icons.broken_image_outlined,
+            size: 20,
+            color: Palette.text(context, 3),
+          ),
+        ),
+      ),
+    );
+  }
+}
