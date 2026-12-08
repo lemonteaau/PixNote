@@ -25,15 +25,20 @@ import '../widgets/toast.dart';
 import 'nested_tabs.dart';
 import 'seen_marker.dart';
 import 'tab_pager.dart';
+import '../l10n/l10n.dart';
 
 enum _Kind {
-  illust('插画'),
-  manga('漫画'),
-  novel('小说'),
-  bookmarks('收藏');
+  illust,
+  manga,
+  novel,
+  bookmarks;
 
-  const _Kind(this.label);
-  final String label;
+  String get label => switch (this) {
+    illust => l10n.illusts,
+    manga => l10n.manga,
+    novel => l10n.novels,
+    bookmarks => l10n.bookmarksTab,
+  };
 }
 
 const _barHeight = 44.0;
@@ -415,12 +420,12 @@ class _AuthorPageState extends State<AuthorPage> {
       context,
       title: _author.name,
       items: [
-        ActionItem('复制链接', () async {
+        ActionItem(l10n.copyLink, () async {
           await Clipboard.setData(ClipboardData(text: _url));
-          showToast('链接已复制');
+          showToast(l10n.linkCopied);
         }, icon: Icons.link_rounded),
         ActionItem(
-          '在浏览器中打开',
+          l10n.openInBrowser,
           () => openInBrowser(_url),
           icon: Icons.open_in_browser_rounded,
         ),
@@ -673,8 +678,8 @@ class _AuthorPageState extends State<AuthorPage> {
                       const SizedBox(width: 8),
                       Text(
                         _targetKind == null || _targetKind == _active
-                            ? '找到它'
-                            : '在${_targetKind!.label}里',
+                            ? l10n.findIt
+                            : l10n.inKind(_targetKind!.label),
                         style: TextStyle(
                           fontSize: 13,
                           color: Palette.text(context, 0),
@@ -866,7 +871,7 @@ class _HeaderContent extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Text(
-                          '资料没加载出来，点这里重试',
+                          l10n.profileNotLoaded,
                           style: TextStyle(color: _dim, fontSize: 13),
                         ),
                       ),
@@ -879,7 +884,7 @@ class _HeaderContent extends StatelessWidget {
             children: [
               _Stat(
                 value: d == null ? '–' : compactCount(d.totalFollowUsers),
-                label: '关注',
+                label: l10n.statFollowing,
               ),
               const SizedBox(width: 18),
               _Stat(
@@ -888,11 +893,14 @@ class _HeaderContent extends StatelessWidget {
                     : compactCount(
                         d.totalIllusts + d.totalManga + d.totalNovels,
                       ),
-                label: '作品',
+                label: l10n.statWorks,
               ),
               if (d != null && d.totalBookmarks > 0) ...[
                 const SizedBox(width: 18),
-                _Stat(value: compactCount(d.totalBookmarks), label: '收藏'),
+                _Stat(
+                  value: compactCount(d.totalBookmarks),
+                  label: l10n.bookmarksTab,
+                ),
               ],
               const Spacer(),
               ?follow,
@@ -974,7 +982,7 @@ class _AboutState extends State<_About> {
       children: [
         if (bio.isEmpty)
           Text(
-            '还没有简介',
+            l10n.noBio,
             style: style.copyWith(color: Colors.white.withValues(alpha: 0.4)),
           )
         else
@@ -1159,7 +1167,7 @@ class _TopBar extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: '返回',
+                  tooltip: l10n.back,
                   onPressed: () => Navigator.maybePop(context),
                   icon: Icon(
                     Icons.arrow_back_ios_new_rounded,
@@ -1206,7 +1214,7 @@ class _TopBar extends StatelessWidget {
                     child: FollowButton(author: author, height: 26),
                   ),
                 IconButton(
-                  tooltip: '更多',
+                  tooltip: l10n.more,
                   onPressed: onMore,
                   icon: Icon(Icons.more_horiz_rounded, size: 22, color: fg),
                 ),

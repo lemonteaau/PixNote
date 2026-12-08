@@ -17,6 +17,7 @@ import 'books.dart';
 import 'progress.dart';
 import 'replace_page.dart';
 import 'replace_store.dart';
+import '../l10n/l10n.dart';
 
 // ------------------------------------------------------------------- glue
 
@@ -116,15 +117,15 @@ class _BookPageState extends State<BookPage> {
       context,
       title: b.title,
       items: [
-        ActionItem('重命名', () => _rename(b), icon: Icons.edit_outlined),
-        ActionItem('添加章节', () => _add(b), icon: Icons.add_rounded),
+        ActionItem(l10n.rename, () => _rename(b), icon: Icons.edit_outlined),
+        ActionItem(l10n.addChapters, () => _add(b), icon: Icons.add_rounded),
         ActionItem(
-          '替换词',
+          l10n.replacements,
           () => openReplacePage(context, b.chapters.first),
           icon: Icons.find_replace_rounded,
         ),
         ActionItem(
-          '拆开这本书',
+          l10n.splitBook,
           () => _split(b),
           icon: Icons.call_split_rounded,
           destructive: true,
@@ -154,14 +155,13 @@ class _BookPageState extends State<BookPage> {
     showActionMenu(
       context,
       title: rules > 0
-          ? '拆开后这 ${b.chapters.length} 篇会变回单独的小说，'
-                '这本书的 $rules 条替换词也会删掉'
-          : '拆开后这 ${b.chapters.length} 篇会变回单独的小说',
+          ? l10n.splitConfirmRules(b.chapters.length, rules)
+          : l10n.splitConfirm(b.chapters.length),
       items: [
-        ActionItem('拆开', () {
+        ActionItem(l10n.split, () {
           splitBook(b.id, books: _books);
           Navigator.of(context).maybePop();
-          showToast('已拆开');
+          showToast(l10n.splitDone);
         }, destructive: true),
       ],
     );
@@ -174,13 +174,13 @@ class _BookPageState extends State<BookPage> {
       title: n.title,
       items: [
         ActionItem(
-          '移出这本书',
+          l10n.removeFromBook,
           () {
             final last = b.chapters.length <= 2;
             removeFromBook(n.id, books: _books);
             if (last) {
               Navigator.of(context).maybePop();
-              showToast('只剩一篇，书已拆开');
+              showToast(l10n.bookSplitLastOne);
             }
           },
           icon: Icons.remove_circle_outline_rounded,
@@ -202,7 +202,7 @@ class _BookPageState extends State<BookPage> {
           children: [
             Stack(
               children: [
-                const PageBar(title: '书'),
+                PageBar(title: l10n.book),
                 if (b != null)
                   Positioned(
                     right: 4,
@@ -210,7 +210,7 @@ class _BookPageState extends State<BookPage> {
                     height: 44,
                     child: BarIconButton(
                       icon: Icons.more_horiz_rounded,
-                      semanticLabel: '更多',
+                      semanticLabel: l10n.more,
                       onTap: () => _menu(b),
                     ),
                   ),
@@ -220,7 +220,7 @@ class _BookPageState extends State<BookPage> {
               child: b == null
                   ? Center(
                       child: Text(
-                        '这本书已经拆开了',
+                        l10n.bookGone,
                         style: TextStyle(
                           fontSize: 14,
                           color: Palette.text(context, 2),
@@ -271,7 +271,7 @@ class _BookPageState extends State<BookPage> {
                   [
                     if (b.chapters.first.author.name.isNotEmpty)
                       b.chapters.first.author.name,
-                    '${b.chapters.length} 章',
+                    l10n.chaptersCount(b.chapters.length),
                     if (words > 0) wordCount(words),
                   ].join(' · '),
                   style: TextStyle(
@@ -282,7 +282,9 @@ class _BookPageState extends State<BookPage> {
                 ),
                 const SizedBox(height: 16),
                 PillButton(
-                  label: last >= 0 ? '继续读第 ${last + 1} 章' : '从第 1 章开始读',
+                  label: last >= 0
+                      ? l10n.continueChapter(last + 1)
+                      : l10n.startChapterOne,
                   height: 40,
                   fontSize: 15,
                   onPressed: () => _read(resume),
@@ -326,8 +328,7 @@ class _BookPageState extends State<BookPage> {
               bottom + 24,
             ),
             child: Text(
-              '这几篇当成一本书来读：上一章、下一章按这里的顺序走，替换词对每一章都生效。'
-              '拖右边的把手调整顺序，长按一章可以移出。书只存在这台设备上。',
+              l10n.bookNote,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.5,
@@ -390,7 +391,7 @@ class _ChapterRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '第 ${index + 1} 章',
+                            l10n.chapterN(index + 1),
                             style: TextStyle(
                               fontSize: 12,
                               color: current
@@ -404,7 +405,7 @@ class _ChapterRow extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            novel.title.isEmpty ? '（无标题）' : novel.title,
+                            novel.title.isEmpty ? l10n.untitled : novel.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -426,7 +427,7 @@ class _ChapterRow extends StatelessWidget {
                           Icons.drag_handle_rounded,
                           size: 22,
                           color: Palette.text(context, 3),
-                          semanticLabel: '拖动排序',
+                          semanticLabel: l10n.dragToReorder,
                         ),
                       ),
                     ),
@@ -453,8 +454,8 @@ class _ChapterMeta extends StatelessWidget {
         final read = p == null
             ? null
             : p.percent > 0.98
-            ? '读完了'
-            : '读到 ${(p.percent * 100).round()}%';
+            ? l10n.readFinished
+            : l10n.readPercent((p.percent * 100).round());
         return Text(
           [
             if (novel.textLength > 0) wordCount(novel.textLength),
@@ -499,7 +500,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return CupertinoAlertDialog(
-      title: const Text('书名'),
+      title: Text(l10n.bookTitle),
       content: Padding(
         padding: const EdgeInsets.only(top: 14),
         child: CupertinoTextField(
@@ -513,12 +514,12 @@ class _RenameDialogState extends State<_RenameDialog> {
       actions: [
         CupertinoDialogAction(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.cancel),
         ),
         CupertinoDialogAction(
           isDefaultAction: true,
           onPressed: _save,
-          child: const Text('保存'),
+          child: Text(l10n.save),
         ),
       ],
     );
@@ -636,7 +637,7 @@ class _BookPickPageState extends State<BookPickPage> {
       ..._picked.values,
     ], books: _books);
     if (book == null) return;
-    showToast(target == null ? '已合并成书' : '已加入这本书');
+    showToast(target == null ? l10n.bookMade : l10n.addedToBook);
     Navigator.of(context).pop(book.id);
   }
 
@@ -656,7 +657,7 @@ class _BookPickPageState extends State<BookPickPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageBar(title: target == null ? '合并成书' : '添加章节'),
+            PageBar(title: target == null ? l10n.makeBook : l10n.addChapters),
             Expanded(
               child: ListView.builder(
                 controller: _scroll,
@@ -667,10 +668,8 @@ class _BookPickPageState extends State<BookPickPage> {
                   if (i == 0) {
                     return _PickNote(
                       target == null
-                          ? '从 ${widget.author.name} 的小说里选出同一个故事的几篇，'
-                                '合成一本书，按发布时间排好，之后可以拖动调整。'
-                                'pixiv 系列本来就是一本，不在这里。'
-                          : '选的几篇会按发布时间接在「${target.title}」后面。',
+                          ? l10n.makeBookNote(widget.author.name)
+                          : l10n.addToBookNote(target.title),
                     );
                   }
                   if (i == rows.length + 1) return _footer(context, rows);
@@ -681,7 +680,7 @@ class _BookPickPageState extends State<BookPickPage> {
                     picked: _picked.containsKey(n.id),
                     note: other == null || other.id == widget.bookId
                         ? null
-                        : '在「${other.title}」里，会一起并进来',
+                        : l10n.inOtherBook(other.title),
                     onTap: () => _toggle(n),
                   );
                 },
@@ -702,8 +701,12 @@ class _BookPickPageState extends State<BookPickPage> {
               ),
               child: PillButton(
                 label: target == null
-                    ? (_picked.length < 2 ? '至少选两篇' : '合并 ${_picked.length} 篇')
-                    : (_picked.isEmpty ? '选要加入的篇' : '加入 ${_picked.length} 篇'),
+                    ? (_picked.length < 2
+                          ? l10n.pickAtLeastTwo
+                          : l10n.mergeN(_picked.length))
+                    : (_picked.isEmpty
+                          ? l10n.pickToAdd
+                          : l10n.addN(_picked.length)),
                 onPressed: ready ? _confirm : null,
               ),
             ),
@@ -725,7 +728,9 @@ class _BookPickPageState extends State<BookPickPage> {
     );
     if (_error != null) {
       return line(
-        _error is NeedLogin ? '登录后才能看到作者的全部小说' : '没加载出来，点这里重试',
+        _error is NeedLogin
+            ? l10n.loginForAuthorNovels
+            : l10n.notLoadedTapRetry,
         onTap: _error is NeedLogin ? null : _more,
       );
     }
@@ -741,8 +746,8 @@ class _BookPickPageState extends State<BookPickPage> {
     if (_done && rows.every((n) => n.id == initial)) {
       return line(
         _target == null
-            ? '${widget.author.name} 没有别的单篇小说可以合并'
-            : '${widget.author.name} 没有别的单篇小说可以加入',
+            ? l10n.nothingToMerge(widget.author.name)
+            : l10n.nothingToAdd(widget.author.name),
       );
     }
     return const SizedBox(height: 8);
@@ -821,7 +826,7 @@ class _PickRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  n.title.isEmpty ? '（无标题）' : n.title,
+                  n.title.isEmpty ? l10n.untitled : n.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

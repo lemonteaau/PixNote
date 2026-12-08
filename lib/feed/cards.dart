@@ -12,6 +12,7 @@ import '../novel/books.dart';
 import '../state/settings.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
+import '../l10n/l10n.dart';
 
 /// Image height / width, clamped to [0.75, 1.5] (§4). Out-of-range works
 /// are cropped from the top.
@@ -157,7 +158,7 @@ class IllustCard extends StatelessWidget {
   Widget _badges(Illust i) {
     final pills = <Widget>[
       if (i.isAi) const _Pill('AI'),
-      if (i.isUgoira) const _Pill('动图'),
+      if (i.isUgoira) _Pill(l10n.ugoira),
       if (i.pageCount > 1) _Pill('${i.pageCount}', icon: Icons.filter_none),
     ];
     if (pills.isEmpty) return const SizedBox.shrink();
@@ -424,16 +425,16 @@ class NovelCard extends StatelessWidget {
                       if (n.isAi) const _Pill('AI'),
                       if (n.seriesId != null) ...[
                         const SizedBox(width: 4),
-                        const _Pill('连载'),
+                        _Pill(l10n.serialized),
                       ] else
                         ListenableBuilder(
                           listenable: BookStore.instance,
                           builder: (context, _) =>
                               BookStore.instance.bookOf(n.id) == null
                               ? const SizedBox.shrink()
-                              : const Padding(
+                              : Padding(
                                   padding: EdgeInsets.only(left: 4),
-                                  child: _Pill('书'),
+                                  child: _Pill(l10n.bookPill),
                                 ),
                         ),
                     ],

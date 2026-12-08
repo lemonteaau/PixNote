@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app/motion.dart';
 import '../image/pixiv_image.dart';
+import '../l10n/l10n.dart';
 
 /// A plain full-screen view for an illustration inside a novel: black
 /// background, pinch or double-tap to zoom, tap / drag down / Esc to close.
@@ -136,9 +137,9 @@ class _ImageViewState extends State<_ImageView>
                 ),
               ),
             ),
-      errorBuilder: (context, error, stack) => const Center(
+      errorBuilder: (context, error, stack) => Center(
         child: Text(
-          '图片加载失败',
+          l10n.imageLoadFailed,
           style: TextStyle(color: Colors.white70, fontSize: 14),
         ),
       ),
@@ -170,7 +171,7 @@ class _ImageViewState extends State<_ImageView>
                     opacity: 1 - p,
                     child: IconButton(
                       onPressed: _close,
-                      tooltip: '关闭',
+                      tooltip: l10n.close,
                       icon: const Icon(
                         Icons.close_rounded,
                         color: Colors.white,

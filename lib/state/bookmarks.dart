@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/source.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
 
 /// Optimistic bookmark and follow state shared by every card and page that
 /// shows the same work or author (the idea of Pixes' OptimisticToggle).
@@ -43,7 +44,7 @@ class Toggles {
       ValueNotifier<bool> state, Future<void> Function(bool on) send) async {
     final target = !state.value;
     if (source.isPreview) {
-      onError?.call('登录后才能收藏和关注');
+      onError?.call(l10n.loginToBookmark);
       return false;
     }
     state.value = target;
@@ -52,10 +53,10 @@ class Toggles {
       return true;
     } on NeedLogin {
       state.value = !target;
-      onError?.call('登录后才能收藏和关注');
+      onError?.call(l10n.loginToBookmark);
     } catch (e) {
       state.value = !target;
-      onError?.call('没成功：$e');
+      onError?.call(l10n.failedReason('$e'));
     }
     return false;
   }

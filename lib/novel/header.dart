@@ -13,6 +13,7 @@ import '../widgets/format.dart';
 import '../widgets/heart.dart';
 import 'books.dart';
 import 'reader_settings.dart';
+import '../l10n/l10n.dart';
 import 'settings_sheet.dart' show Pressable;
 
 /// The top of the reading page (§12): cover, title, author, stats, tags,
@@ -98,16 +99,16 @@ class NovelHeader extends StatelessWidget {
       if (n.textLength > 0) wordCount(n.textLength),
       if (n.textLength > 0 || n.readingTime != null) readingMinutes(n.minutes),
       if (n.totalBookmarks != null && n.totalBookmarks! > 0)
-        '${compactCount(n.totalBookmarks)} 收藏',
+        l10n.bookmarksCount(compactCount(n.totalBookmarks)),
       if (n.totalView != null && n.totalView! > 0)
-        '${compactCount(n.totalView)} 浏览',
+        l10n.views(compactCount(n.totalView)),
       if (n.createDate.millisecondsSinceEpoch > 0) shortDate(n.createDate),
     ].join(' · ');
     final caption = plainText(n.caption);
     final badges = [
       if (n.xRestrict >= 2) 'R-18G' else if (n.xRestrict == 1) 'R-18',
-      if (n.isOriginal) '原创',
-      if (n.isAi) 'AI 生成',
+      if (n.isOriginal) l10n.original,
+      if (n.isAi) l10n.aiGenerated,
     ];
 
     return Padding(
@@ -219,14 +220,14 @@ class NovelHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        '书 · ${b.title}',
+                        l10n.bookLabel(b.title),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: p.text(1)),
                       ),
                     ),
                     Text(
-                      '第 ${b.indexOf(n.id) + 1}/${b.chapters.length} 章',
+                      l10n.chapterOf(b.indexOf(n.id) + 1, b.chapters.length),
                       style: TextStyle(
                         fontSize: 12,
                         color: p.text(2),
@@ -260,7 +261,7 @@ class NovelHeader extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '系列 · ${n.seriesTitle}',
+                      l10n.seriesLabel(n.seriesTitle ?? ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: p.text(1)),
@@ -417,7 +418,7 @@ class _CaptionState extends State<_Caption> {
               ),
               const SizedBox(height: 2),
               Text(
-                '展开',
+                l10n.expand,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -463,7 +464,7 @@ class ResumeChip extends StatelessWidget {
             Icon(Icons.bookmark_rounded, size: 16, color: Palette.accent),
             const SizedBox(width: 6),
             Text(
-              '继续阅读 $pct%',
+              l10n.continueReadingPercent('$pct'),
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -525,7 +526,7 @@ class NovelEnd extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  '本篇完',
+                  l10n.theEnd,
                   style: TextStyle(fontSize: 12.5, color: p.text(2)),
                 ),
               ),
@@ -564,13 +565,13 @@ class NovelEnd extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '下一话',
+                            l10n.nextEpisode,
                             style: TextStyle(fontSize: 12, color: p.text(2)),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             (nextTitle == null || nextTitle!.isEmpty)
-                                ? '继续读'
+                                ? l10n.continueReading
                                 : nextTitle!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -597,7 +598,7 @@ class NovelEnd extends StatelessWidget {
             const SizedBox(height: 10),
             Center(
               child: Text(
-                '继续上拉，进入下一话',
+                l10n.keepPullingForNext,
                 style: TextStyle(fontSize: 12, color: p.text(3)),
               ),
             ),
@@ -610,7 +611,7 @@ class NovelEnd extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(6),
                   child: Text(
-                    '上一话',
+                    l10n.prevEpisode,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
@@ -631,8 +632,8 @@ class NovelEnd extends StatelessWidget {
                 children: [
                   Text(
                     comments == null || comments == 0
-                        ? '评论'
-                        : '评论 ${compactCount(comments)}',
+                        ? l10n.comments
+                        : l10n.commentsCount(compactCount(comments)),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,

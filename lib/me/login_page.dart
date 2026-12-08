@@ -13,6 +13,7 @@ import '../app/theme.dart';
 import '../state/bookmarks.dart';
 import '../state/session.dart';
 import 'ui.dart';
+import '../l10n/l10n.dart';
 
 /// Opens the login page; resolves true when the user ended up signed in.
 Future<bool> openLogin(BuildContext context) async {
@@ -45,8 +46,8 @@ String? parseLoginCode(String input) {
 /// Short Chinese message for a failed sign-in. Never includes a token.
 String _describe(Object e) {
   if (e is ApiError) return e.message;
-  if (e is DioException) return '连不上 Pixiv，检查网络或代理后再试';
-  return '登录没有成功，请再试一次';
+  if (e is DioException) return l10n.cantReachPixiv;
+  return l10n.loginFailedRetry;
 }
 
 enum _Busy { none, browser, callback, token }
@@ -130,7 +131,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       setState(() {
         _busy = _Busy.none;
-        _error = '没能打开登录页，可以试试下面的其他方式';
+        _error = l10n.loginPageNotOpened;
         _more = true;
       });
       return;
@@ -138,14 +139,14 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       setState(() {
         _busy = _Busy.none;
-        _error = '这台设备打不开登录页，可以用下面的其他方式';
+        _error = l10n.loginPageUnsupported;
         _more = true;
       });
       return;
     }
     final code = parseLoginCode(result);
     if (code == null) {
-      _fail(const ApiError('没有拿到登录结果，请再试一次'));
+      _fail(ApiError(l10n.noLoginResult));
       return;
     }
     await _exchange(code, req.verifier);
@@ -166,21 +167,21 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final ok = await launchUrl(Uri.parse(req.url),
           mode: LaunchMode.externalApplication);
-      if (!ok) _fail(const ApiError('没能打开浏览器'));
+      if (!ok) _fail(ApiError(l10n.browserNotOpened));
     } catch (_) {
-      _fail(const ApiError('没能打开浏览器'));
+      _fail(ApiError(l10n.browserNotOpened));
     }
   }
 
   Future<void> _submitCallback() async {
     final code = parseLoginCode(_callback.text);
     if (code == null) {
-      setState(() => _error = '没找到 code，请粘贴完整的 pixiv:// 链接');
+      setState(() => _error = l10n.codeNotFound);
       return;
     }
     final req = _pending;
     if (req == null) {
-      setState(() => _error = '请先点「打开登录网页」并在网页里登录');
+      setState(() => _error = l10n.openLoginPageFirst);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -239,7 +240,7 @@ class _LoginPageState extends State<LoginPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '登录 Pixiv',
+          l10n.loginPixiv,
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w700,
@@ -248,15 +249,15 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          '看关注的作者、收藏作品，和 Pixiv 同步。',
+          l10n.loginIntro,
           style: TextStyle(
               fontSize: 14, height: 1.5, color: Palette.text(context, 1)),
         ),
         const SizedBox(height: 36),
         PillButton(
           label: switch (_busy) {
-            _Busy.browser => '正在登录…',
-            _ => '用 Pixiv 账号登录',
+            _Busy.browser => l10n.loggingIn,
+            _ => l10n.loginWithPixiv,
           },
           height: 48,
           busy: _busy == _Busy.browser,
@@ -271,7 +272,7 @@ class _LoginPageState extends State<LoginPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('其他方式',
+                Text(l10n.otherWays,
                     style: TextStyle(
                         fontSize: 14, color: Palette.text(context, 1))),
                 const SizedBox(width: 2),
@@ -294,7 +295,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 40),
         Text(
-          'PixNote 是非官方客户端，登录信息只保存在这台设备上。',
+          l10n.loginPrivacy,
           textAlign: TextAlign.center,
           style: TextStyle(
               fontSize: 12, height: 1.5, color: Palette.text(context, 3)),
@@ -309,9 +310,9 @@ class _LoginPageState extends State<LoginPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle('粘贴回调链接'),
+          _SectionTitle(l10n.pasteCallback),
           const SizedBox(height: 4),
-          _Hint('浏览器没跳回来时：打开登录网页，登录后复制 pixiv:// 开头的地址粘贴到这里。'),
+          _Hint(l10n.pasteCallbackHint),
           const SizedBox(height: 10),
           _Field(
             controller: _callback,
@@ -325,7 +326,7 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               Expanded(
                 child: PillButton(
-                  label: '打开登录网页',
+                  label: l10n.openLoginPage,
                   filled: false,
                   height: 40,
                   fontSize: 14,
@@ -336,7 +337,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: PillButton(
-                  label: '继续',
+                  label: l10n.continueAction,
                   height: 40,
                   fontSize: 14,
                   horizontalPadding: 12,
@@ -349,9 +350,9 @@ class _LoginPageState extends State<LoginPage> {
             ],
           ),
           const SizedBox(height: 28),
-          _SectionTitle('用 refresh token 登录'),
+          _SectionTitle(l10n.loginWithToken),
           const SizedBox(height: 4),
-          _Hint('从其他 Pixiv 客户端导出的 refresh token。'),
+          _Hint(l10n.tokenHint),
           const SizedBox(height: 10),
           _Field(
             controller: _token,
@@ -362,7 +363,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 10),
           PillButton(
-            label: '登录',
+            label: l10n.login,
             height: 40,
             fontSize: 14,
             busy: _busy == _Busy.token,

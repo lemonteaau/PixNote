@@ -7,6 +7,7 @@ import '../app/motion.dart';
 import '../image/pixiv_image.dart';
 import 'markup.dart';
 import 'reader_settings.dart';
+import '../l10n/l10n.dart';
 
 /// What every body block needs to draw itself. One instance per page build;
 /// blocks are built lazily from it by the page's slivers.
@@ -141,7 +142,7 @@ List<InlineSpan> inlineSpans(
           recognizer: recognizers == null ? null : tap(() => env.onLink(url)),
         ),
         InlinePageJump(:final page) => TextSpan(
-          text: '跳到第 $page 页',
+          text: l10n.jumpToPage(page),
           style: look.link,
           recognizer: recognizers == null ? null : tap(() => env.onPage(page)),
         ),
@@ -425,7 +426,7 @@ class InlineImageView extends StatelessWidget {
           placeholder,
           Center(
             child: Text(
-              '插图',
+              l10n.illustration,
               textScaler: TextScaler.noScaling,
               style: TextStyle(fontSize: 13, color: p.text(2)),
             ),

@@ -9,6 +9,7 @@ import '../image/pixiv_image.dart';
 import '../state/session.dart';
 import '../widgets/format.dart';
 import '../widgets/sheet.dart';
+import '../l10n/l10n.dart';
 
 // Comments look like Xiaohongshu's (measured on an iPhone Air screenshot,
 // 2026-12-06): avatar 36 at x 16, text column at x 64; nickname and text
@@ -39,7 +40,8 @@ Future<PageOf<Comment>> _roots(int id, bool novel, String? next) => novel
     ? source.novelComments(id, next: next)
     : source.illustComments(id, next: next);
 
-String _countLabel(int? n) => n == null || n == 0 ? '评论' : '共 $n 条评论';
+String _countLabel(int? n) =>
+    n == null || n == 0 ? l10n.comments : l10n.commentsTotal(n);
 
 class _Header extends StatelessWidget {
   const _Header({this.count});
@@ -147,12 +149,12 @@ class _CommentListState extends State<_CommentList> {
       if (_error != null) {
         child = GestureDetector(
           onTap: _load,
-          child: Text('没加载出来，点这里重试', style: muted),
+          child: Text(l10n.notLoadedTapRetry, style: muted),
         );
       } else if (_loading) {
         child = _showSpinner ? const PullSpinner() : const SizedBox.shrink();
       } else {
-        child = Text('还没有评论', style: muted);
+        child = Text(l10n.noComments, style: muted);
       }
       return ListView(
         controller: widget.scroll,
@@ -174,11 +176,11 @@ class _CommentListState extends State<_CommentList> {
               child: _error != null
                   ? GestureDetector(
                       onTap: _load,
-                      child: Text('加载失败，点这里重试', style: muted),
+                      child: Text(l10n.loadFailedTapRetry, style: muted),
                     )
                   : _loading
                   ? const PullSpinner(size: 14)
-                  : Text(_done ? '— 到底了 —' : '', style: muted),
+                  : Text(_done ? l10n.endOfList : '', style: muted),
             ),
           );
         }
@@ -262,7 +264,7 @@ class _CommentPreviewState extends State<CommentPreview> {
     if (_none || (items != null && items.isEmpty)) {
       body = Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-        child: Text('还没有评论', style: muted),
+        child: Text(l10n.noComments, style: muted),
       );
     } else if (_error != null) {
       body = GestureDetector(
@@ -270,7 +272,7 @@ class _CommentPreviewState extends State<CommentPreview> {
         onTap: _load,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Text('评论没加载出来，点这里重试', style: muted),
+          child: Text(l10n.commentsNotLoaded, style: muted),
         ),
       );
     } else if (items == null) {
@@ -302,8 +304,8 @@ class _CommentPreviewState extends State<CommentPreview> {
                   children: [
                     Text(
                       widget.count == null || widget.count! <= widget.max
-                          ? '查看全部评论'
-                          : '查看全部 ${widget.count} 条评论',
+                          ? l10n.viewAllComments
+                          : l10n.viewAllCommentsCount(widget.count!),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -498,12 +500,12 @@ class _CommentTileState extends State<CommentTile> {
                         ),
                         Text(
                           _error != null
-                              ? '回复没加载出来，点这里重试'
+                              ? l10n.repliesNotLoaded
                               : _loading
-                              ? '正在加载…'
+                              ? l10n.loadingEllipsis
                               : _opened
-                              ? '展开更多回复'
-                              : '展开回复',
+                              ? l10n.moreReplies
+                              : l10n.showReplies,
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
@@ -540,7 +542,7 @@ class _AuthorChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(8.5),
       ),
       child: Text(
-        '作者',
+        l10n.author,
         style: TextStyle(
           fontSize: 10,
           height: 1.2,

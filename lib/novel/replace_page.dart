@@ -13,6 +13,7 @@ import 'book_text.dart';
 import 'books.dart';
 import 'replace.dart';
 import 'replace_store.dart';
+import '../l10n/l10n.dart';
 
 /// A place in the book the reader should go to: the paragraph at raw
 /// [offset] of chapter [novelId].
@@ -92,13 +93,13 @@ class _ReplacePageState extends State<ReplacePage> {
   bool get _isSingle => _book.startsWith('novel:');
 
   String get _scope {
-    if (_isSingle) return '只对这一篇生效';
+    if (_isSingle) return l10n.scopeSingle;
     if (_book.startsWith('book:')) {
       final b = BookStore.instance.bookOf(widget.novel.id);
-      return b == null ? '对整本书的每一章生效' : '对书「${b.title}」的每一章生效';
+      return b == null ? l10n.scopeBook : l10n.scopeBookNamed(b.title);
     }
     final title = widget.novel.seriesTitle?.trim() ?? '';
-    return title.isEmpty ? '对整个系列的每一章生效' : '对系列「$title」的每一章生效';
+    return title.isEmpty ? l10n.scopeSeries : l10n.scopeSeriesNamed(title);
   }
 
   // ------------------------------------------------------------- counts
@@ -195,23 +196,23 @@ class _ReplacePageState extends State<ReplacePage> {
     showActionMenu(
       context,
       title: rule.to.isEmpty
-          ? '删掉「${rule.from}」'
-          : '「${rule.from}」→「${rule.to}」',
+          ? l10n.ruleDelete(rule.from)
+          : l10n.ruleReplace(rule.from, rule.to),
       items: [
         ActionItem(
-          '编辑',
+          l10n.edit,
           () => showRuleDialog(context, _store, _book, rule: rule),
           icon: Icons.edit_outlined,
         ),
         ActionItem(
-          rule.enabled ? '停用' : '启用',
+          rule.enabled ? l10n.disable : l10n.enable,
           () => _store.update(_book, rule.copyWith(enabled: !rule.enabled)),
           icon: rule.enabled
               ? Icons.pause_circle_outline_rounded
               : Icons.play_circle_outline_rounded,
         ),
         ActionItem(
-          '删除',
+          l10n.delete,
           () => _store.remove(_book, rule),
           icon: Icons.delete_outline_rounded,
           destructive: true,
@@ -244,14 +245,14 @@ class _ReplacePageState extends State<ReplacePage> {
           children: [
             Stack(
               children: [
-                const PageBar(title: '替换词'),
+                PageBar(title: l10n.replacements),
                 Positioned(
                   right: 4,
                   bottom: 0,
                   height: 44,
                   child: BarIconButton(
                     icon: Icons.add_rounded,
-                    semanticLabel: '添加替换词',
+                    semanticLabel: l10n.addReplacement,
                     onTap: _add,
                   ),
                 ),
@@ -271,8 +272,8 @@ class _ReplacePageState extends State<ReplacePage> {
                     if (t != null) setState(() => _tab = t);
                   },
                   children: {
-                    _Tab.rules: _segment('规则'),
-                    _Tab.search: _segment('全文搜索'),
+                    _Tab.rules: _segment(l10n.rules),
+                    _Tab.search: _segment(l10n.fullTextSearch),
                   },
                 ),
               ),
@@ -306,7 +307,7 @@ class _ReplacePageState extends State<ReplacePage> {
       padding: EdgeInsets.only(bottom: bottom + 24),
       children: [
         _Note(_scope),
-        _LoadStatus(text: _text, startLabel: '统计每个词在全书出现几次'),
+        _LoadStatus(text: _text, startLabel: l10n.countEachWord),
         if (rules.isEmpty)
           _Empty(onAdd: _add)
         else
@@ -322,22 +323,18 @@ class _ReplacePageState extends State<ReplacePage> {
                 ),
             ],
           ),
-        if (rules.isNotEmpty)
-          const _Note(
-            '只改显示的文字，不改原文，注音和链接地址不受影响。'
-            '几个词重叠时，较长的那个优先；换上去的字不会再被替换。'
-            '点一条看它在哪些地方生效，长按编辑或删除。',
-          ),
+        if (rules.isNotEmpty) _Note(l10n.replaceNote),
       ],
     );
   }
 
   String? _status(ReplaceRule r, Map<int, int>? counts) {
-    if (!r.enabled) return '已停用';
+    if (!r.enabled) return l10n.disabled;
     if (counts == null) return null;
     final n = counts[r.id] ?? 0;
-    final where = _text.isComplete ? '' : '（已载入的章节里）';
-    return n == 0 ? '没找到$where' : '$n 处$where';
+    final all = _text.isComplete;
+    if (n == 0) return all ? l10n.notFoundIn : l10n.notFoundLoaded;
+    return all ? l10n.hitCount(n) : l10n.hitCountLoaded(n);
   }
 
   Widget _searchTab(BuildContext context) {
@@ -349,10 +346,11 @@ class _ReplacePageState extends State<ReplacePage> {
     String? summary;
     if (_query.isNotEmpty) {
       if (hits.isNotEmpty) {
-        summary = '找到 ${hits.length} 处';
-        if (hits.length > _maxListed) summary += '，只列出前 $_maxListed 处';
+        summary = hits.length > _maxListed
+            ? l10n.foundNListed(hits.length, _maxListed)
+            : l10n.foundN(hits.length);
       } else if (!_text.isLoading) {
-        summary = '没有找到';
+        summary = l10n.nothingFound;
       }
     }
     final listed = hits.length > _maxListed
@@ -370,7 +368,7 @@ class _ReplacePageState extends State<ReplacePage> {
           ),
         ),
         _SwitchLine(
-          label: '搜替换后的文字',
+          label: l10n.searchReplaced,
           value: _searchReplaced,
           onChanged: (v) => setState(() => _searchReplaced = v),
         ),
@@ -397,7 +395,9 @@ class _ReplacePageState extends State<ReplacePage> {
                   ),
                 ),
                 PillButton(
-                  label: existing != null ? '编辑替换' : '替换为…',
+                  label: existing != null
+                      ? l10n.editReplacement
+                      : l10n.replaceWith,
                   filled: false,
                   height: 30,
                   fontSize: 13,
@@ -530,7 +530,7 @@ class _RulePageState extends State<_RulePage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageBar(title: '替换详情'),
+            PageBar(title: l10n.replacementDetail),
             ...children,
           ],
         ),
@@ -541,7 +541,7 @@ class _RulePageState extends State<_RulePage> {
         Expanded(
           child: Center(
             child: Text(
-              '这条替换已经删除',
+              l10n.ruleGone,
               style: TextStyle(fontSize: 14, color: Palette.text(context, 2)),
             ),
           ),
@@ -556,12 +556,15 @@ class _RulePageState extends State<_RulePage> {
     final text = widget.text;
     String summary;
     if (hits.isEmpty) {
-      summary = text.isLoading ? '正在查找…' : '全书里没有找到「${rule.from}」';
+      summary = text.isLoading
+          ? l10n.searching
+          : l10n.notFoundInBook(rule.from);
     } else {
-      final where = text.total > 1 ? '，在 $chapters 章里' : '';
+      final n = hits.length;
+      final several = text.total > 1;
       summary = rule.enabled
-          ? '替换了 ${hits.length} 处$where'
-          : '停用中；启用后会替换 ${hits.length} 处$where';
+          ? (several ? l10n.replacedNChapters(n, chapters) : l10n.replacedN(n))
+          : (several ? l10n.pausedNChapters(n, chapters) : l10n.pausedN(n));
     }
     return page([
       _Group(
@@ -594,7 +597,7 @@ class _RulePageState extends State<_RulePage> {
         child: Row(
           children: [
             PillButton(
-              label: '编辑',
+              label: l10n.edit,
               filled: false,
               height: 32,
               fontSize: 14,
@@ -608,14 +611,14 @@ class _RulePageState extends State<_RulePage> {
             ),
             const SizedBox(width: 10),
             PillButton(
-              label: '删除',
+              label: l10n.delete,
               filled: false,
               height: 32,
               fontSize: 14,
               horizontalPadding: 18,
               onPressed: () {
                 widget.store.remove(widget.book, rule);
-                showToast('已删除');
+                showToast(l10n.deleted);
                 Navigator.of(context).maybePop();
               },
             ),
@@ -694,14 +697,14 @@ class _RuleDialogState extends State<_RuleDialog> {
     final from = _from.text;
     final rule = widget.rule;
     if (from.isEmpty) {
-      setState(() => _error = '先填要替换的词');
+      setState(() => _error = l10n.enterWordFirst);
       return;
     }
     final taken = widget.store
         .rules(widget.book)
         .any((r) => r.from == from && r.id != rule?.id);
     if (taken) {
-      setState(() => _error = '这个词已经有替换了');
+      setState(() => _error = l10n.wordAlreadyReplaced);
       return;
     }
     if (rule == null) {
@@ -717,7 +720,9 @@ class _RuleDialogState extends State<_RuleDialog> {
     TextStyle style() =>
         TextStyle(fontSize: 16, color: Palette.text(context, 0));
     return CupertinoAlertDialog(
-      title: Text(widget.rule == null ? '添加替换词' : '编辑替换词'),
+      title: Text(
+        widget.rule == null ? l10n.addReplacement : l10n.editReplacementTitle,
+      ),
       content: Padding(
         padding: const EdgeInsets.only(top: 14),
         child: Column(
@@ -727,7 +732,7 @@ class _RuleDialogState extends State<_RuleDialog> {
             CupertinoTextField(
               controller: _from,
               autofocus: !_hasFrom,
-              placeholder: '原文里的词',
+              placeholder: l10n.originalWord,
               style: style(),
               textInputAction: TextInputAction.next,
               // An empty replacement deletes the word: let it be looked at
@@ -742,7 +747,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               controller: _to,
               focusNode: _toFocus,
               autofocus: _hasFrom,
-              placeholder: '换成（留空就是删掉）',
+              placeholder: l10n.replaceWithHint,
               style: style(),
               onSubmitted: (_) => _save(),
             ),
@@ -763,12 +768,12 @@ class _RuleDialogState extends State<_RuleDialog> {
       actions: [
         CupertinoDialogAction(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.cancel),
         ),
         CupertinoDialogAction(
           isDefaultAction: true,
           onPressed: _save,
-          child: const Text('保存'),
+          child: Text(l10n.save),
         ),
       ],
     );
@@ -862,7 +867,7 @@ class _RuleText extends StatelessWidget {
           ),
           if (rule.to.isEmpty)
             TextSpan(
-              text: '（删除）',
+              text: l10n.removedMark,
               style: TextStyle(color: faint),
             )
           else
@@ -953,7 +958,7 @@ class _Empty extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            '还没有替换词',
+            l10n.noReplacements,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -962,8 +967,7 @@ class _Empty extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '把译名、称呼或错字换成你习惯的写法，读的时候自动替换。'
-            '也可以先在「全文搜索」里找到它再替换。',
+            l10n.replaceEmptyNote,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
@@ -973,7 +977,7 @@ class _Empty extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           PillButton(
-            label: '添加替换词',
+            label: l10n.addReplacement,
             height: 38,
             fontSize: 15,
             onPressed: onAdd,
@@ -1027,7 +1031,7 @@ class _SearchField extends StatelessWidget {
                       color: Palette.text(context, 0),
                     ),
                     decoration: InputDecoration.collapsed(
-                      hintText: '搜索全书的文字',
+                      hintText: l10n.searchBookText,
                       hintStyle: TextStyle(
                         fontSize: 15,
                         color: Palette.text(context, 3),
@@ -1045,7 +1049,7 @@ class _SearchField extends StatelessWidget {
           minimumSize: const Size(44, 36),
           onPressed: () => onSubmit(controller.text),
           child: Text(
-            '搜索',
+            l10n.search,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
@@ -1143,13 +1147,13 @@ class _LoadStatus extends StatelessWidget {
     }
 
     if (t.error != null) {
-      return line('章节列表没加载出来，点这里重试', onTap: t.load);
+      return line(l10n.chapterListNotLoaded, onTap: t.load);
     }
     if (t.isLoading) {
       return line(
         t.novels == null
-            ? '正在获取章节列表…'
-            : '正在载入第 ${t.loadedCount + t.failedCount}/${t.total} 章',
+            ? l10n.fetchingChapters
+            : l10n.loadingChapterN(t.loadedCount + t.failedCount, t.total),
         busy: true,
       );
     }
@@ -1160,9 +1164,9 @@ class _LoadStatus extends StatelessWidget {
           : line(label, onTap: t.load);
     }
     if (t.failedCount > 0) {
-      return line('有 ${t.failedCount} 章没载入，点这里重试', onTap: t.load);
+      return line(l10n.chaptersFailed(t.failedCount), onTap: t.load);
     }
-    if (t.total > 1) return line('已载入全部 ${t.total} 章');
+    if (t.total > 1) return line(l10n.allChaptersLoaded(t.total));
     return const SizedBox.shrink();
   }
 }
@@ -1228,8 +1232,8 @@ class _ChapterHeading extends StatelessWidget {
           Expanded(
             child: Text(
               title.isEmpty
-                  ? '第 ${chapter.index + 1} 章'
-                  : '第 ${chapter.index + 1} 章 · $title',
+                  ? l10n.chapterN(chapter.index + 1)
+                  : l10n.chapterNTitle(chapter.index + 1, title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

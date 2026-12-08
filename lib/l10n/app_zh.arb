@@ -1,0 +1,855 @@
+{
+  "@@locale": "zh",
+  "cancel": "取消",
+  "save": "保存",
+  "ok": "确定",
+  "close": "关闭",
+  "back": "返回",
+  "more": "更多",
+  "retry": "重试",
+  "loading": "加载中",
+  "loadingEllipsis": "正在加载…",
+  "endOfList": "— 到底了 —",
+  "loadFailedTapRetry": "加载失败，点这里重试",
+  "notLoadedTapRetry": "没加载出来，点这里重试",
+  "copied": "已复制",
+  "linkCopied": "链接已复制",
+  "copyLink": "复制链接",
+  "openInBrowser": "在浏览器中打开",
+  "cantOpenBrowser": "打不开浏览器",
+  "edit": "编辑",
+  "delete": "删除",
+  "deleted": "已删除",
+  "done": "完成",
+  "search": "搜索",
+  "expand": "展开",
+  "share": "分享",
+  "untitled": "（无标题）",
+  "comments": "评论",
+  "bookmark": "收藏",
+  "@bookmark": {
+    "description": "Heart button and stat label, the verb/noun for a pixiv bookmark"
+  },
+  "follow": "关注",
+  "following": "已关注",
+  "author": "作者",
+  "aiGenerated": "AI 生成",
+  "original": "原创",
+  "login": "登录",
+  "loginPixiv": "登录 Pixiv",
+  "logout": "退出登录",
+  "needLogin": "需要登录 Pixiv",
+  "illusts": "插画",
+  "manga": "漫画",
+  "novels": "小说",
+  "ugoira": "动图",
+  "views": "{count} 浏览",
+  "@views": {
+    "description": "count is already formatted (e.g. 1.2万 / 12K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarksCount": "{count} 收藏",
+  "@bookmarksCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesLabel": "系列 · {title}",
+  "@seriesLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "tabHome": "首页",
+  "tabSearch": "搜索",
+  "tabMe": "我的",
+  "refreshShortcut": "刷新 (⌘R / F5)",
+  "newWorks": "有新作品",
+  "chanRecommended": "推荐",
+  "chanRanking": "排行",
+  "chanNewest": "新作",
+  "chanAll": "全部",
+  "groupArt": "图片",
+  "@groupArt": {
+    "description": "Home group for illustrations and manga together"
+  },
+  "groupFollow": "关注",
+  "@groupFollow": {
+    "description": "Home group: new works from followed authors"
+  },
+  "commentsTotal": "共 {count} 条评论",
+  "@commentsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noComments": "还没有评论",
+  "commentsNotLoaded": "评论没加载出来，点这里重试",
+  "viewAllComments": "查看全部评论",
+  "viewAllCommentsCount": "查看全部 {count} 条评论",
+  "@viewAllCommentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repliesNotLoaded": "回复没加载出来，点这里重试",
+  "moreReplies": "展开更多回复",
+  "showReplies": "展开回复",
+  "justViewed": "刚刚看过",
+  "bookmarksTab": "收藏",
+  "@bookmarksTab": {
+    "description": "Tab / stat listing bookmarked works"
+  },
+  "findIt": "找到它",
+  "inKind": "在{kind}里",
+  "@inKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "profileNotLoaded": "资料没加载出来，点这里重试",
+  "statFollowing": "关注",
+  "@statFollowing": {
+    "description": "Profile stat: how many users this one follows"
+  },
+  "statWorks": "作品",
+  "noBio": "还没有简介",
+  "searchHint": "搜索标签或作品",
+  "trendingTags": "热门标签",
+  "trendingNotLoaded": "热门标签没加载出来，点这里重试",
+  "nothingYet": "暂时没有",
+  "recentSearches": "最近搜索",
+  "deleteAll": "全部删除",
+  "searchFor": "搜索「{query}」",
+  "@searchFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "relatedWorks": "相关作品",
+  "detailNotLoaded": "详情没加载出来，点这里重试",
+  "allHiddenAi": "这里只有 AI 生成的作品，已按设置隐藏",
+  "emptyHere": "这里还没有内容",
+  "loginForFollowing": "登录 Pixiv 后可以看关注的作者的新作",
+  "loadFailedReason": "没加载出来：{error}",
+  "@loadFailedReason": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "goLogin": "去登录",
+  "serialized": "连载",
+  "bookPill": "书",
+  "@bookPill": {
+    "description": "Pill on a card: this novel is in a book the user put together"
+  },
+  "unbookmark": "取消收藏",
+  "viewAuthor": "看看作者 {name}",
+  "@viewAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewBook": "看看所在的书「{title}」",
+  "@viewBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeIntoBook": "和同作者的其他篇合并成书",
+  "bookmarkedPublic": "已公开收藏",
+  "bookmarkedPrivate": "已悄悄收藏",
+  "bookmarkVisibility": "收藏方式",
+  "bookmarkPublic": "公开收藏",
+  "bookmarkPrivate": "不公开收藏",
+  "loginToBookmark": "登录后才能收藏和关注",
+  "failedReason": "没成功：{error}",
+  "@failedReason": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "loadFailedCode": "加载失败（{code}）",
+  "@loadFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "loadFailed": "加载失败",
+  "sessionExpired": "登录已失效，请重新登录",
+  "loginFailedCode": "登录失败（{code}）",
+  "@loginFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "requestFailedCode": "请求失败（{code}）",
+  "@requestFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "textLoadFailedCode": "正文加载失败（{code}）",
+  "@textLoadFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "textFormatUnknown": "正文格式无法识别",
+  "illustBookmarks": "插画收藏",
+  "@illustBookmarks": {
+    "description": "Me page tab: bookmarked illustrations; the tab row already says these are bookmarks in other languages"
+  },
+  "novelBookmarks": "小说收藏",
+  "history": "浏览记录",
+  "settings": "设置",
+  "publicBookmarks": "公开收藏",
+  "loginPitch": "看关注动态、收藏作品，并和 Pixiv 同步",
+  "@loginPitch": {
+    "description": "Short line on the Me page login card"
+  },
+  "cantReachPixiv": "连不上 Pixiv，检查网络或代理后再试",
+  "loginFailedRetry": "登录没有成功，请再试一次",
+  "loginPageNotOpened": "没能打开登录页，可以试试下面的其他方式",
+  "loginPageUnsupported": "这台设备打不开登录页，可以用下面的其他方式",
+  "noLoginResult": "没有拿到登录结果，请再试一次",
+  "browserNotOpened": "没能打开浏览器",
+  "codeNotFound": "没找到 code，请粘贴完整的 pixiv:// 链接",
+  "openLoginPageFirst": "请先点「打开登录网页」并在网页里登录",
+  "loginIntro": "看关注的作者、收藏作品，和 Pixiv 同步。",
+  "loggingIn": "正在登录…",
+  "loginWithPixiv": "用 Pixiv 账号登录",
+  "otherWays": "其他方式",
+  "loginPrivacy": "PixNote 是非官方客户端，登录信息只保存在这台设备上。",
+  "pasteCallback": "粘贴回调链接",
+  "pasteCallbackHint": "浏览器没跳回来时：打开登录网页，登录后复制 pixiv:// 开头的地址粘贴到这里。",
+  "openLoginPage": "打开登录网页",
+  "continueAction": "继续",
+  "loginWithToken": "用 refresh token 登录",
+  "tokenHint": "从其他 Pixiv 客户端导出的 refresh token。",
+  "cacheCleared": "图片缓存已清除",
+  "cacheClearFailed": "没能清除缓存",
+  "cacheLimitNote": "图片缓存超过上限时，最久没看过的图片会先被删掉",
+  "noHistory": "没有浏览记录",
+  "clearHistoryConfirm": "清除全部 {count} 条浏览记录？清除后不能恢复。",
+  "@clearHistoryConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearHistory": "清除浏览记录",
+  "historyCleared": "浏览记录已清除",
+  "logoutNote": "退出后，这台设备不再保存这个账号的登录信息。",
+  "appearance": "外观",
+  "theme": "主题",
+  "browsing": "浏览",
+  "hideAiNote": "首页、搜索、作者页和相关作品里不显示 AI 生成的插画、漫画和小说，搜索也会请 Pixiv 排除它们。\"我的\"里的收藏和浏览记录不受影响。",
+  "hideAi": "隐藏 AI 生成的作品",
+  "ratingBadges": "卡片上的分级角标",
+  "ratingBadgesNote": "作品详情里的 R-18 / R-18G 标签不受影响。",
+  "network": "网络",
+  "directNote": "在中国大陆不开代理访问 Pixiv：接口走 HTTP/3，图片不带域名直连 Pixiv 的服务器。用的是暂时没被封的路，随时可能失效。登录网页不经过这里，需要代理，或用 refresh token 登录。",
+  "directConnect": "直连（实验性）",
+  "storage": "存储",
+  "clearImageCache": "清除图片缓存",
+  "clearing": "正在清除…",
+  "cacheLimit": "缓存上限",
+  "none": "无",
+  "itemsCount": "{count} 条",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "account": "账号",
+  "pixivAccount": "Pixiv 账号",
+  "about": "关于",
+  "versionLabel": "版本 {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "unofficialClient": "非官方 Pixiv 客户端",
+  "followSystem": "跟随系统",
+  "themeLight": "浅色",
+  "themeDark": "深色",
+  "badgeAll": "都显示",
+  "badgeR18gOnly": "仅 R-18G",
+  "badgeNone": "不显示",
+  "accentOrange": "活力橙",
+  "accentCoral": "珊瑚红",
+  "accentPink": "樱花粉",
+  "accentPurple": "葡萄紫",
+  "accentBlue": "晴空蓝",
+  "accentTeal": "薄荷青",
+  "accentGreen": "森林绿",
+  "custom": "自定义",
+  "accentColor": "主题色",
+  "hexHint": "6 位十六进制色值，比如 FF8E00",
+  "colorTooLight": "颜色很浅，在白色背景上可能看不清",
+  "customAccent": "自定义主题色",
+  "language": "语言",
+  "justNow": "刚刚",
+  "minutesAgo": "{count} 分钟前",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count} 小时前",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{count} 天前",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lessThanMinute": "不到 1 分钟",
+  "aboutMinutes": "约 {count} 分钟",
+  "@aboutMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutHours": "约 {count} 小时",
+  "@aboutHours": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "charCount": "{count} 字",
+  "@charCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "charCountTenThousand": "{count} 万字",
+  "@charCountTenThousand": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "languageSystem": "跟随系统",
+  "rename": "重命名",
+  "addChapters": "添加章节",
+  "replacements": "替换词",
+  "splitBook": "拆开这本书",
+  "splitConfirmRules": "拆开后这 {count} 篇会变回单独的小说，这本书的 {rules} 条替换词也会删掉",
+  "@splitConfirmRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "rules": {
+        "type": "int"
+      }
+    }
+  },
+  "splitConfirm": "拆开后这 {count} 篇会变回单独的小说",
+  "@splitConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "split": "拆开",
+  "splitDone": "已拆开",
+  "removeFromBook": "移出这本书",
+  "bookSplitLastOne": "只剩一篇，书已拆开",
+  "book": "书",
+  "bookGone": "这本书已经拆开了",
+  "chaptersCount": "{count} 章",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "continueChapter": "继续读第 {n} 章",
+  "@continueChapter": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "startChapterOne": "从第 1 章开始读",
+  "bookNote": "这几篇当成一本书来读：上一章、下一章按这里的顺序走，替换词对每一章都生效。拖右边的把手调整顺序，长按一章可以移出。书只存在这台设备上。",
+  "chapterN": "第 {n} 章",
+  "@chapterN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dragToReorder": "拖动排序",
+  "readFinished": "读完了",
+  "readPercent": "读到 {percent}%",
+  "@readPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "bookTitle": "书名",
+  "bookMade": "已合并成书",
+  "addedToBook": "已加入这本书",
+  "makeBook": "合并成书",
+  "makeBookNote": "从 {author} 的小说里选出同一个故事的几篇，合成一本书，按发布时间排好，之后可以拖动调整。pixiv 系列本来就是一本，不在这里。",
+  "@makeBookNote": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "addToBookNote": "选的几篇会按发布时间接在「{title}」后面。",
+  "@addToBookNote": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "inOtherBook": "在「{title}」里，会一起并进来",
+  "@inOtherBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pickAtLeastTwo": "至少选两篇",
+  "mergeN": "合并 {count} 篇",
+  "@mergeN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickToAdd": "选要加入的篇",
+  "addN": "加入 {count} 篇",
+  "@addN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loginForAuthorNovels": "登录后才能看到作者的全部小说",
+  "nothingToMerge": "{author} 没有别的单篇小说可以合并",
+  "@nothingToMerge": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToAdd": "{author} 没有别的单篇小说可以加入",
+  "@nothingToAdd": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "fontSize": "字号",
+  "lineSpacing": "行距",
+  "background": "背景",
+  "ruby": "注音",
+  "@ruby": {
+    "description": "Switch for showing ruby (furigana) above text"
+  },
+  "autoScroll": "自动播放",
+  "stop": "停止",
+  "start": "开始",
+  "autoNext": "自动进入下一话",
+  "off": "关",
+  "seconds": "{count} 秒",
+  "@seconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notSet": "未设置",
+  "contents": "目录",
+  "bgAuto": "跟随",
+  "bgWhite": "白",
+  "bgSepia": "米黄",
+  "bgGreen": "护眼",
+  "bgDark": "夜间",
+  "pageN": "第 {n} 页",
+  "@pageN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "copyParagraph": "复制这段",
+  "copyAll": "复制全文",
+  "loginForText": "登录后才能看正文",
+  "textNotLoaded": "正文没加载出来",
+  "releaseForNext": "松手进入下一话",
+  "pullForNext": "上拉进入下一话",
+  "speedN": "速度 {speed}",
+  "@speedN": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "nextInSeconds": "{count} 秒后进入下一话",
+  "@nextInSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "now": "立即",
+  "bookLabel": "书 · {title}",
+  "@bookLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterOf": "第 {n}/{total} 章",
+  "@chapterOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "continueReadingPercent": "继续阅读 {percent}%",
+  "@continueReadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "theEnd": "本篇完",
+  "nextEpisode": "下一话",
+  "continueReading": "继续读",
+  "keepPullingForNext": "继续上拉，进入下一话",
+  "prevEpisode": "上一话",
+  "commentsCount": "评论 {count}",
+  "@commentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "jumpToPage": "跳到第 {n} 页",
+  "@jumpToPage": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "illustration": "插图",
+  "imageLoadFailed": "图片加载失败",
+  "scopeSingle": "只对这一篇生效",
+  "scopeBook": "对整本书的每一章生效",
+  "scopeBookNamed": "对书「{title}」的每一章生效",
+  "@scopeBookNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeSeries": "对整个系列的每一章生效",
+  "scopeSeriesNamed": "对系列「{title}」的每一章生效",
+  "@scopeSeriesNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleDelete": "删掉「{from}」",
+  "@ruleDelete": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleReplace": "「{from}」→「{to}」",
+  "@ruleReplace": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "disable": "停用",
+  "enable": "启用",
+  "addReplacement": "添加替换词",
+  "rules": "规则",
+  "fullTextSearch": "全文搜索",
+  "countEachWord": "统计每个词在全书出现几次",
+  "replaceNote": "只改显示的文字，不改原文，注音和链接地址不受影响。几个词重叠时，较长的那个优先；换上去的字不会再被替换。点一条看它在哪些地方生效，长按编辑或删除。",
+  "disabled": "已停用",
+  "notFoundIn": "没找到",
+  "notFoundLoaded": "没找到（已载入的章节里）",
+  "hitCount": "{count} 处",
+  "@hitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hitCountLoaded": "{count} 处（已载入的章节里）",
+  "@hitCountLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foundN": "找到 {count} 处",
+  "@foundN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foundNListed": "找到 {count} 处，只列出前 {listed} 处",
+  "@foundNListed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "listed": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingFound": "没有找到",
+  "searchReplaced": "搜替换后的文字",
+  "editReplacement": "编辑替换",
+  "replaceWith": "替换为…",
+  "replacementDetail": "替换详情",
+  "ruleGone": "这条替换已经删除",
+  "searching": "正在查找…",
+  "notFoundInBook": "全书里没有找到「{from}」",
+  "@notFoundInBook": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "replacedN": "替换了 {count} 处",
+  "@replacedN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replacedNChapters": "替换了 {count} 处，在 {chapters} 章里",
+  "@replacedNChapters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "chapters": {
+        "type": "int"
+      }
+    }
+  },
+  "pausedN": "停用中；启用后会替换 {count} 处",
+  "@pausedN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pausedNChapters": "停用中；启用后会替换 {count} 处，在 {chapters} 章里",
+  "@pausedNChapters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "chapters": {
+        "type": "int"
+      }
+    }
+  },
+  "enterWordFirst": "先填要替换的词",
+  "wordAlreadyReplaced": "这个词已经有替换了",
+  "editReplacementTitle": "编辑替换词",
+  "originalWord": "原文里的词",
+  "replaceWithHint": "换成（留空就是删掉）",
+  "removedMark": "（删除）",
+  "noReplacements": "还没有替换词",
+  "replaceEmptyNote": "把译名、称呼或错字换成你习惯的写法，读的时候自动替换。也可以先在「全文搜索」里找到它再替换。",
+  "searchBookText": "搜索全书的文字",
+  "chapterListNotLoaded": "章节列表没加载出来，点这里重试",
+  "fetchingChapters": "正在获取章节列表…",
+  "loadingChapterN": "正在载入第 {n}/{total} 章",
+  "@loadingChapterN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "chaptersFailed": "有 {count} 章没载入，点这里重试",
+  "@chaptersFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allChaptersLoaded": "已载入全部 {count} 章",
+  "@allChaptersLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chapterNTitle": "第 {n} 章 · {title}",
+  "@chapterNTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "checkForUpdates": "检查更新",
+  "autoCheckUpdates": "自动检查更新",
+  "updateChecking": "检查中…",
+  "updateUpToDate": "已是最新",
+  "updateAvailable": "新版本 {version}",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckFailed": "检查失败",
+  "updateLatestToast": "已是最新版本",
+  "updateUnreachable": "没能连上 GitHub，稍后再试",
+  "updateSkipped": "不再提醒 {version}，可以在设置里手动检查",
+  "@updateSkipped": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "currentVersion": "当前 {version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "releasedOn": "{date} 发布",
+  "@releasedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newVersionFound": "发现新版本",
+  "downloadUpdate": "下载新版本",
+  "downloadOnGitHub": "去 GitHub 下载",
+  "skipThisVersion": "跳过这个版本",
+  "updateLater": "以后再说"
+}

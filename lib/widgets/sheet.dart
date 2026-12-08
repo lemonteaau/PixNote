@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import '../app/motion.dart';
 import '../app/physics.dart';
 import '../app/theme.dart';
+import '../l10n/l10n.dart';
 
 /// Bottom sheet from §13: 70 % high, radius 12, light barrier (20 % black),
 /// opens on `sheetOpenSpring` (~105 ms), snaps back on `sheetSnapBackSpring`,
@@ -49,7 +50,7 @@ class _SheetRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => false;
 
   @override
-  String? get barrierLabel => '关闭';
+  String? get barrierLabel => l10n.close;
 
   @override
   Duration get transitionDuration => Motion.sheetOpen;

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
 import '../widgets/format.dart';
+import '../l10n/l10n.dart';
 
 /// The bookmark heart (§16), drawn in code:
 /// - on: the old outline shrinks to 0.3 in 100 ms, then the filled heart
@@ -217,7 +218,7 @@ class HeartAction extends StatelessWidget {
             ? null
             : base + (on == initial ? 0 : (on ? 1 : -1));
         final label = Text(
-          shown == null || shown <= 0 ? '收藏' : compactCount(shown),
+          shown == null || shown <= 0 ? l10n.bookmark : compactCount(shown),
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,

@@ -6,6 +6,7 @@ import '../api/models.dart';
 import '../api/source.dart';
 import '../state/session.dart';
 import '../state/settings.dart';
+import '../l10n/l10n.dart';
 
 typedef Fetch<T> = Future<PageOf<T>> Function(String? next);
 
@@ -286,22 +287,32 @@ Feed<Work> followAllFeed() => workFeed((next) async {
 /// pager runs through all of them, so there is only one level of sideways
 /// swiping; crossing a group boundary switches the top tab.
 enum HomeChannel {
-  illustRecommend(0, '推荐'),
-  illustManga(0, '漫画'),
-  illustRanking(0, '排行'),
-  illustNewest(0, '新作'),
-  novelRecommend(1, '推荐'),
-  novelRanking(1, '排行'),
-  novelNewest(1, '新作'),
-  followAll(2, '全部'),
-  followIllust(2, '图片'),
-  followNovel(2, '小说');
+  illustRecommend(0),
+  illustManga(0),
+  illustRanking(0),
+  illustNewest(0),
+  novelRecommend(1),
+  novelRanking(1),
+  novelNewest(1),
+  followAll(2),
+  followIllust(2),
+  followNovel(2);
 
-  const HomeChannel(this.group, this.label);
+  const HomeChannel(this.group);
   final int group;
-  final String label;
 
-  static const groups = ['图片', '小说', '关注'];
+  String get label => switch (this) {
+        illustRecommend || novelRecommend => l10n.chanRecommended,
+        illustManga => l10n.manga,
+        illustRanking || novelRanking => l10n.chanRanking,
+        illustNewest || novelNewest => l10n.chanNewest,
+        followAll => l10n.chanAll,
+        followIllust => l10n.groupArt,
+        followNovel => l10n.novels,
+      };
+
+  static List<String> get groups =>
+      [l10n.groupArt, l10n.novels, l10n.groupFollow];
 
   static List<HomeChannel> inGroup(int g) =>
       values.where((c) => c.group == g).toList();

@@ -42,9 +42,8 @@ PixNote turns Pixiv into a two-column masonry feed. Cards fly into the detail pa
 - **Novels**: one continuous reader with font size, line height, five backgrounds, ruby and auto-scroll. Progress is saved by character, so it survives font changes. Pixiv's chapter, page, jump, ruby and illustration markup are supported, and a series continues straight into the next part.
 - **Authors and search**: author pages with sticky tabs, recent and trending tags, suggestions, and Esc / Alt+← / mouse back on desktop.
 - **Personalize**: system, light or dark theme; accent color `#FF8E00` by default, with 7 presets or any hex value.
-- **Direct connect (experimental)**: reach Pixiv from mainland China without a proxy. The API goes over HTTP/3 and images connect to Pixiv's image servers without SNI, with certificates still verified. Off by default; turn it on in Settings → 网络. See [docs/direct-connect.md](docs/direct-connect.md) (Chinese).
-
-The interface is in Simplified Chinese.
+- **Languages**: English, 日本語, 한국어, 简体中文 and 繁體中文. PixNote follows the system language, or pick one in Settings → Language.
+- **Direct connect (experimental)**: reach Pixiv from mainland China without a proxy. The API goes over HTTP/3 and images connect to Pixiv's image servers without SNI, with certificates still verified. Off by default; turn it on in Settings → Network. See [docs/direct-connect.md](docs/direct-connect.md) (Chinese).
 
 ## Download
 

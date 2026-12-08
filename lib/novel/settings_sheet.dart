@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import 'reader_settings.dart';
 import 'sheet.dart';
+import '../l10n/l10n.dart';
 
 /// Reading settings (§12): font size, line height, background, furigana,
 /// auto-scroll and how long it waits before the next chapter. Changes apply
@@ -58,7 +59,7 @@ class _SettingsPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Row(
-                label: '字号',
+                label: l10n.fontSize,
                 palette: p,
                 child: _Stepper(
                   palette: p,
@@ -72,7 +73,7 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '行距',
+                label: l10n.lineSpacing,
                 palette: p,
                 child: _Stepper(
                   palette: p,
@@ -90,7 +91,7 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '背景',
+                label: l10n.background,
                 palette: p,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -106,7 +107,7 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '注音',
+                label: l10n.ruby,
                 palette: p,
                 child: CupertinoSwitch(
                   value: prefs.ruby,
@@ -115,7 +116,7 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '自动播放',
+                label: l10n.autoScroll,
                 palette: p,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -149,7 +150,7 @@ class _SettingsPanel extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          autoScrolling ? '停止' : '开始',
+                          autoScrolling ? l10n.stop : l10n.start,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -162,14 +163,14 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '自动进入下一话',
+                label: l10n.autoNext,
                 palette: p,
                 child: _Stepper(
                   palette: p,
                   valueWidth: 48,
                   value: prefs.autoNextDelay <= 0
-                      ? '关'
-                      : '${prefs.autoNextDelay} 秒',
+                      ? l10n.off
+                      : l10n.seconds(prefs.autoNextDelay),
                   onMinus: prefs.autoNextDelay > ReaderPrefs.nextDelays.first
                       ? () => set(
                           prefs.copyWith(
@@ -199,13 +200,15 @@ class _SettingsPanel extends StatelessWidget {
                     onReplace!();
                   },
                   child: _Row(
-                    label: '替换词',
+                    label: l10n.replacements,
                     palette: p,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          replaceCount > 0 ? '$replaceCount 条' : '未设置',
+                          replaceCount > 0
+                              ? l10n.itemsCount(replaceCount)
+                              : l10n.notSet,
                           style: TextStyle(
                             fontSize: 14,
                             color: p.text(2),
@@ -434,7 +437,7 @@ class _TocPanelState extends State<_TocPanel> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
           child: Text(
-            '目录',
+            l10n.contents,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,

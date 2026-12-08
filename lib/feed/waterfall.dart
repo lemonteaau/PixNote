@@ -16,6 +16,7 @@ import '../detail/open.dart';
 import 'cards.dart';
 import 'feed.dart';
 import 'work_menu.dart';
+import '../l10n/l10n.dart';
 
 /// The two-column (more on wide windows) waterfall every channel uses (§4).
 class Waterfall extends StatefulWidget {
@@ -187,7 +188,7 @@ class _WaterfallState extends State<Waterfall> {
         child: Center(
           child: Text(
             // Lists filter only by the AI setting so far (feed.dart).
-            feed.allHidden ? '这里只有 AI 生成的作品，已按设置隐藏' : '这里还没有内容',
+            feed.allHidden ? l10n.allHiddenAi : l10n.emptyHere,
             style: TextStyle(color: Palette.text(context, 2)),
           ),
         ),
@@ -233,7 +234,7 @@ class _WaterfallState extends State<Waterfall> {
       child = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: feed.retry,
-        child: Text('加载失败，点这里重试', style: style),
+        child: Text(l10n.loadFailedTapRetry, style: style),
       );
     } else if (feed.loading) {
       child = Row(
@@ -241,11 +242,11 @@ class _WaterfallState extends State<Waterfall> {
         children: [
           const SizedBox(width: 14, height: 14, child: PullSpinner(size: 14)),
           const SizedBox(width: 8),
-          Text('加载中', style: style),
+          Text(l10n.loading, style: style),
         ],
       );
     } else if (!feed.hasMore && feed.items.isNotEmpty) {
-      child = Text('— 到底了 —', style: style);
+      child = Text(l10n.endOfList, style: style);
     } else {
       child = const SizedBox.shrink();
     }
@@ -392,7 +393,9 @@ class _ErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              needLogin ? '登录 Pixiv 后可以看关注的作者的新作' : '没加载出来：$error',
+              needLogin
+                  ? l10n.loginForFollowing
+                  : l10n.loadFailedReason('$error'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Palette.text(context, 1), height: 1.5),
             ),
@@ -404,7 +407,7 @@ class _ErrorView extends StatelessWidget {
               minimumSize: Size.zero,
               onPressed: needLogin ? onNeedLogin : onRetry,
               child: Text(
-                needLogin ? '去登录' : '重试',
+                needLogin ? l10n.goLogin : l10n.retry,
                 style: const TextStyle(color: Colors.white, fontSize: 15),
               ),
             ),

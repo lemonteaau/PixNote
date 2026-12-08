@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/settings.dart';
 
 /// Colours and sizes (interaction spec §2.4).
@@ -75,7 +76,28 @@ FontWeight titleWeight(String text) =>
 /// the system's own fallback supplies it for Chinese, which is what
 /// Xiaohongshu shows. Latin stays in the system font: Xiaohongshu's Latin is
 /// PingFang's, but that isn't reachable from Flutter on iOS.
-const cjkFallback = ['PingFang SC'];
+/// The fallback follows the interface language, so CJK text takes that
+/// language's glyph forms: Traditional Chinese in PingFang TC, Japanese in
+/// Hiragino, Korean in Apple SD Gothic Neo, with PingFang SC after them for
+/// characters they lack.
+List<String> get cjkFallback => cjkFallbackFor(
+  L10n.isTraditional
+      ? L10n.zhHant
+      : L10n.isJapanese
+      ? const Locale('ja')
+      : L10n.isKorean
+      ? const Locale('ko')
+      : L10n.zhHans,
+);
+
+/// [cjkFallback] for text in [locale] whatever the app's language, such as
+/// each language's own name in Settings → 语言.
+List<String> cjkFallbackFor(Locale locale) => switch (locale.languageCode) {
+  'ja' => const ['Hiragino Sans', 'PingFang SC'],
+  'ko' => const ['Apple SD Gothic Neo', 'PingFang SC'],
+  'zh' when locale.scriptCode == 'Hant' => const ['PingFang TC', 'PingFang SC'],
+  _ => const ['PingFang SC'],
+};
 
 /// Material's text theme with the CJK fallback and no extra tracking:
 /// Material2021 spaces letters out (0.25 on body text); iOS text has none.

@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
+import '../l10n/l10n.dart';
 import '../me/settings_page.dart' show appVersion;
 import '../me/ui.dart';
+import '../widgets/format.dart';
 import '../widgets/sheet.dart';
 import '../widgets/toast.dart';
 import 'update_check.dart';
@@ -32,13 +34,13 @@ class UpdateSheetBody extends StatelessWidget {
       Uri.parse(file ?? release.pageUrl),
       mode: LaunchMode.externalApplication,
     ).catchError((Object _) => false);
-    if (!ok) showToast('没能打开浏览器');
+    if (!ok) showToast(l10n.cantOpenBrowser);
   }
 
   Future<void> _skip(BuildContext context) async {
     Navigator.of(context).pop();
     await UpdateChecker.instance.skip(release);
-    showToast('不再提醒 ${release.version}，可以在设置里手动检查');
+    showToast(l10n.updateSkipped(release.version));
   }
 
   @override
@@ -46,8 +48,8 @@ class UpdateSheetBody extends StatelessWidget {
     final direct = release.downloadFor(defaultTargetPlatform) != null;
     final date = release.publishedAt;
     final sub = [
-      '当前 $appVersion',
-      if (date != null) '${date.year}-${_two(date.month)}-${_two(date.day)} 发布',
+      l10n.currentVersion(appVersion),
+      if (date != null) l10n.releasedOn(fullDate(date)),
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +60,7 @@ class UpdateSheetBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             children: [
               Text(
-                '发现新版本',
+                l10n.newVersionFound,
                 style: TextStyle(fontSize: 13, color: Palette.accent),
               ),
               const SizedBox(height: 4),
@@ -91,7 +93,7 @@ class UpdateSheetBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _PrimaryButton(
-                label: direct ? '下载新版本' : '去 GitHub 下载',
+                label: direct ? l10n.downloadUpdate : l10n.downloadOnGitHub,
                 onTap: () => _download(context),
               ),
               const SizedBox(height: 4),
@@ -99,13 +101,13 @@ class UpdateSheetBody extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _TextButton(
-                      label: '跳过这个版本',
+                      label: l10n.skipThisVersion,
                       onTap: () => _skip(context),
                     ),
                   ),
                   Expanded(
                     child: _TextButton(
-                      label: '以后再说',
+                      label: l10n.updateLater,
                       onTap: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -118,8 +120,6 @@ class UpdateSheetBody extends StatelessWidget {
     );
   }
 }
-
-String _two(int n) => n.toString().padLeft(2, '0');
 
 /// One piece of the release notes.
 @immutable

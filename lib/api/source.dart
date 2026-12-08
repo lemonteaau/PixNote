@@ -1,5 +1,6 @@
 import '../state/settings.dart';
 import 'models.dart';
+import '../l10n/l10n.dart';
 
 /// Channels under each top tab (spec §3).
 enum IllustChannel { recommend, manga, ranking, newest }
@@ -12,7 +13,7 @@ enum FollowChannel { all, illust, novel }
 class NeedLogin implements Exception {
   const NeedLogin();
   @override
-  String toString() => '需要登录 Pixiv';
+  String toString() => l10n.needLogin;
 }
 
 class ApiError implements Exception {

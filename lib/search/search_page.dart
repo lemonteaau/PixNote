@@ -11,6 +11,7 @@ import '../state/session.dart';
 import 'search_history.dart';
 import 'search_results.dart';
 import 'suggestions.dart';
+import '../l10n/l10n.dart';
 
 const _maxWidth = 720.0;
 const _fade = Duration(milliseconds: 210);
@@ -307,7 +308,7 @@ class _SearchViewState extends State<SearchView> {
             children: [
               if (widget.pushed)
                 IconButton(
-                  tooltip: '返回',
+                  tooltip: l10n.back,
                   onPressed: () => Navigator.maybePop(context),
                   icon: Icon(
                     Icons.arrow_back_ios_new_rounded,
@@ -325,7 +326,7 @@ class _SearchViewState extends State<SearchView> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Text(
-                      '取消',
+                      l10n.cancel,
                       style: TextStyle(
                         fontSize: 15,
                         color: Palette.text(context, 0),
@@ -370,7 +371,7 @@ class _SearchViewState extends State<SearchView> {
                 cursorColor: Palette.accent,
                 style: TextStyle(fontSize: 15, color: Palette.text(context, 0)),
                 decoration: InputDecoration.collapsed(
-                  hintText: '搜索标签或作品',
+                  hintText: l10n.searchHint,
                   hintStyle: TextStyle(
                     fontSize: 15,
                     color: Palette.text(context, 3),
@@ -465,7 +466,7 @@ class _SearchHomeState extends State<SearchHome> {
                 return _recent(context, words, history);
               },
             ),
-            const _Heading(title: '热门标签'),
+            _Heading(title: l10n.trendingTags),
             FutureBuilder<List<TagSuggestion>>(
               future: widget.trending,
               builder: (context, snap) {
@@ -476,7 +477,7 @@ class _SearchHomeState extends State<SearchHome> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        '热门标签没加载出来，点这里重试',
+                        l10n.trendingNotLoaded,
                         style: TextStyle(
                           fontSize: 13,
                           color: Palette.text(context, 2),
@@ -491,7 +492,7 @@ class _SearchHomeState extends State<SearchHome> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      '暂时没有',
+                      l10n.nothingYet,
                       style: TextStyle(
                         fontSize: 13,
                         color: Palette.text(context, 2),
@@ -520,13 +521,13 @@ class _SearchHomeState extends State<SearchHome> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Heading(
-            title: '最近搜索',
+            title: l10n.recentSearches,
             trailing: _editing
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _TextButton(
-                        label: '全部删除',
+                        label: l10n.deleteAll,
                         style: small,
                         onTap: () {
                           history.clear();
@@ -539,7 +540,7 @@ class _SearchHomeState extends State<SearchHome> {
                         color: Palette.divider(context),
                       ),
                       _TextButton(
-                        label: '完成',
+                        label: l10n.done,
                         style: small.copyWith(color: Palette.text(context, 0)),
                         onTap: () => setState(() => _editing = false),
                       ),
@@ -867,7 +868,7 @@ class _SuggestionList extends StatelessWidget {
                 if (fallback) {
                   return _SuggestionRow(
                     title: TextSpan(
-                      text: '搜索「$query」',
+                      text: l10n.searchFor(query),
                       style: TextStyle(
                         fontSize: 15,
                         color: Palette.text(context, 0),

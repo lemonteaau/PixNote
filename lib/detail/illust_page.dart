@@ -28,6 +28,7 @@ import 'carousel.dart';
 import 'detail_route.dart';
 import 'open.dart';
 import 'viewer.dart';
+import '../l10n/l10n.dart';
 
 /// Illust detail (§8). Phones: one column — top bar, carousel, title,
 /// caption, tags, date, one-line comments entry, related waterfall; a fixed
@@ -382,7 +383,7 @@ class _IllustPageState extends State<IllustPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
           child: Text(
-            '相关作品',
+            l10n.relatedWorks,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -433,12 +434,12 @@ class _IllustPageState extends State<IllustPage> {
             child: f.error != null
                 ? GestureDetector(
                     onTap: f.retry,
-                    child: Text('加载失败，点这里重试', style: muted),
+                    child: Text(l10n.loadFailedTapRetry, style: muted),
                   )
                 : f.loading && f.loaded
                 ? const PullSpinner(size: 14)
                 : (f.loaded && !f.hasMore
-                      ? Text('— 到底了 —', style: muted)
+                      ? Text(l10n.endOfList, style: muted)
                       : const SizedBox.shrink()),
           ),
         ),
@@ -736,7 +737,7 @@ class FollowButton extends StatelessWidget {
               ),
             ),
             child: Text(
-              on ? '已关注' : '关注',
+              on ? l10n.following : l10n.follow,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -769,8 +770,9 @@ class _Info extends StatelessWidget {
     final caption = plainText(i.caption);
     final meta = [
       shortDate(i.createDate),
-      if (i.totalView != null) '${compactCount(i.totalView)} 浏览',
-      if (i.totalBookmarks != null) '${compactCount(i.totalBookmarks)} 收藏',
+      if (i.totalView != null) l10n.views(compactCount(i.totalView)),
+      if (i.totalBookmarks != null)
+        l10n.bookmarksCount(compactCount(i.totalBookmarks)),
     ].join('  ·  ');
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Xiaohongshu's topic blue, measured on an iPhone Air (2026-12-06).
@@ -846,7 +848,7 @@ class _Info extends StatelessWidget {
                   ),
                 ),
               ),
-              if (i.isAi) _SmallTag('AI 生成'),
+              if (i.isAi) _SmallTag(l10n.aiGenerated),
               if (i.isR18) _SmallTag(i.xRestrict >= 2 ? 'R-18G' : 'R-18'),
             ],
           ),
@@ -868,7 +870,7 @@ class _Info extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '系列 · ${i.seriesTitle}',
+                      l10n.seriesLabel(i.seriesTitle ?? ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -886,7 +888,7 @@ class _Info extends StatelessWidget {
             GestureDetector(
               onTap: onRetry,
               child: Text(
-                '详情没加载出来，点这里重试',
+                l10n.detailNotLoaded,
                 style: TextStyle(fontSize: 13, color: Palette.text(context, 2)),
               ),
             ),
@@ -976,7 +978,7 @@ class _CaptionState extends State<_Caption> {
   Future<void> _copy() async {
     HapticFeedback.mediumImpact();
     await Clipboard.setData(ClipboardData(text: widget.text));
-    showToast('已复制');
+    showToast(l10n.copied);
   }
 
   /// The caption with its http(s) links tappable (they open in the browser).
@@ -1037,7 +1039,7 @@ class _CaptionState extends State<_Caption> {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                '展开',
+                l10n.expand,
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
@@ -1108,12 +1110,12 @@ class _ActionBar extends StatelessWidget {
         ),
         item(
           Icons.chat_bubble_outline_rounded,
-          n == null || n == 0 ? '评论' : compactCount(n),
+          n == null || n == 0 ? l10n.comments : compactCount(n),
           onComments,
         ),
         item(
           Icons.ios_share_rounded,
-          '分享',
+          l10n.share,
           () => copyWorkLink(IllustWork(illust)),
         ),
       ],

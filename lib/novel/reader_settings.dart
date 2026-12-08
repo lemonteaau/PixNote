@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme.dart';
+import '../l10n/l10n.dart';
 
 /// Reading background presets (spec §12: 白 / 米 / 夜, plus a green and
 /// "follow the app").
@@ -259,11 +260,11 @@ class ReaderPalette {
   };
 
   static String label(ReaderBg bg) => switch (bg) {
-    ReaderBg.auto => '跟随',
-    ReaderBg.white => '白',
-    ReaderBg.sepia => '米黄',
-    ReaderBg.green => '护眼',
-    ReaderBg.dark => '夜间',
+    ReaderBg.auto => l10n.bgAuto,
+    ReaderBg.white => l10n.bgWhite,
+    ReaderBg.sepia => l10n.bgSepia,
+    ReaderBg.green => l10n.bgGreen,
+    ReaderBg.dark => l10n.bgDark,
   };
 }
 

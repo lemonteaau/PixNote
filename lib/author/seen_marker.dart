@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
 import '../feed/cards.dart';
+import '../l10n/l10n.dart';
 
 /// Finds an illust's card inside a [Waterfall] (cards are keyed
 /// `ValueKey('i<id>')`). Only built cards (on screen or in the cache band)
@@ -215,7 +216,7 @@ class SeenTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        '刚刚看过',
+        l10n.justViewed,
         style: TextStyle(
           color: Palette.onAccent,
           fontSize: 10,

@@ -19,6 +19,7 @@ import '../update/update_sheet.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
 import 'ui.dart';
+import '../l10n/l10n.dart';
 
 const appVersion = '0.2.0';
 
@@ -90,6 +91,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.cacheLimitMB.addListener(_changed);
     Settings.instance.illustR18Badge.addListener(_changed);
     Settings.instance.novelR18Badge.addListener(_changed);
+    Settings.instance.language.addListener(_changed);
     _measure();
   }
 
@@ -102,6 +104,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.cacheLimitMB.removeListener(_changed);
     Settings.instance.illustR18Badge.removeListener(_changed);
     Settings.instance.novelR18Badge.removeListener(_changed);
+    Settings.instance.language.removeListener(_changed);
     super.dispose();
   }
 
@@ -124,9 +127,9 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       await clearImageCache();
       ImageFetcher.instance.cleared();
-      showToast('图片缓存已清除');
+      showToast(l10n.cacheCleared);
     } catch (_) {
-      showToast('没能清除缓存');
+      showToast(l10n.cacheClearFailed);
     }
     if (!mounted) return;
     setState(() => _clearing = false);
@@ -135,10 +138,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String? _updateLabel(UpdateChecker u) => switch (u.status) {
     UpdateStatus.idle => null,
-    UpdateStatus.checking => '检查中…',
-    UpdateStatus.upToDate => '已是最新',
-    UpdateStatus.available => '新版本 ${u.available!.version}',
-    UpdateStatus.failed => '检查失败',
+    UpdateStatus.checking => l10n.updateChecking,
+    UpdateStatus.upToDate => l10n.updateUpToDate,
+    UpdateStatus.available => l10n.updateAvailable(u.available!.version),
+    UpdateStatus.failed => l10n.updateCheckFailed,
   };
 
   /// Always asks GitHub and always offers what it finds, skipped or not.
@@ -149,12 +152,12 @@ class _SettingsPageState extends State<SettingsPage> {
       final release = await u.check();
       if (!mounted) return;
       if (release == null) {
-        showToast('已是最新版本');
+        showToast(l10n.updateLatestToast);
       } else {
         await showUpdateSheet(context, release);
       }
     } catch (_) {
-      showToast('没能连上 GitHub，稍后再试');
+      showToast(l10n.updateUnreachable);
     }
   }
 
@@ -162,7 +165,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final current = Settings.instance.cacheLimitMB.value;
     showActionMenu(
       context,
-      title: '图片缓存超过上限时，最久没看过的图片会先被删掉',
+      title: l10n.cacheLimitNote,
       items: [
         for (final mb in Settings.cacheLimitChoices)
           ActionItem(formatLimit(mb), () async {
@@ -180,17 +183,36 @@ class _SettingsPageState extends State<SettingsPage> {
   void _clearHistory() {
     final n = History.instance.items.value.length;
     if (n == 0) {
-      showToast('没有浏览记录');
+      showToast(l10n.noHistory);
       return;
     }
     showActionMenu(
       context,
-      title: '清除全部 $n 条浏览记录？清除后不能恢复。',
+      title: l10n.clearHistoryConfirm(n),
       items: [
-        ActionItem('清除浏览记录', () {
+        ActionItem(l10n.clearHistory, () {
           History.instance.clear();
-          showToast('浏览记录已清除');
+          showToast(l10n.historyCleared);
         }, destructive: true),
+      ],
+    );
+  }
+
+  void _pickLanguage() {
+    final current = Settings.instance.language.value;
+    showActionMenu(
+      context,
+      items: [
+        for (final lang in AppLanguage.values)
+          ActionItem(
+            lang.nativeName ?? l10n.languageSystem,
+            () => Settings.instance.language.value = lang,
+            icon: lang == current ? Icons.check_rounded : null,
+            fontFallback: switch (lang.locale) {
+              final l? => cjkFallbackFor(l),
+              null => null,
+            },
+          ),
       ],
     );
   }
@@ -207,9 +229,9 @@ class _SettingsPageState extends State<SettingsPage> {
   void _signOut() {
     showActionMenu(
       context,
-      title: '退出后，这台设备不再保存这个账号的登录信息。',
+      title: l10n.logoutNote,
       items: [
-        ActionItem('退出登录', () async {
+        ActionItem(l10n.logout, () async {
           final nav = Navigator.of(context);
           await Session.instance.signOut();
           Toggles.instance.clear();
@@ -230,17 +252,17 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: Palette.feed(context),
         body: Column(
           children: [
-            const PageBar(title: '设置'),
+            PageBar(title: l10n.settings),
             Expanded(
               child: ListView(
                 physics: pixAlwaysScroll,
                 padding: EdgeInsets.fromLTRB(0, 8, 0, bottom + 24),
                 children: [
                   _Group(
-                    title: '外观',
+                    title: l10n.appearance,
                     children: [
                       _Row(
-                        label: '主题',
+                        label: l10n.theme,
                         trailing: _ThemePicker(
                           value: Settings.instance.themeMode.value,
                           onChanged: (m) =>
@@ -252,17 +274,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         onChanged: (c) => Settings.instance.accent.value = c,
                         onCustom: _customAccent,
                       ),
+                      _Row(
+                        label: l10n.language,
+                        value:
+                            Settings.instance.language.value.nativeName ??
+                            l10n.languageSystem,
+                        onTap: _pickLanguage,
+                      ),
                     ],
                   ),
                   _Group(
-                    title: '浏览',
-                    footer:
-                        '首页、搜索、作者页和相关作品里不显示 AI 生成的插画、'
-                        '漫画和小说，搜索也会请 Pixiv 排除它们。'
-                        '"我的"里的收藏和浏览记录不受影响。',
+                    title: l10n.browsing,
+                    footer: l10n.hideAiNote,
                     children: [
                       _Row(
-                        label: '隐藏 AI 生成的作品',
+                        label: l10n.hideAi,
                         chevron: false,
                         onTap: () => Settings.instance.hideAi.value =
                             !Settings.instance.hideAi.value,
@@ -279,11 +305,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
-                    title: '卡片上的分级角标',
-                    footer: '作品详情里的 R-18 / R-18G 标签不受影响。',
+                    title: l10n.ratingBadges,
+                    footer: l10n.ratingBadgesNote,
                     children: [
                       _Row(
-                        label: '插画',
+                        label: l10n.illusts,
                         trailing: _BadgePicker(
                           value: Settings.instance.illustR18Badge.value,
                           onChanged: (b) =>
@@ -291,7 +317,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       _Row(
-                        label: '小说',
+                        label: l10n.novels,
                         trailing: _BadgePicker(
                           value: Settings.instance.novelR18Badge.value,
                           onChanged: (b) =>
@@ -301,15 +327,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
-                    title: '网络',
-                    footer:
-                        '在中国大陆不开代理访问 Pixiv：接口走 HTTP/3，'
-                        '图片不带域名直连 Pixiv 的服务器。用的是暂时没被封的路，'
-                        '随时可能失效。登录网页不经过这里，需要代理，'
-                        '或用 refresh token 登录。',
+                    title: l10n.network,
+                    footer: l10n.directNote,
                     children: [
                       _Row(
-                        label: '直连（实验性）',
+                        label: l10n.directConnect,
                         chevron: false,
                         onTap: () => Settings.instance.directConnect.value =
                             !Settings.instance.directConnect.value,
@@ -326,45 +348,47 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
-                    title: '存储',
+                    title: l10n.storage,
                     children: [
                       _Row(
-                        label: '清除图片缓存',
+                        label: l10n.clearImageCache,
                         value: _clearing
-                            ? '正在清除…'
+                            ? l10n.clearing
                             : (_cacheBytes == null
                                   ? null
                                   : formatBytes(_cacheBytes!)),
                         onTap: _clearCache,
                       ),
                       _Row(
-                        label: '缓存上限',
+                        label: l10n.cacheLimit,
                         value: formatLimit(
                           Settings.instance.cacheLimitMB.value,
                         ),
                         onTap: _pickCacheLimit,
                       ),
                       _Row(
-                        label: '清除浏览记录',
-                        value: historyCount == 0 ? '无' : '$historyCount 条',
+                        label: l10n.clearHistory,
+                        value: historyCount == 0
+                            ? l10n.none
+                            : l10n.itemsCount(historyCount),
                         onTap: _clearHistory,
                       ),
                     ],
                   ),
                   if (account != null)
                     _Group(
-                      title: '账号',
+                      title: l10n.account,
                       children: [
                         _Row(
                           label: account.name.isEmpty
-                              ? 'Pixiv 账号'
+                              ? l10n.pixivAccount
                               : account.name,
                           value: account.account.isEmpty
                               ? null
                               : '@${account.account}',
                         ),
                         _Row(
-                          label: '退出登录',
+                          label: l10n.logout,
                           labelColor: const Color(0xFFE5484D),
                           onTap: _signOut,
                           chevron: false,
@@ -372,20 +396,23 @@ class _SettingsPageState extends State<SettingsPage> {
                       ],
                     ),
                   _Group(
-                    title: '关于',
+                    title: l10n.about,
                     children: [
-                      _Row(label: 'PixNote', value: '版本 $appVersion'),
-                      _Row(label: '非官方 Pixiv 客户端', labelLevel: 2),
+                      _Row(
+                        label: 'PixNote',
+                        value: l10n.versionLabel(appVersion),
+                      ),
+                      _Row(label: l10n.unofficialClient, labelLevel: 2),
                       ListenableBuilder(
                         listenable: UpdateChecker.instance,
                         builder: (context, _) => _Row(
-                          label: '检查更新',
+                          label: l10n.checkForUpdates,
                           value: _updateLabel(UpdateChecker.instance),
                           onTap: _checkUpdate,
                         ),
                       ),
                       _Row(
-                        label: '自动检查更新',
+                        label: l10n.autoCheckUpdates,
                         chevron: false,
                         onTap: () => Settings.instance.autoCheckUpdates.value =
                             !Settings.instance.autoCheckUpdates.value,
@@ -571,10 +598,10 @@ class _ThemePicker extends StatelessWidget {
       children: {
         ThemeMode.system: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text('跟随系统', style: style()),
+          child: Text(l10n.followSystem, style: style()),
         ),
-        ThemeMode.light: Text('浅色', style: style()),
-        ThemeMode.dark: Text('深色', style: style()),
+        ThemeMode.light: Text(l10n.themeLight, style: style()),
+        ThemeMode.dark: Text(l10n.themeDark, style: style()),
       },
     );
   }
@@ -589,7 +616,10 @@ class _BadgePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     TextStyle style() =>
         TextStyle(fontSize: 13, color: Palette.text(context, 0));
+    // Proportional, so a long middle label (R-18G only, R-18Gのみ) doesn't
+    // widen every segment and push the row's label out.
     return CupertinoSlidingSegmentedControl<R18Badge>(
+      proportionalWidth: true,
       groupValue: value,
       onValueChanged: (b) {
         if (b != null) onChanged(b);
@@ -597,13 +627,13 @@ class _BadgePicker extends StatelessWidget {
       children: {
         R18Badge.all: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text('都显示', style: style()),
+          child: Text(l10n.badgeAll, style: style()),
         ),
         R18Badge.r18gOnly: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text('仅 R-18G', style: style()),
+          child: Text(l10n.badgeR18gOnly, style: style()),
         ),
-        R18Badge.none: Text('不显示', style: style()),
+        R18Badge.none: Text(l10n.badgeNone, style: style()),
       },
     );
   }
@@ -612,14 +642,14 @@ class _BadgePicker extends StatelessWidget {
 /// Accent presets for Settings → 外观 → 主题色; the first is the default.
 /// Saturated enough for the accent's jobs (hearts, dots, the tab underline,
 /// white text on the 关注 pill) on white and on the dark background.
-const accentPresets = <(String, Color)>[
-  ('活力橙', Settings.defaultAccent),
-  ('珊瑚红', Color(0xFFFF5A47)),
-  ('樱花粉', Color(0xFFFF5C8D)),
-  ('葡萄紫', Color(0xFF8B5CF6)),
-  ('晴空蓝', Color(0xFF2D8CFF)),
-  ('薄荷青', Color(0xFF13B5A5)),
-  ('森林绿', Color(0xFF2EB86B)),
+List<(String, Color)> get accentPresets => [
+  (l10n.accentOrange, Settings.defaultAccent),
+  (l10n.accentCoral, const Color(0xFFFF5A47)),
+  (l10n.accentPink, const Color(0xFFFF5C8D)),
+  (l10n.accentPurple, const Color(0xFF8B5CF6)),
+  (l10n.accentBlue, const Color(0xFF2D8CFF)),
+  (l10n.accentTeal, const Color(0xFF13B5A5)),
+  (l10n.accentGreen, const Color(0xFF2EB86B)),
 ];
 
 bool _sameColor(Color a, Color b) => a.toARGB32() == b.toARGB32();
@@ -647,7 +677,7 @@ class _AccentPicker extends StatelessWidget {
           onTap: () => onChanged(c),
         ),
       _Swatch(
-        label: '自定义',
+        label: l10n.custom,
         color: preset ? null : value,
         selected: !preset,
         onTap: onCustom,
@@ -667,7 +697,7 @@ class _AccentPicker extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '主题色',
+                    l10n.accentColor,
                     style: TextStyle(
                       fontSize: 15,
                       color: Palette.text(context, 0),
@@ -840,10 +870,10 @@ class _HexDialogState extends State<_HexDialog> {
   Widget build(BuildContext context) {
     final c = _color;
     final hint = c == null
-        ? '6 位十六进制色值，比如 FF8E00'
-        : (c.computeLuminance() > 0.75 ? '颜色很浅，在白色背景上可能看不清' : ' ');
+        ? l10n.hexHint
+        : (c.computeLuminance() > 0.75 ? l10n.colorTooLight : ' ');
     return CupertinoAlertDialog(
-      title: const Text('自定义主题色'),
+      title: Text(l10n.customAccent),
       content: Padding(
         padding: const EdgeInsets.only(top: 14),
         child: Column(
@@ -914,12 +944,12 @@ class _HexDialogState extends State<_HexDialog> {
       actions: [
         CupertinoDialogAction(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.cancel),
         ),
         CupertinoDialogAction(
           isDefaultAction: true,
           onPressed: c == null ? null : _done,
-          child: const Text('确定'),
+          child: Text(l10n.ok),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'direct.dart';
 import 'models.dart';
 import 'source.dart';
+import '../l10n/l10n.dart';
 
 /// Signed-out preview: Pixiv's public web endpoints (www.pixiv.net/ajax,
 /// ranking.php). Enough to browse and feel the app before logging in. No
@@ -39,13 +40,13 @@ class WebPreviewSource implements PixivSource {
     final res = await _dio.get<dynamic>(path, queryParameters: q);
     final data = res.data;
     if (res.statusCode != 200 || data is! Map) {
-      throw ApiError('加载失败（${res.statusCode}）');
+      throw ApiError(l10n.loadFailedCode('${res.statusCode}'));
     }
     if (data['error'] == true) {
       throw ApiError(
         (data['message'] as String?)?.isNotEmpty == true
             ? data['message'] as String
-            : '加载失败',
+            : l10n.loadFailed,
       );
     }
     return data.containsKey('body') ? data['body'] : data;

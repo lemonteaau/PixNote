@@ -13,6 +13,7 @@ import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../me/login_page.dart';
 import '../state/session.dart';
+import '../l10n/l10n.dart';
 
 const homePageKey = 'home.page';
 
@@ -326,9 +327,27 @@ class _Header extends StatelessWidget {
   final ValueChanged<int> onChannelTap;
   final VoidCallback? onRefresh;
 
-  // Xiaohongshu: tabs 60 pt apart, a 27 × 2.5 pt underline.
-  static const _tabWidth = 60.0;
+  // Xiaohongshu: tabs 60 pt apart, a 27 × 2.5 pt underline. Longer
+  // labels (English, Japanese) space all three out evenly to fit the
+  // widest, with 10 pt either side.
+  static const _minTabWidth = 60.0;
   static const _indicatorWidth = 27.0;
+
+  static double _tabWidthFor(BuildContext context, List<String> labels) {
+    final style = DefaultTextStyle.of(context).style
+        .merge(const TextStyle(fontSize: 16, fontWeight: FontWeight.w500));
+    var widest = 0.0;
+    for (final label in labels) {
+      final tp = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, tp.width);
+      tp.dispose();
+    }
+    return math.max(_minTabWidth, (widest + 20).ceilToDouble());
+  }
 
   /// Top-tab position for pager position [p]: constant inside a tab, and
   /// moving 0 → 1 only while crossing from a tab's last channel into the
@@ -345,6 +364,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = HomeChannel.groups;
+    final tabWidth = _tabWidthFor(context, groups);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -358,7 +378,7 @@ class _Header extends StatelessWidget {
                   : current.toDouble();
               final (pos, frac) = _tabPos(p);
               final stretch = 1 + 0.6 * math.sin(math.pi * frac);
-              final total = _tabWidth * groups.length;
+              final total = tabWidth * groups.length;
               return Stack(
                 alignment: Alignment.center,
                 children: [
@@ -372,7 +392,7 @@ class _Header extends StatelessWidget {
                             for (var g = 0; g < groups.length; g++)
                               _TopTab(
                                 label: groups[g],
-                                width: _tabWidth,
+                                width: tabWidth,
                                 t: (1 - (pos - g).abs()).clamp(0.0, 1.0),
                                 onTap: () => onTabTap(g),
                               ),
@@ -381,8 +401,8 @@ class _Header extends StatelessWidget {
                         Positioned(
                           bottom: 5,
                           left:
-                              _tabWidth * pos +
-                              (_tabWidth - _indicatorWidth * stretch) / 2,
+                              tabWidth * pos +
+                              (tabWidth - _indicatorWidth * stretch) / 2,
                           child: Container(
                             width: _indicatorWidth * stretch,
                             height: 2.5,
@@ -399,7 +419,7 @@ class _Header extends StatelessWidget {
                     Positioned(
                       right: 8,
                       child: IconButton(
-                        tooltip: '刷新 (⌘R / F5)',
+                        tooltip: l10n.refreshShortcut,
                         icon: Icon(
                           Icons.refresh_rounded,
                           color: Palette.text(context, 1),
@@ -548,7 +568,7 @@ class _FreshCapsule extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
@@ -558,7 +578,7 @@ class _FreshCapsule extends StatelessWidget {
                   ),
                   SizedBox(width: 4),
                   Text(
-                    '有新作品',
+                    l10n.newWorks,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13.5,

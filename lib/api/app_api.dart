@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'direct.dart';
 import 'models.dart';
 import 'source.dart';
+import '../l10n/l10n.dart';
 
 /// The Pixiv app API (app-api.pixiv.net) with PKCE login and token refresh.
 ///
@@ -101,9 +102,9 @@ class PixivAuth {
     if (res.statusCode != 200) {
       final body = res.data ?? '';
       if (body.contains('invalid_grant') || body.contains('Invalid refresh')) {
-        throw const ApiError('登录已失效，请重新登录');
+        throw ApiError(l10n.sessionExpired);
       }
-      throw ApiError('登录失败（${res.statusCode}）');
+      throw ApiError(l10n.loginFailedCode('${res.statusCode}'));
     }
     final j = jsonDecode(res.data!) as Map<String, dynamic>;
     return Account.fromTokenJson((j['response'] as Map<String, dynamic>?) ?? j);
@@ -221,7 +222,9 @@ class AppApiSource implements PixivSource {
       if (err is Map) msg = err['message'];
     }
     throw ApiError(
-      (msg is String && msg.isNotEmpty) ? msg : '请求失败（${res.statusCode}）',
+      (msg is String && msg.isNotEmpty)
+          ? msg
+          : l10n.requestFailedCode('${res.statusCode}'),
     );
   }
 
@@ -345,7 +348,7 @@ class AppApiSource implements PixivSource {
       options: Options(headers: _headers, responseType: ResponseType.plain),
     );
     if (res.statusCode != 200 || res.data == null) {
-      throw ApiError('正文加载失败（${res.statusCode}）');
+      throw ApiError(l10n.textLoadFailedCode('${res.statusCode}'));
     }
     final html = res.data!;
     // Scanning the page and decoding the JSON is slow on long novels: keep
@@ -525,7 +528,7 @@ class AppApiSource implements PixivSource {
 /// background isolate. String-aware brace matching, unlike Pixes' scanner.
 NovelText parseWebviewNovel(int id, String html) {
   var start = html.indexOf('novel:');
-  if (start < 0) throw const ApiError('正文格式无法识别');
+  if (start < 0) throw ApiError(l10n.textFormatUnknown);
   start = html.indexOf('{', start);
   var depth = 0;
   var inString = false;

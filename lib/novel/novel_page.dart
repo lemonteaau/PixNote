@@ -38,6 +38,7 @@ import 'replace_page.dart';
 import 'replace_store.dart';
 import 'settings_sheet.dart';
 import 'text_blocks.dart';
+import '../l10n/l10n.dart';
 
 /// The novel reading page (§12).
 ///
@@ -609,15 +610,15 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     if (d.chapters.isNotEmpty) {
       return [
         for (final (i, c) in d.chapters.indexed)
-          TocEntry(c.title.isEmpty ? '第 ${i + 1} 章' : c.title, c.block),
+          TocEntry(c.title.isEmpty ? l10n.chapterN(i + 1) : c.title, c.block),
       ];
     }
     if (d.pages > 1) {
       return [
-        const TocEntry('第 1 页', -1),
+        TocEntry(l10n.pageN(1), -1),
         for (var i = 0; i < d.blocks.length; i++)
           if (d.blocks[i] case PageBreakBlock(:final page))
-            TocEntry('第 $page 页', i),
+            TocEntry(l10n.pageN(page), i),
       ];
     }
     return const [];
@@ -1076,12 +1077,12 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
       context,
       items: [
         ActionItem(
-          '复制这段',
+          l10n.copyParagraph,
           () => _copy(piece.trim()),
           icon: Icons.content_copy_rounded,
         ),
         ActionItem(
-          '复制全文',
+          l10n.copyAll,
           () => _copy(_plainText()),
           icon: Icons.notes_rounded,
         ),
@@ -1111,7 +1112,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
 
   Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
-    showToast('已复制');
+    showToast(l10n.copied);
   }
 
   // -------------------------------------------------------------- build
@@ -1125,7 +1126,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     return _themes.putIfAbsent(b, () => buildTheme(b));
   }
 
-  String _errorText(Object e) => e is NeedLogin ? '登录后才能看正文' : '正文没加载出来';
+  String _errorText(Object e) =>
+      e is NeedLogin ? l10n.loginForText : l10n.textNotLoaded;
 
   @override
   Widget build(BuildContext context) {
@@ -1461,7 +1463,7 @@ class _ErrorBox extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '重试',
+                  l10n.retry,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,

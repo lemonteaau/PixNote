@@ -161,6 +161,26 @@ class PagerTabBar extends StatelessWidget {
   static const _tabWidth = 64.0;
   static const _indicatorWidth = 18.0;
 
+  /// 64 pt per tab, which fits four Chinese characters; a longer label
+  /// (English, Japanese) gets its own width with 10 pt either side.
+  static List<double> _widths(BuildContext context, List<String> labels) {
+    final style = DefaultTextStyle.of(context).style
+        .merge(const TextStyle(fontSize: 15, fontWeight: FontWeight.w600));
+    return [
+      for (final label in labels)
+        () {
+          final tp = TextPainter(
+            text: TextSpan(text: label, style: style),
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+          )..layout();
+          final w = tp.width;
+          tp.dispose();
+          return w <= _tabWidth - 3 ? _tabWidth : (w + 20).ceilToDouble();
+        }(),
+    ];
+  }
+
   double _page() {
     if (pager.hasClients && pager.position.haveDimensions) {
       return pager.page ?? pager.initialPage.toDouble();
@@ -170,6 +190,14 @@ class PagerTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final widths = _widths(context, labels);
+    final starts = <double>[];
+    var total = 0.0;
+    for (final w in widths) {
+      starts.add(total);
+      total += w;
+    }
+    double centre(int k) => starts[k] + widths[k] / 2;
     return SizedBox(
       height: height,
       child: AnimatedBuilder(
@@ -177,39 +205,45 @@ class PagerTabBar extends StatelessWidget {
         builder: (context, _) {
           final n = labels.length;
           final p = _page().clamp(0.0, math.max(0, n - 1).toDouble());
-          final frac = p - p.floorToDouble();
+          final i = p.floor();
+          final frac = p - i;
           final stretch = 1 + 0.6 * math.sin(math.pi * frac);
+          final x = n == 0
+              ? 0.0
+              : centre(i) + (centre(math.min(i + 1, n - 1)) - centre(i)) * frac;
           return Center(
-            child: SizedBox(
-              width: _tabWidth * n,
-              height: height,
-              child: Stack(
-                children: [
-                  Row(
-                    children: [
-                      for (var k = 0; k < n; k++)
-                        _Tab(
-                          label: labels[k],
-                          t: (1 - (p - k).abs()).clamp(0.0, 1.0),
-                          onTap: () => onTap(k),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: total,
+                height: height,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        for (var k = 0; k < n; k++)
+                          _Tab(
+                            label: labels[k],
+                            width: widths[k],
+                            t: (1 - (p - k).abs()).clamp(0.0, 1.0),
+                            onTap: () => onTap(k),
+                          ),
+                      ],
+                    ),
+                    Positioned(
+                      bottom: 5,
+                      left: x - _indicatorWidth * stretch / 2,
+                      child: Container(
+                        width: _indicatorWidth * stretch,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: Palette.accent,
+                          borderRadius: BorderRadius.circular(1.5),
                         ),
-                    ],
-                  ),
-                  Positioned(
-                    bottom: 5,
-                    left:
-                        _tabWidth * p +
-                        (_tabWidth - _indicatorWidth * stretch) / 2,
-                    child: Container(
-                      width: _indicatorWidth * stretch,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: Palette.accent,
-                        borderRadius: BorderRadius.circular(1.5),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -220,9 +254,15 @@ class PagerTabBar extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({required this.label, required this.t, required this.onTap});
+  const _Tab({
+    required this.label,
+    required this.width,
+    required this.t,
+    required this.onTap,
+  });
 
   final String label;
+  final double width;
 
   /// 1 on the selected tab, falling to 0 one page away.
   final double t;
@@ -239,7 +279,7 @@ class _Tab extends StatelessWidget {
           onTap();
         },
         child: SizedBox(
-          width: PagerTabBar._tabWidth,
+          width: width,
           child: Center(
             child: Text(
               label,

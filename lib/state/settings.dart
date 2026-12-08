@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// App preferences. main.dart listens to [themeMode] and [accent].
+import '../l10n/l10n.dart';
+
+/// App preferences. main.dart listens to [themeMode], [accent] and
+/// [language].
 ///
 /// Stored with SharedPreferencesAsync under `settings.*` keys. Assigning a
 /// notifier's value is enough: the change is written in the background.
@@ -17,6 +20,7 @@ class Settings {
     novelR18Badge.addListener(_saveNovelR18Badge);
     hideAi.addListener(_saveHideAi);
     autoCheckUpdates.addListener(_saveAutoCheckUpdates);
+    language.addListener(_saveLanguage);
   }
   static final instance = Settings._();
 
@@ -52,6 +56,9 @@ class Settings {
   /// reads it at start-up.
   final autoCheckUpdates = ValueNotifier<bool>(true);
 
+  /// Settings → 语言; follows the device by default.
+  final language = ValueNotifier<AppLanguage>(AppLanguage.system);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -79,6 +86,9 @@ class Settings {
       hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
       autoCheckUpdates.value =
           await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
+      language.value = AppLanguage.parse(
+        await prefs.getString('${_prefix}language'),
+      );
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -146,6 +156,11 @@ class Settings {
         );
       } catch (_) {}
     }());
+  }
+
+  void _saveLanguage() {
+    if (_loading) return;
+    unawaited(_write('language', language.value.name));
   }
 
   void _saveIllustR18Badge() {

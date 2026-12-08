@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import '../app/motion.dart';
 import '../app/theme.dart';
 import 'reader_settings.dart';
+import '../l10n/l10n.dart';
 
 /// Bottom sheet with the §13 timings: opens on `sheetOpen` (≈100 ms spring),
 /// snaps back on `sheetSnapBack` (≈75 ms, keeps the finger's speed), closes
@@ -35,7 +36,7 @@ class ReaderSheetRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => '关闭';
+  String? get barrierLabel => l10n.close;
 
   @override
   Duration get transitionDuration => Motion.sheetOpen;

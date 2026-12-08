@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../author/tab_pager.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
+import '../l10n/l10n.dart';
 
 /// The two result lists for one word.
 class ResultFeeds {
@@ -45,7 +46,7 @@ class SearchResults extends StatefulWidget {
 class _SearchResultsState extends State<SearchResults> {
   late final _pager = PageController(initialPage: widget.initialTab);
 
-  static const _labels = ['插画', '小说'];
+  static List<String> get _labels => [l10n.illusts, l10n.novels];
 
   @override
   void dispose() {

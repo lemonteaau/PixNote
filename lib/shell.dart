@@ -6,6 +6,7 @@ import 'app/theme.dart';
 import 'home/home_page.dart';
 import 'me/me_page.dart';
 import 'search/search_page.dart';
+import 'l10n/l10n.dart';
 
 /// Bottom tabs 首页 / 搜索 / 我的 on phones, a rail on wide windows (§3).
 /// Tabs switch instantly (IndexedStack, §6); hidden tabs keep their state
@@ -27,7 +28,7 @@ class _ShellState extends State<Shell> {
     return null;
   });
 
-  static const _labels = ['首页', '搜索', '我的'];
+  static List<String> get _labels => [l10n.tabHome, l10n.tabSearch, l10n.tabMe];
   static const _icons = [
     (Icons.home_outlined, Icons.home_rounded),
     (Icons.search_rounded, Icons.search_rounded),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +10,7 @@ import 'app/routes.dart';
 import 'app/theme.dart';
 import 'home/home_page.dart';
 import 'image/pixiv_image.dart';
+import 'l10n/l10n.dart';
 import 'novel/progress.dart';
 import 'novel/reader_settings.dart';
 import 'novel/books.dart';
@@ -62,6 +64,8 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   Settings.instance.accent.addListener(rebuildAllWidgets);
+  L10n.use(L10n.resolveForDevice(Settings.instance.language.value));
+  Settings.instance.language.addListener(_languageChanged);
   runApp(PixNoteApp(initialHomePage: initialPage));
 
   // Once the home screen has settled: at most daily, quiet when offline.
@@ -71,6 +75,15 @@ Future<void> main() async {
       UpdateChecker.instance.autoCheck,
     ),
   );
+}
+
+/// A new language in Settings: the strings change now, and every widget
+/// builds again to show them (they read `l10n` rather than depend on
+/// `Localizations`).
+void _languageChanged() {
+  if (L10n.use(L10n.resolveForDevice(Settings.instance.language.value))) {
+    rebuildAllWidgets();
+  }
 }
 
 /// Widgets read `Palette.accent` straight from the settings, not through an
@@ -86,9 +99,39 @@ void rebuildAllWidgets() {
   WidgetsBinding.instance.rootElement?.visitChildren(mark);
 }
 
-class PixNoteApp extends StatelessWidget {
+class PixNoteApp extends StatefulWidget {
   const PixNoteApp({super.key, required this.initialHomePage});
   final int initialHomePage;
+
+  @override
+  State<PixNoteApp> createState() => _PixNoteAppState();
+}
+
+class _PixNoteAppState extends State<PixNoteApp> with WidgetsBindingObserver {
+  int get initialHomePage => widget.initialHomePage;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The device's language changed (Android keeps the app running; iOS
+  /// restarts it). Only matters when following the system.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final lang = Settings.instance.language.value;
+    if (L10n.use(L10n.resolve(lang, locales ?? const []))) {
+      setState(() {});
+      rebuildAllWidgets();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,9 +142,25 @@ class PixNoteApp extends StatelessWidget {
     );
     final settings = Settings.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([settings.themeMode, settings.accent]),
+      listenable: Listenable.merge([
+        settings.themeMode,
+        settings.accent,
+        settings.language,
+      ]),
       builder: (context, _) => MaterialApp(
         title: 'PixNote',
+        // The language is resolved by L10n, Traditional Chinese from a
+        // region code included; every delegate gets that one locale.
+        locale: L10n.resolveForDevice(settings.language.value),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localeResolutionCallback: (_, _) =>
+            L10n.resolveForDevice(settings.language.value),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
         debugShowCheckedModeBanner: false,
         navigatorKey: appNavigatorKey,
         themeMode: settings.themeMode.value,

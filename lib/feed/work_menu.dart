@@ -10,6 +10,7 @@ import '../novel/books.dart';
 import '../state/bookmarks.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
+import '../l10n/l10n.dart';
 
 String workUrl(Work w) => switch (w) {
       IllustWork(:final illust) => 'https://www.pixiv.net/artworks/${illust.id}',
@@ -19,12 +20,12 @@ String workUrl(Work w) => switch (w) {
 
 Future<void> copyWorkLink(Work w) async {
   await Clipboard.setData(ClipboardData(text: workUrl(w)));
-  showToast('链接已复制');
+  showToast(l10n.linkCopied);
 }
 
 Future<void> openInBrowser(String url) async {
   final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  if (!ok) showToast('打不开浏览器');
+  if (!ok) showToast(l10n.cantOpenBrowser);
 }
 
 /// Long-press / right-click menu for a card (§4).
@@ -46,21 +47,21 @@ Future<void> showWorkMenu(BuildContext context, Work work) async {
       ),
   };
   await showActionMenu(context, title: title, items: [
-    ActionItem(bookmarked ? '取消收藏' : '收藏', () => toggle(),
+    ActionItem(bookmarked ? l10n.unbookmark : l10n.bookmark, () => toggle(),
         icon: bookmarked ? Icons.favorite_rounded : Icons.favorite_border_rounded),
-    ActionItem('看看作者 ${author.name}',
+    ActionItem(l10n.viewAuthor(author.name),
         () => pushPage(context, (_) => AuthorPage(author: author)),
         icon: Icons.person_outline_rounded),
     if (work case NovelWork(:final novel) when novel.seriesId == null)
       if (BookStore.instance.bookOf(novel.id) case final book?)
-        ActionItem('看看所在的书「${book.title}」',
+        ActionItem(l10n.viewBook(book.title),
             () => openBook(context, book.id),
             icon: Icons.menu_book_rounded)
       else
-        ActionItem('和同作者的其他篇合并成书', () => startBook(context, novel),
+        ActionItem(l10n.mergeIntoBook, () => startBook(context, novel),
             icon: Icons.library_add_outlined),
-    ActionItem('复制链接', () => copyWorkLink(work), icon: Icons.link_rounded),
-    ActionItem('在浏览器中打开', () => openInBrowser(workUrl(work)),
+    ActionItem(l10n.copyLink, () => copyWorkLink(work), icon: Icons.link_rounded),
+    ActionItem(l10n.openInBrowser, () => openInBrowser(workUrl(work)),
         icon: Icons.open_in_new_rounded),
   ]);
 }
@@ -86,14 +87,14 @@ Future<void> showBookmarkChoice(BuildContext context,
           ? await t.toggleNovel(id, initial, public: public)
           : await t.toggleIllust(id, initial, public: public);
     }
-    showToast(public ? '已公开收藏' : '已悄悄收藏');
+    showToast(public ? l10n.bookmarkedPublic : l10n.bookmarkedPrivate);
   }
 
-  return showActionMenu(context, title: '收藏方式', items: [
-    ActionItem('公开收藏', () => set(true), icon: Icons.public_rounded),
-    ActionItem('不公开收藏', () => set(false), icon: Icons.lock_outline_rounded),
+  return showActionMenu(context, title: l10n.bookmarkVisibility, items: [
+    ActionItem(l10n.bookmarkPublic, () => set(true), icon: Icons.public_rounded),
+    ActionItem(l10n.bookmarkPrivate, () => set(false), icon: Icons.lock_outline_rounded),
     if (on)
-      ActionItem('取消收藏',
+      ActionItem(l10n.unbookmark,
           () => novel ? t.toggleNovel(id, initial) : t.toggleIllust(id, initial),
           destructive: true),
   ]);

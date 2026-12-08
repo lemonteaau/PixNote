@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../app/motion.dart';
 import '../app/theme.dart';
+import '../l10n/l10n.dart';
 
 class ActionItem {
-  const ActionItem(this.label, this.onTap, {this.icon, this.destructive = false});
+  const ActionItem(this.label, this.onTap,
+      {this.icon, this.destructive = false, this.fontFallback});
   final String label;
   final IconData? icon;
   final VoidCallback onTap;
   final bool destructive;
+
+  /// Overrides the app's CJK fallback, for a label in another language.
+  final List<String>? fontFallback;
 }
 
 /// Bottom action menu (long press / right click / "more", §4, §13): barrier
@@ -31,7 +36,7 @@ class _MenuRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => '关闭';
+  String? get barrierLabel => l10n.close;
 
   @override
   Duration get transitionDuration => Motion.menuIn;
@@ -93,7 +98,7 @@ class _MenuRoute extends PopupRoute<void> {
           for (final it in items) row(it),
           Container(height: 8, color: Palette.feed(context)),
           _Row(
-            item: ActionItem('取消', () {}),
+            item: ActionItem(l10n.cancel, () {}),
             onTap: () => Navigator.of(context).pop(),
           ),
           SizedBox(height: wide ? 0 : bottom),
@@ -145,7 +150,14 @@ class _RowState extends State<_Row> {
                 Icon(it.icon, size: 20, color: color),
                 const SizedBox(width: 8),
               ],
-              Text(it.label, style: TextStyle(fontSize: 16, color: color)),
+              Text(
+                it.label,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: color,
+                  fontFamilyFallback: it.fontFallback,
+                ),
+              ),
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
+import '../l10n/l10n.dart';
 
 // Small pieces shared by the 我的 tab, settings and login. Toasts and
 // confirm menus use the app-wide lib/widgets/toast.dart and action_menu.dart.
@@ -93,7 +94,7 @@ class PageBar extends StatelessWidget {
               bottom: 0,
               child: BarIconButton(
                 icon: Icons.arrow_back_ios_new_rounded,
-                semanticLabel: '返回',
+                semanticLabel: l10n.back,
                 onTap: () => Navigator.of(context).maybePop(),
               ),
             ),

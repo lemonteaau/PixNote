@@ -6,6 +6,7 @@ import '../app/theme.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
 import 'reader_settings.dart';
+import '../l10n/l10n.dart';
 import 'settings_sheet.dart' show Pressable;
 
 /// Height of the top bar below the status bar.
@@ -205,21 +206,34 @@ class ReaderBottomBar extends StatelessWidget {
       color: p.text(1),
       fontFeatures: tabular,
     );
-    Widget item(IconData icon, String text, VoidCallback onTap) => Pressable(
+    Widget item(
+      IconData icon,
+      String? text,
+      VoidCallback onTap, {
+      String? semanticLabel,
+    }) => Pressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 23, color: p.text(0)),
-            const SizedBox(width: 4),
-            Text(text, style: label),
+            Icon(
+              icon,
+              size: 23,
+              color: p.text(0),
+              semanticLabel: text == null ? semanticLabel : null,
+            ),
+            if (text != null) ...[
+              const SizedBox(width: 4),
+              Text(text, style: label),
+            ],
           ],
         ),
       ),
     );
     final n = comments;
+    final commentsLabel = n == null || n == 0 ? l10n.comments : compactCount(n);
     final height = readerBottomBarHeight + bottom;
     final content = Container(
       height: height,
@@ -231,25 +245,59 @@ class ReaderBottomBar extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              HeartAction(
-                state: bookmark,
-                initial: bookmarkInitial,
-                count: bookmarkCount,
-                onTap: onBookmark,
-                onLongPress: onBookmarkLongPress,
-              ),
-              item(
-                Icons.chat_bubble_outline_rounded,
-                n == null || n == 0 ? '评论' : compactCount(n),
-                onComments,
-              ),
-              if (onToc != null)
-                item(Icons.format_list_bulleted_rounded, '目录', onToc!),
-              item(Icons.play_circle_outline_rounded, '自动播放', onAuto),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // Longer labels (Comments · Contents · Auto-scroll) can't all
+              // fit on a phone; then 目录 and the word 评论 go icon-only.
+              final scaler = MediaQuery.textScalerOf(context);
+              double width(String text) =>
+                  (TextPainter(
+                    text: TextSpan(text: text, style: label),
+                    textDirection: TextDirection.ltr,
+                    textScaler: scaler,
+                  )..layout()).width +
+                  23 +
+                  4 +
+                  16;
+              final heart = width(compactCount(bookmarkCount ?? 0));
+              final need =
+                  heart +
+                  width(commentsLabel) +
+                  (onToc != null ? width(l10n.contents) : 0) +
+                  width(l10n.autoScroll);
+              final compact = need > box.maxWidth - 16;
+              final wordOnly = n == null || n == 0;
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  HeartAction(
+                    state: bookmark,
+                    initial: bookmarkInitial,
+                    count: bookmarkCount,
+                    onTap: onBookmark,
+                    onLongPress: onBookmarkLongPress,
+                  ),
+                  item(
+                    Icons.chat_bubble_outline_rounded,
+                    compact && wordOnly ? null : commentsLabel,
+                    onComments,
+                    semanticLabel: l10n.comments,
+                  ),
+                  if (onToc != null)
+                    item(
+                      Icons.format_list_bulleted_rounded,
+                      compact ? null : l10n.contents,
+                      onToc!,
+                      semanticLabel: l10n.contents,
+                    ),
+                  item(
+                    Icons.play_circle_outline_rounded,
+                    l10n.autoScroll,
+                    onAuto,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -307,7 +355,7 @@ class PullNextHint extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  armed ? '松手进入下一话' : '上拉进入下一话',
+                  armed ? l10n.releaseForNext : l10n.pullForNext,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -382,7 +430,7 @@ class AutoScrollPill extends StatelessWidget {
         children: [
           icon(Icons.remove_rounded, onSlower),
           Text(
-            '速度 $speed',
+            l10n.speedN(speed),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -397,7 +445,7 @@ class AutoScrollPill extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                '停止',
+                l10n.stop,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -467,7 +515,7 @@ class NextChapterPrompt extends StatelessWidget {
                   builder: (context, s, _) {
                     last = s ?? last;
                     return Text(
-                      '$last 秒后进入下一话',
+                      l10n.nextInSeconds(last),
                       maxLines: 1,
                       style: TextStyle(
                         fontSize: 13,
@@ -502,7 +550,7 @@ class NextChapterPrompt extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '立即',
+                l10n.now,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -516,7 +564,7 @@ class NextChapterPrompt extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Text(
-                '取消',
+                l10n.cancel,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

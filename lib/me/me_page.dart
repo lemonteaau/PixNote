@@ -22,6 +22,7 @@ import '../widgets/format.dart';
 import 'login_page.dart';
 import 'settings_page.dart';
 import 'ui.dart';
+import '../l10n/l10n.dart';
 
 /// The 我的 tab. Kept alive in the shell's IndexedStack, so it reacts to
 /// sign-in / sign-out and to being shown again rather than being rebuilt.
@@ -68,13 +69,18 @@ class _MePageState extends State<MePage> {
 }
 
 enum _Kind {
-  illusts('插画收藏', 'me/bm'),
-  novels('小说收藏', 'me/nbm'),
-  history('浏览记录', 'me/hist');
+  illusts('me/bm'),
+  novels('me/nbm'),
+  history('me/hist');
 
-  const _Kind(this.label, this.heroPrefix);
-  final String label;
+  const _Kind(this.heroPrefix);
   final String heroPrefix;
+
+  String get label => switch (this) {
+    illusts => l10n.illustBookmarks,
+    novels => l10n.novelBookmarks,
+    history => l10n.history,
+  };
 }
 
 class _MeView extends StatefulWidget {
@@ -614,7 +620,7 @@ class _TopBar extends StatelessWidget {
     final a = account;
     final title = a == null
         ? Text(
-            '我的',
+            l10n.tabMe,
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
@@ -658,7 +664,7 @@ class _TopBar extends StatelessWidget {
         ),
         BarIconButton(
           icon: Icons.settings_outlined,
-          semanticLabel: '设置',
+          semanticLabel: l10n.settings,
           onTap: onSettings,
         ),
         SizedBox(width: math.max(4, hPad - 12)),
@@ -760,9 +766,15 @@ class _Profile extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _Count(value: d?.totalFollowUsers, label: '关注'),
+                      _Count(
+                        value: d?.totalFollowUsers,
+                        label: l10n.statFollowing,
+                      ),
                       const SizedBox(width: 18),
-                      _Count(value: d?.totalBookmarks, label: '公开收藏'),
+                      _Count(
+                        value: d?.totalBookmarks,
+                        label: l10n.publicBookmarks,
+                      ),
                     ],
                   ),
                 ],
@@ -857,7 +869,7 @@ class _SignInCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '登录 Pixiv',
+                    l10n.loginPixiv,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -866,7 +878,7 @@ class _SignInCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '看关注动态、收藏作品，并和 Pixiv 同步',
+                    l10n.loginPitch,
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.4,
@@ -878,7 +890,7 @@ class _SignInCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             PillButton(
-              label: '登录',
+              label: l10n.login,
               height: 36,
               fontSize: 15,
               horizontalPadding: 22,
@@ -906,18 +918,37 @@ class _SectionTabs extends StatelessWidget {
   final int current;
   final ValueChanged<int> onTap;
 
-  static const _tabWidth = 88.0;
+  static const _minTabWidth = 88.0;
   static const _indicator = 18.0;
+
+  /// 88 pt per section; longer labels (English) widen all of them evenly,
+  /// with 10 pt either side of the widest.
+  double _width(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style
+        .merge(const TextStyle(fontSize: 15, fontWeight: FontWeight.w600));
+    var widest = 0.0;
+    for (final label in labels) {
+      final tp = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, tp.width);
+      tp.dispose();
+    }
+    return math.max(_minTabWidth, (widest + 20).ceilToDouble());
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tabWidth = _width(context);
     final on = Palette.text(context, 0);
     final off = Palette.text(context, 2);
     return SizedBox(
       height: _MeViewState._tabsHeight,
       child: Center(
         child: SizedBox(
-          width: _tabWidth * labels.length,
+          width: tabWidth * labels.length,
           child: AnimatedBuilder(
             animation: pager,
             builder: (context, _) {
@@ -928,7 +959,7 @@ class _SectionTabs extends StatelessWidget {
               page = page.clamp(0.0, (labels.length - 1).toDouble());
               final frac = page - page.floor();
               final w = _indicator * (1 + 0.6 * math.sin(math.pi * frac));
-              final cx = _tabWidth * (page + 0.5);
+              final cx = tabWidth * (page + 0.5);
               return Stack(
                 children: [
                   Row(
@@ -936,6 +967,7 @@ class _SectionTabs extends StatelessWidget {
                       for (var i = 0; i < labels.length; i++)
                         _tab(
                           i,
+                          tabWidth,
                           (1 - (page - i).abs()).clamp(0.0, 1.0),
                           on,
                           off,
@@ -963,14 +995,14 @@ class _SectionTabs extends StatelessWidget {
     );
   }
 
-  Widget _tab(int i, double t, Color on, Color off) {
+  Widget _tab(int i, double width, double t, Color on, Color off) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onTap(i),
         child: SizedBox(
-          width: _tabWidth,
+          width: width,
           height: _MeViewState._tabsHeight,
           child: Center(
             child: FittedBox(
