@@ -9,6 +9,7 @@ import 'package:pixnote/author/author_page.dart';
 import 'package:pixnote/feed/cards.dart';
 import 'package:pixnote/l10n/l10n.dart';
 import 'package:pixnote/me/me_page.dart';
+import 'package:pixnote/me/settings_page.dart' show appVersion;
 import 'package:pixnote/novel/books.dart';
 import 'package:pixnote/novel/book_page.dart';
 import 'package:pixnote/novel/chrome.dart';
@@ -228,7 +229,7 @@ void main() {
           200,
           scrollable: list,
         );
-        expect(find.text(l10n.versionLabel('0.2.0')), findsOneWidget);
+        expect(find.text(l10n.versionLabel(appVersion)), findsOneWidget);
         History.instance.items.value = [];
         await _finish(t);
       });
