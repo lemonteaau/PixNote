@@ -493,7 +493,7 @@ class AppApiSource implements PixivSource {
           'word': word,
           'sort': 'date_desc',
           'search_target': 'partial_match_for_tags',
-          'search_ai_type': 1,
+          'search_ai_type': searchAiType,
         });
 
   @override
@@ -506,7 +506,7 @@ class AppApiSource implements PixivSource {
           'word': word,
           'sort': 'date_desc',
           'search_target': 'partial_match_for_tags',
-          'search_ai_type': 1,
+          'search_ai_type': searchAiType,
         });
 }
 

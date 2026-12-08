@@ -12,6 +12,7 @@ class Settings {
     themeMode.addListener(_saveThemeMode);
     accent.addListener(_saveAccent);
     directConnect.addListener(_saveDirectConnect);
+    hideAi.addListener(_saveHideAi);
   }
   static final instance = Settings._();
 
@@ -29,6 +30,10 @@ class Settings {
   /// Settings → 网络 → 直连（实验性）; read per request by `Direct`.
   final directConnect = ValueNotifier<bool>(false);
 
+  /// Settings → 浏览 → 隐藏 AI 生成的作品; off by default. Lists filter on
+  /// it (`hidesWork` in feed.dart) and searches send it to Pixiv.
+  final hideAi = ValueNotifier<bool>(false);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -44,6 +49,7 @@ class Settings {
           parseHex(await prefs.getString('${_prefix}accent')) ?? defaultAccent;
       directConnect.value =
           await prefs.getBool('${_prefix}directConnect') ?? false;
+      hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -68,6 +74,19 @@ class Settings {
       try {
         await (_prefs ??= SharedPreferencesAsync()).setBool(
           '${_prefix}directConnect',
+          on,
+        );
+      } catch (_) {}
+    }());
+  }
+
+  void _saveHideAi() {
+    if (_loading) return;
+    final on = hideAi.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}hideAi',
           on,
         );
       } catch (_) {}

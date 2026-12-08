@@ -622,6 +622,8 @@ class WebPreviewSource implements PixivSource {
         's_mode': 's_tag',
         'type': 'all',
         'lang': language,
+        // The web's "hide AI-generated works" (Settings → 浏览).
+        if (searchAiType == 1) 'ai_type': 1,
       },
     ) as Map;
     final m = b['illustManga'] as Map? ?? const {};
@@ -645,6 +647,7 @@ class WebPreviewSource implements PixivSource {
       'p': p,
       's_mode': 's_tag',
       'lang': language,
+      if (searchAiType == 1) 'ai_type': 1,
     }) as Map;
     final m = b['novel'] as Map? ?? const {};
     final data = (m['data'] as List?) ?? const [];

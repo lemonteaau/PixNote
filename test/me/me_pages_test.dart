@@ -55,12 +55,26 @@ void main() {
     expect(find.text('清除浏览记录'), findsOneWidget);
     expect(find.text('2 条'), findsOneWidget);
     expect(find.text('退出登录'), findsNothing);
-    expect(find.text('版本 0.1.0'), findsOneWidget);
+
+    // 浏览 → 隐藏 AI 生成的作品: tapping the row flips the switch.
+    expect(Settings.instance.hideAi.value, isFalse);
+    await t.tap(find.text('隐藏 AI 生成的作品'));
+    await t.pump();
+    expect(Settings.instance.hideAi.value, isTrue);
+    Settings.instance.hideAi.value = false;
+    await t.pumpAndSettle();
 
     await t.tap(find.text('深色'));
     await t.pumpAndSettle();
     expect(Settings.instance.themeMode.value, ThemeMode.dark);
     Settings.instance.themeMode.value = ThemeMode.system;
+
+    await t.scrollUntilVisible(
+      find.text('版本 0.1.0'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('版本 0.1.0'), findsOneWidget);
     History.instance.items.value = const [];
     await t.pumpAndSettle();
   });
