@@ -10,6 +10,7 @@ import '../me/ui.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
 import 'book_text.dart';
+import 'books.dart';
 import 'replace.dart';
 import 'replace_store.dart';
 
@@ -92,6 +93,10 @@ class _ReplacePageState extends State<ReplacePage> {
 
   String get _scope {
     if (_isSingle) return '只对这一篇生效';
+    if (_book.startsWith('book:')) {
+      final b = BookStore.instance.bookOf(widget.novel.id);
+      return b == null ? '对整本书的每一章生效' : '对书「${b.title}」的每一章生效';
+    }
     final title = widget.novel.seriesTitle?.trim() ?? '';
     return title.isEmpty ? '对整个系列的每一章生效' : '对系列「$title」的每一章生效';
   }

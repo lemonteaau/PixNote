@@ -11,6 +11,7 @@ import '../feed/cards.dart';
 import '../image/pixiv_image.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
+import 'books.dart';
 import 'reader_settings.dart';
 import 'settings_sheet.dart' show Pressable;
 
@@ -32,6 +33,8 @@ class NovelHeader extends StatelessWidget {
     this.heroTag,
     this.heroEnabled,
     this.resume,
+    this.book,
+    this.onBook,
   });
 
   final Novel novel;
@@ -57,6 +60,10 @@ class NovelHeader extends StatelessWidget {
 
   /// The 继续阅读 chip, when there is saved progress.
   final Widget? resume;
+
+  /// The book the user put this novel in, and opening it.
+  final NovelBook? book;
+  final VoidCallback? onBook;
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +203,46 @@ class NovelHeader extends StatelessWidget {
             const SizedBox(height: 12),
             _Caption(text: caption, palette: p),
           ],
-          if (n.seriesTitle != null && n.seriesTitle!.isNotEmpty) ...[
+          if (book case final b?) ...[
+            const SizedBox(height: 14),
+            Pressable(
+              onTap: onBook,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_rounded, size: 16, color: p.text(1)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '书 · ${b.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: p.text(1)),
+                      ),
+                    ),
+                    Text(
+                      '第 ${b.indexOf(n.id) + 1}/${b.chapters.length} 章',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.text(2),
+                        fontFeatures: tabular,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: p.text(3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else if (n.seriesTitle != null && n.seriesTitle!.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

@@ -8,6 +8,7 @@ import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import '../novel/progress.dart';
 import '../state/bookmarks.dart';
+import '../novel/books.dart';
 import '../state/settings.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
@@ -424,7 +425,17 @@ class NovelCard extends StatelessWidget {
                       if (n.seriesId != null) ...[
                         const SizedBox(width: 4),
                         const _Pill('连载'),
-                      ],
+                      ] else
+                        ListenableBuilder(
+                          listenable: BookStore.instance,
+                          builder: (context, _) =>
+                              BookStore.instance.bookOf(n.id) == null
+                              ? const SizedBox.shrink()
+                              : const Padding(
+                                  padding: EdgeInsets.only(left: 4),
+                                  child: _Pill('书'),
+                                ),
+                        ),
                     ],
                   ),
                 ),

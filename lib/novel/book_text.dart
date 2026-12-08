@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../api/models.dart';
 import '../api/source.dart';
 import '../state/session.dart';
+import 'books.dart';
 import 'markup.dart';
 
 /// A chapter of a book with its parsed text (no replacements applied).
@@ -36,9 +37,11 @@ Future<List<Novel>> allSeriesNovels(PixivSource src, int seriesId) async {
   return all;
 }
 
-/// The chapters of the book [novel] is read in: its whole series, or just
-/// the novel.
+/// The chapters of the book [novel] is read in: the book the user put it
+/// in, its whole series, or just the novel.
 Future<List<Novel>> bookChaptersOf(Novel novel, PixivSource src) async {
+  final book = BookStore.instance.bookOf(novel.id);
+  if (book != null) return book.chapters;
   final series = novel.seriesId;
   if (series == null) return [novel];
   final all = await allSeriesNovels(src, series);

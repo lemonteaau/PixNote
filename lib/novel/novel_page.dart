@@ -27,7 +27,9 @@ import 'chrome.dart';
 import 'countdown.dart';
 import 'header.dart';
 import 'image_view.dart';
+import 'book_page.dart';
 import 'book_text.dart';
+import 'books.dart';
 import 'markup.dart';
 import 'progress.dart';
 import 'reader_settings.dart';
@@ -185,6 +187,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _resumeAt = _savedProgress(widget.novel.id);
     ReaderSettings.instance.prefs.addListener(_prefsChanged);
     ReplaceStore.instance.addListener(_rulesChanged);
+    BookStore.instance.markRead(widget.novel.id);
+    BookStore.instance.addListener(_booksChanged);
     unawaited(ReaderSettings.instance.ensureLoaded());
     HardwareKeyboard.instance.addHandler(_onKey);
     _life = AppLifecycleListener(onStateChange: _onLifecycle);
@@ -209,6 +213,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _countdown.dispose();
     _setWake(false);
     ReplaceStore.instance.removeListener(_rulesChanged);
+    BookStore.instance.removeListener(_booksChanged);
     _ticker?.dispose();
     _fade.dispose();
     _bars.dispose();
@@ -280,6 +285,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
         _hasStats = true;
       });
       if (!_first) History.instance.addNovel(_novel);
+      BookStore.instance.refresh(_novel);
       // Knowing the series can change which book's replacements apply.
       _rulesChanged();
     } catch (_) {
@@ -342,14 +348,22 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
       _stopAuto();
     }
     final cur = _novel;
+    // A chapter of a book: what the book knows draws the header at once.
+    final known = BookStore.instance
+        .bookOf(id)
+        ?.chapters
+        .where((n) => n.id == id)
+        .firstOrNull;
     _resetScroll(0);
     setState(() {
       _gen++;
       _novel = Novel(
         id: id,
-        title: title ?? '',
+        title: title ?? known?.title ?? '',
         author: cur.author,
-        createDate: DateTime.fromMillisecondsSinceEpoch(0),
+        createDate: known?.createDate ?? DateTime.fromMillisecondsSinceEpoch(0),
+        cover: known?.cover ?? '',
+        textLength: known?.textLength ?? 0,
         seriesId: cur.seriesId,
         seriesTitle: cur.seriesTitle,
       );
@@ -373,28 +387,61 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _heroOn.value = false;
     if (!_waitForText) _showBars();
     _fade.forward(from: 0);
+    BookStore.instance.markRead(id);
     _load();
   }
 
-  void _next() {
+  /// The book the user put this novel in: its order wins over pixiv's.
+  NovelBook? get _inBook => BookStore.instance.bookOf(_novel.id);
+
+  /// The chapter after this one, once the text is in.
+  int? get _nextId {
     final t = _text;
-    if (t?.nextId != null) _goChapter(t!.nextId!, title: t.nextTitle);
+    if (t == null) return null;
+    final b = _inBook;
+    return b != null ? b.after(_novel.id)?.id : t.nextId;
+  }
+
+  String? get _nextTitle {
+    final b = _inBook;
+    return b != null ? b.after(_novel.id)?.title : _text?.nextTitle;
+  }
+
+  int? get _prevId {
+    final t = _text;
+    if (t == null) return null;
+    final b = _inBook;
+    return b != null ? b.before(_novel.id)?.id : t.prevId;
+  }
+
+  void _booksChanged() {
+    if (!mounted) return;
+    setState(() {});
+    // Put in or taken out of a book: other replacements apply.
+    _rulesChanged();
+  }
+
+  void _next() {
+    final id = _nextId;
+    if (id != null) _goChapter(id, title: _nextTitle);
   }
 
   /// The countdown at the end of a chapter ran out (or was skipped).
   void _autoNext() {
-    final t = _text;
-    if (!mounted || !_auto || t?.nextId == null) {
+    final id = _nextId;
+    if (!mounted || !_auto || id == null) {
       _stopAuto();
       _showBars();
       return;
     }
-    _goChapter(t!.nextId!, title: t.nextTitle, auto: true);
+    _goChapter(id, title: _nextTitle, auto: true);
   }
 
   void _prev() {
-    final t = _text;
-    if (t?.prevId != null) _goChapter(t!.prevId!);
+    final id = _prevId;
+    if (id != null) {
+      _goChapter(id, title: _inBook?.before(_novel.id)?.title);
+    }
   }
 
   // ------------------------------------------------------- replacements
@@ -755,7 +802,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   }
 
   void _pullFor(ScrollUpdateNotification n, ScrollMetrics m) {
-    if (_text?.nextId == null || _auto) return;
+    if (_nextId == null || _auto) return;
     final over = m.pixels - m.maxScrollExtent;
     if (n.dragDetails != null) {
       _pull.value = math.max(0, over);
@@ -828,10 +875,10 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     } else if (k == LogicalKeyboardKey.home && !repeat) {
       _jumpToTop();
     } else if (k == LogicalKeyboardKey.arrowRight && !repeat) {
-      if (_text?.nextId == null) return false;
+      if (_nextId == null) return false;
       _next();
     } else if (k == LogicalKeyboardKey.arrowLeft && !repeat) {
-      if (_text?.prevId == null) return false;
+      if (_prevId == null) return false;
       _prev();
     } else if ((k == LogicalKeyboardKey.keyL || k == LogicalKeyboardKey.keyB) &&
         !repeat) {
@@ -911,7 +958,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   void _reachedEnd() {
     _ticker?.stop();
     final delay = _prefs.autoNextDelay;
-    if (_text?.nextId == null || delay <= 0) {
+    if (_nextId == null || delay <= 0) {
       _stopAuto();
       _showBars();
       return;
@@ -1150,7 +1197,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                   onMore: () => showWorkMenu(context, NovelWork(_novel)),
                 ),
               ),
-              if (_text?.nextId != null)
+              if (_nextId != null)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -1159,7 +1206,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                     child: PullNextHint(
                       pull: _pull,
                       palette: p,
-                      title: _text!.nextTitle,
+                      title: _nextTitle,
                     ),
                   ),
                 ),
@@ -1272,6 +1319,11 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
             resume: r != null && !_resumeUsed
                 ? ResumeChip(percent: r.percent, palette: p, onTap: _resume)
                 : null,
+            book: _inBook,
+            onBook: () {
+              final b = _inBook;
+              if (b != null) openBook(context, b.id);
+            },
           ),
         ),
       ),
@@ -1335,9 +1387,9 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                 onBookmark: _toggleBookmark,
                 onBookmarkLongPress: _bookmarkChoice,
                 onComments: _openComments,
-                nextTitle: text.nextTitle,
-                onNext: text.nextId == null ? null : _next,
-                onPrev: text.prevId == null ? null : _prev,
+                nextTitle: _nextTitle,
+                onNext: _nextId == null ? null : _next,
+                onPrev: _prevId == null ? null : _prev,
                 bottomPadding: readerBottomBarHeight + bottomInset,
               ),
             ),

@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/models.dart';
 import '../app/routes.dart';
 import '../author/author_page.dart';
+import '../novel/book_page.dart';
+import '../novel/books.dart';
 import '../state/bookmarks.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
@@ -49,6 +51,14 @@ Future<void> showWorkMenu(BuildContext context, Work work) async {
     ActionItem('看看作者 ${author.name}',
         () => pushPage(context, (_) => AuthorPage(author: author)),
         icon: Icons.person_outline_rounded),
+    if (work case NovelWork(:final novel) when novel.seriesId == null)
+      if (BookStore.instance.bookOf(novel.id) case final book?)
+        ActionItem('看看所在的书「${book.title}」',
+            () => openBook(context, book.id),
+            icon: Icons.menu_book_rounded)
+      else
+        ActionItem('和同作者的其他篇合并成书', () => startBook(context, novel),
+            icon: Icons.library_add_outlined),
     ActionItem('复制链接', () => copyWorkLink(work), icon: Icons.link_rounded),
     ActionItem('在浏览器中打开', () => openInBrowser(workUrl(work)),
         icon: Icons.open_in_new_rounded),

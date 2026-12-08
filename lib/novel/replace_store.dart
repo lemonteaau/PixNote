@@ -5,11 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
+import 'books.dart';
 import 'replace.dart';
 
-/// The book whose replacements apply to [novel]: its series, or else the
-/// novel on its own.
-String bookKeyOf(Novel novel) {
+/// The book whose replacements apply to [novel]: the book the user put it
+/// in, its series, or else the novel on its own.
+String bookKeyOf(Novel novel, {BookStore? books}) {
+  final book = (books ?? BookStore.instance).bookOf(novel.id);
+  if (book != null) return 'book:${book.id}';
   final series = novel.seriesId;
   return series != null ? 'series:$series' : 'novel:${novel.id}';
 }
