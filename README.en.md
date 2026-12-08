@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="132" alt="PixNote icon">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/icon-dark.png">
+    <img src="docs/assets/icon.png" width="132" alt="PixNote icon">
+  </picture>
 </p>
 
 <h1 align="center">PixNote</h1>
