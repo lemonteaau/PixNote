@@ -12,6 +12,7 @@ import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import '../widgets/heart.dart';
 import 'detail_route.dart';
+import 'ugoira_view.dart';
 
 /// Hero tag of page [i] of a work whose card tag is [heroTag]. Page 0 shares
 /// the card's tag so the card → detail zoom lands on it.
@@ -273,6 +274,10 @@ class IllustCarouselState extends State<IllustCarousel>
           alignment: align,
           placeholder: Colors.transparent,
         ),
+        // The still above is the first frame; the animation takes over
+        // once its frames are in.
+        if (first && i.isUgoira)
+          UgoiraView(illust: i, fit: fit, alignment: align),
       ],
     );
     return Center(

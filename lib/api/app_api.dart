@@ -508,6 +508,11 @@ class AppApiSource implements PixivSource {
           'search_target': 'partial_match_for_tags',
           'search_ai_type': 1,
         });
+
+  @override
+  Future<UgoiraMeta> ugoiraMeta(int id) async => UgoiraMeta.fromAppJson(
+    await _get('/v1/ugoira/metadata', {'illust_id': id}),
+  );
 }
 
 /// Pulls the `novel: {...}` object out of the webview page. Runs in a
