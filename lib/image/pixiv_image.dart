@@ -12,12 +12,15 @@ import 'package:path_provider/path_provider.dart';
 import '../api/direct.dart';
 import '../app/motion.dart';
 import '../app/theme.dart';
+import '../state/settings.dart';
 
 /// Image pipeline (spec §17):
 /// - one shared HttpClient with keep-alive, Referer for i.pximg.net;
 /// - bytes collected with BytesBuilder (no `List<int>` copies);
 /// - disk cache = plain files named by URL hash, async IO only, trimmed in a
-///   background isolate; no database on the UI isolate;
+///   background isolate to Settings → 存储 → 缓存上限; no database on the UI
+///   isolate. A file's mtime is its last use: disk hits are touched in
+///   batches off the UI isolate, so the images viewed least recently go first;
 /// - big images decoded at display size (see [pixivImage]).
 class ImageFetcher {
   ImageFetcher._();
@@ -32,20 +35,73 @@ class ImageFetcher {
   Directory? _dir;
   final _inFlight = <String, Future<Uint8List>>{};
 
-  static const _maxCacheBytes = 768 * 1024 * 1024;
-  static const _trimToBytes = 512 * 1024 * 1024;
+  /// Bytes on disk: measured by the first trim, then kept up to date with
+  /// every write, so the cache is trimmed as soon as it passes the limit.
+  int? _total;
+  bool _trimming = false;
+  int _writtenWhileTrimming = 0;
+
+  /// Cache files read since the last touch; their mtime becomes "now".
+  final _hits = <String>{};
+  static const _touchBatch = 200;
+
+  int get _limitBytes => Settings.instance.cacheLimitMB.value * 1024 * 1024;
 
   Future<void> init() async {
     final base = await getApplicationCacheDirectory();
     final dir = Directory('${base.path}/images');
     await dir.create(recursive: true);
     _dir = dir;
-    // Trim later, off the UI isolate, so start-up is not slowed down.
-    Timer(const Duration(seconds: 8), () {
-      final path = dir.path;
-      Isolate.run(() => _trim(path, _maxCacheBytes, _trimToBytes))
-          .catchError((_) {});
-    });
+    Settings.instance.cacheLimitMB.addListener(_limitChanged);
+    // Measure and trim later, off the UI isolate, so start-up is not slowed.
+    Timer(const Duration(seconds: 8), _trim);
+  }
+
+  void _limitChanged() {
+    final t = _total;
+    if (t != null && t > _limitBytes) _trim();
+  }
+
+  /// Down to 80% of the limit, so a full cache is not trimmed on every write.
+  void _trim() {
+    final dir = _dir;
+    if (dir == null || _trimming) return;
+    _trimming = true;
+    _writtenWhileTrimming = 0;
+    final path = dir.path;
+    final max = _limitBytes;
+    final target = max * 4 ~/ 5;
+    final touched = _hits.toList();
+    _hits.clear();
+    Isolate.run(() => trimImageCache(path, max, target, touched))
+        .then((left) => _total = left + _writtenWhileTrimming)
+        .catchError((_) => 0)
+        .whenComplete(() => _trimming = false);
+  }
+
+  void _hit(String name) {
+    _hits.add(name);
+    if (_hits.length < _touchBatch || _trimming) return;
+    final dir = _dir;
+    if (dir == null) return;
+    final path = dir.path;
+    final names = _hits.toList();
+    _hits.clear();
+    Isolate.run(() => touchImageCache(path, names)).catchError((_) {});
+  }
+
+  void _wrote(int bytes) {
+    if (_trimming) _writtenWhileTrimming += bytes;
+    final t = _total;
+    if (t == null) return;
+    _total = t + bytes;
+    if (_total! > _limitBytes) _trim();
+  }
+
+  /// Settings → 清除图片缓存 emptied the folder.
+  void cleared() {
+    _hits.clear();
+    if (_total != null) _total = 0;
   }
 
   String _name(String url) => md5.convert(url.codeUnits).toString();
@@ -69,7 +125,10 @@ class ImageFetcher {
     if (file != null) {
       try {
         final bytes = await file.readAsBytes();
-        if (bytes.isNotEmpty) return bytes;
+        if (bytes.isNotEmpty) {
+          _hit(_name(url));
+          return bytes;
+        }
       } on FileSystemException {
         // not cached
       }
@@ -82,7 +141,8 @@ class ImageFetcher {
         tmp
             .writeAsBytes(bytes, flush: false)
             .then((_) => tmp.rename(file.path))
-            .catchError((_) => tmp),
+            .then((_) => _wrote(bytes.length))
+            .catchError((_) {}),
       );
     }
     return bytes;
@@ -124,18 +184,39 @@ class ImageFetcher {
   }
 }
 
-void _trim(String path, int max, int target) {
-  final dir = Directory(path);
-  final files = <(File, int, DateTime)>[];
-  var total = 0;
-  for (final e in dir.listSync()) {
-    if (e is File) {
-      final s = e.statSync();
-      files.add((e, s.size, s.modified));
-      total += s.size;
+/// Marks cache files as just used (their mtime is the LRU clock).
+@visibleForTesting
+void touchImageCache(String path, List<String> names) {
+  final now = DateTime.now();
+  for (final n in names) {
+    try {
+      File('$path/$n').setLastModifiedSync(now);
+    } catch (_) {
+      // Trimmed or cleared since it was read.
     }
   }
-  if (total <= max) return;
+}
+
+/// Runs in a background isolate. Touches [touched], then, if the folder holds
+/// more than [max] bytes, deletes the least recently used files until it is
+/// down to [target]. Returns the bytes left.
+@visibleForTesting
+int trimImageCache(String path, int max, int target, List<String> touched) {
+  touchImageCache(path, touched);
+  final dir = Directory(path);
+  if (!dir.existsSync()) return 0;
+  final files = <(File, int, DateTime)>[];
+  var total = 0;
+  for (final e in dir.listSync(followLinks: false)) {
+    if (e is File) {
+      try {
+        final s = e.statSync();
+        files.add((e, s.size, s.modified));
+        total += s.size;
+      } catch (_) {}
+    }
+  }
+  if (total <= max) return total;
   files.sort((a, b) => a.$3.compareTo(b.$3));
   for (final f in files) {
     if (total <= target) break;
@@ -144,6 +225,7 @@ void _trim(String path, int max, int target) {
       total -= f.$2;
     } catch (_) {}
   }
+  return total;
 }
 
 /// Raw provider; prefer [pixivImage], which adds resizing.

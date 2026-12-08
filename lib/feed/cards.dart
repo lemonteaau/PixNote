@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,7 @@ import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import '../novel/progress.dart';
 import '../state/bookmarks.dart';
+import '../state/settings.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
 
@@ -132,10 +134,9 @@ class IllustCard extends StatelessWidget {
                 ),
                 Positioned(top: 6, right: 6, child: _badges(i)),
                 if (i.isR18)
-                  const Positioned(
-                    top: 6,
-                    left: 6,
-                    child: _Pill('R-18', red: true),
+                  _RatingPill(
+                    x: i.xRestrict,
+                    mode: Settings.instance.illustR18Badge,
                   ),
               ],
             ),
@@ -169,6 +170,29 @@ class IllustCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The red rating pill in a card's top-left corner, as Settings → 卡片上的
+/// 分级角标 allows. Sits directly in the cover's Stack.
+class _RatingPill extends StatelessWidget {
+  const _RatingPill({required this.x, required this.mode});
+  final int x;
+  final ValueListenable<R18Badge> mode;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<R18Badge>(
+    valueListenable: mode,
+    builder: (context, m, _) {
+      final label = m.label(x);
+      return Positioned(
+        top: 6,
+        left: 6,
+        child: label == null
+            ? const SizedBox.shrink()
+            : _Pill(label, red: true),
+      );
+    },
+  );
 }
 
 class _Pill extends StatelessWidget {
@@ -405,10 +429,9 @@ class NovelCard extends StatelessWidget {
                   ),
                 ),
                 if (n.xRestrict >= 1)
-                  const Positioned(
-                    top: 6,
-                    left: 6,
-                    child: _Pill('R-18', red: true),
+                  _RatingPill(
+                    x: n.xRestrict,
+                    mode: Settings.instance.novelR18Badge,
                   ),
                 Positioned(
                   left: 0,

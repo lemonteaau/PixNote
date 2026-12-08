@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app/physics.dart';
 import '../app/theme.dart';
+import '../image/pixiv_image.dart';
 import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
@@ -63,6 +64,9 @@ String formatBytes(int bytes) {
   return '${(mb / 1024).toStringAsFixed(1)} GB';
 }
 
+/// `512 MB`, `1 GB`, `5 GB`.
+String formatLimit(int mb) => mb < 1024 ? '$mb MB' : '${mb ~/ 1024} GB';
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -81,6 +85,9 @@ class _SettingsPageState extends State<SettingsPage> {
     History.instance.items.addListener(_changed);
     Settings.instance.themeMode.addListener(_changed);
     Settings.instance.accent.addListener(_changed);
+    Settings.instance.cacheLimitMB.addListener(_changed);
+    Settings.instance.illustR18Badge.addListener(_changed);
+    Settings.instance.novelR18Badge.addListener(_changed);
     _measure();
   }
 
@@ -90,6 +97,9 @@ class _SettingsPageState extends State<SettingsPage> {
     History.instance.items.removeListener(_changed);
     Settings.instance.themeMode.removeListener(_changed);
     Settings.instance.accent.removeListener(_changed);
+    Settings.instance.cacheLimitMB.removeListener(_changed);
+    Settings.instance.illustR18Badge.removeListener(_changed);
+    Settings.instance.novelR18Badge.removeListener(_changed);
     super.dispose();
   }
 
@@ -111,6 +121,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _clearing = true);
     try {
       await clearImageCache();
+      ImageFetcher.instance.cleared();
       showToast('图片缓存已清除');
     } catch (_) {
       showToast('没能清除缓存');
@@ -118,6 +129,25 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
     setState(() => _clearing = false);
     await _measure();
+  }
+
+  void _pickCacheLimit() {
+    final current = Settings.instance.cacheLimitMB.value;
+    showActionMenu(
+      context,
+      title: '图片缓存超过上限时，最久没看过的图片会先被删掉',
+      items: [
+        for (final mb in Settings.cacheLimitChoices)
+          ActionItem(formatLimit(mb), () async {
+            Settings.instance.cacheLimitMB.value = mb;
+            // The trim runs in the background; measure once it is done.
+            if (mb < current) {
+              await Future<void>.delayed(const Duration(seconds: 1));
+              await _measure();
+            }
+          }, icon: mb == current ? Icons.check_rounded : null),
+      ],
+    );
   }
 
   void _clearHistory() {
@@ -198,6 +228,28 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
+                    title: '卡片上的分级角标',
+                    footer: '作品详情里的 R-18 / R-18G 标签不受影响。',
+                    children: [
+                      _Row(
+                        label: '插画',
+                        trailing: _BadgePicker(
+                          value: Settings.instance.illustR18Badge.value,
+                          onChanged: (b) =>
+                              Settings.instance.illustR18Badge.value = b,
+                        ),
+                      ),
+                      _Row(
+                        label: '小说',
+                        trailing: _BadgePicker(
+                          value: Settings.instance.novelR18Badge.value,
+                          onChanged: (b) =>
+                              Settings.instance.novelR18Badge.value = b,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Group(
                     title: '网络',
                     footer:
                         '在中国大陆不开代理访问 Pixiv：接口走 HTTP/3，'
@@ -233,6 +285,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ? null
                                   : formatBytes(_cacheBytes!)),
                         onTap: _clearCache,
+                      ),
+                      _Row(
+                        label: '缓存上限',
+                        value: formatLimit(
+                          Settings.instance.cacheLimitMB.value,
+                        ),
+                        onTap: _pickCacheLimit,
                       ),
                       _Row(
                         label: '清除浏览记录',
@@ -442,6 +501,35 @@ class _ThemePicker extends StatelessWidget {
         ),
         ThemeMode.light: Text('浅色', style: style()),
         ThemeMode.dark: Text('深色', style: style()),
+      },
+    );
+  }
+}
+
+class _BadgePicker extends StatelessWidget {
+  const _BadgePicker({required this.value, required this.onChanged});
+  final R18Badge value;
+  final ValueChanged<R18Badge> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    TextStyle style() =>
+        TextStyle(fontSize: 13, color: Palette.text(context, 0));
+    return CupertinoSlidingSegmentedControl<R18Badge>(
+      groupValue: value,
+      onValueChanged: (b) {
+        if (b != null) onChanged(b);
+      },
+      children: {
+        R18Badge.all: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text('都显示', style: style()),
+        ),
+        R18Badge.r18gOnly: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text('仅 R-18G', style: style()),
+        ),
+        R18Badge.none: Text('不显示', style: style()),
       },
     );
   }

@@ -55,11 +55,22 @@ void main() {
     expect(find.text('清除浏览记录'), findsOneWidget);
     expect(find.text('2 条'), findsOneWidget);
     expect(find.text('退出登录'), findsNothing);
-    expect(find.text('版本 0.1.0'), findsOneWidget);
+    expect(find.text('缓存上限'), findsOneWidget);
+    expect(find.text('1 GB'), findsOneWidget);
 
     await t.tap(find.text('深色'));
     await t.pumpAndSettle();
     expect(Settings.instance.themeMode.value, ThemeMode.dark);
+
+    // Rating pills: the illustration row's 仅 R-18G.
+    await t.tap(find.text('仅 R-18G').first);
+    await t.pumpAndSettle();
+    expect(Settings.instance.illustR18Badge.value, R18Badge.r18gOnly);
+    expect(Settings.instance.novelR18Badge.value, R18Badge.all);
+    Settings.instance.illustR18Badge.value = R18Badge.all;
+
+    await t.scrollUntilVisible(find.text('版本 0.1.0'), 200);
+    expect(find.text('版本 0.1.0'), findsOneWidget);
     Settings.instance.themeMode.value = ThemeMode.system;
     History.instance.items.value = const [];
     await t.pumpAndSettle();

@@ -12,6 +12,9 @@ class Settings {
     themeMode.addListener(_saveThemeMode);
     accent.addListener(_saveAccent);
     directConnect.addListener(_saveDirectConnect);
+    cacheLimitMB.addListener(_saveCacheLimit);
+    illustR18Badge.addListener(_saveIllustR18Badge);
+    novelR18Badge.addListener(_saveNovelR18Badge);
   }
   static final instance = Settings._();
 
@@ -29,6 +32,16 @@ class Settings {
   /// Settings → 网络 → 直连（实验性）; read per request by `Direct`.
   final directConnect = ValueNotifier<bool>(false);
 
+  /// Settings → 存储 → 缓存上限, in MB; `ImageFetcher` trims to it.
+  static const cacheLimitChoices = [256, 512, 1024, 2048, 5120];
+  static const defaultCacheLimitMB = 1024;
+  final cacheLimitMB = ValueNotifier<int>(defaultCacheLimitMB);
+
+  /// Settings → R-18 角标: which rating pills the feed cards show, set apart
+  /// for illustrations and novels. Detail pages keep their rating tags.
+  final illustR18Badge = ValueNotifier<R18Badge>(R18Badge.all);
+  final novelR18Badge = ValueNotifier<R18Badge>(R18Badge.all);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -44,6 +57,15 @@ class Settings {
           parseHex(await prefs.getString('${_prefix}accent')) ?? defaultAccent;
       directConnect.value =
           await prefs.getBool('${_prefix}directConnect') ?? false;
+      cacheLimitMB.value = parseCacheLimit(
+        await prefs.getInt('${_prefix}cacheLimitMB'),
+      );
+      illustR18Badge.value = R18Badge.parse(
+        await prefs.getString('${_prefix}illustR18Badge'),
+      );
+      novelR18Badge.value = R18Badge.parse(
+        await prefs.getString('${_prefix}novelR18Badge'),
+      );
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -74,6 +96,29 @@ class Settings {
     }());
   }
 
+  void _saveCacheLimit() {
+    if (_loading) return;
+    final mb = cacheLimitMB.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setInt(
+          '${_prefix}cacheLimitMB',
+          mb,
+        );
+      } catch (_) {}
+    }());
+  }
+
+  void _saveIllustR18Badge() {
+    if (_loading) return;
+    unawaited(_write('illustR18Badge', illustR18Badge.value.name));
+  }
+
+  void _saveNovelR18Badge() {
+    if (_loading) return;
+    unawaited(_write('novelR18Badge', novelR18Badge.value.name));
+  }
+
   Future<void> _write(String key, String value) async {
     try {
       await (_prefs ??= SharedPreferencesAsync()).setString(
@@ -88,6 +133,11 @@ class Settings {
     (m) => m.name == v,
     orElse: () => ThemeMode.system,
   );
+
+  /// A stored limit that is no longer offered falls back to the default.
+  @visibleForTesting
+  static int parseCacheLimit(int? v) =>
+      cacheLimitChoices.contains(v) ? v! : defaultCacheLimitMB;
 
   /// `FF8E00`, `#ff8e00`, `F80` (CSS shorthand) or `0xFFFF8E00` → an opaque
   /// colour; anything else → null.
@@ -105,4 +155,27 @@ class Settings {
   /// `FF8E00`.
   static String hexOf(Color c) =>
       (c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+}
+
+/// Which rating pills a feed card shows.
+enum R18Badge {
+  /// R-18 and R-18G.
+  all,
+
+  /// Only R-18G (the gore rating), as a warning.
+  r18gOnly,
+
+  /// Neither.
+  none;
+
+  static R18Badge parse(String? v) =>
+      values.firstWhere((b) => b.name == v, orElse: () => all);
+
+  /// The pill for a work with pixiv's `x_restrict` [x] (0 all ages,
+  /// 1 R-18, 2 R-18G), or null when this mode hides it.
+  String? label(int x) {
+    if (x <= 0 || this == R18Badge.none) return null;
+    if (x == 1) return this == R18Badge.all ? 'R-18' : null;
+    return 'R-18G';
+  }
 }
