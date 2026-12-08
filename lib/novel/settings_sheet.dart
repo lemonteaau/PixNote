@@ -115,7 +115,7 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '自动滚动',
+                label: '自动播放',
                 palette: p,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

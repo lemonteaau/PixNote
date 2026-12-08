@@ -926,13 +926,16 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   void _toggleAuto() => _auto ? _stopAuto() : _startAuto();
 
   void _startAuto() {
-    if (_text == null || !_scroll.hasClients) return;
+    if (_auto || _error != null) return;
+    final loading = _text == null;
+    if (!loading && !_scroll.hasClients) return;
     _countdown.cancel();
-    _waitForText = false;
+    // Still loading: [_load] starts moving once the text is laid out.
+    _waitForText = loading;
     setState(() => _auto = true);
     _syncWake();
     _hideBars();
-    _runTicker();
+    if (!loading) _runTicker();
   }
 
   /// (Re)starts moving the text; [_tick] waits out drags and flings.
@@ -1194,6 +1197,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                   showTitle: _titleShown,
                   percent: _percent,
                   onBack: _close,
+                  onSettings: _openSettings,
                   onMore: () => showWorkMenu(context, NovelWork(_novel)),
                 ),
               ),
@@ -1224,7 +1228,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                   onBookmark: _toggleBookmark,
                   onBookmarkLongPress: _bookmarkChoice,
                   onComments: _openComments,
-                  onSettings: _openSettings,
+                  onAuto: _startAuto,
                   onToc: toc ? _openToc : null,
                 ),
               ),

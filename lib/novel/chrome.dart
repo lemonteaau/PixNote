@@ -14,7 +14,8 @@ const readerTopBarHeight = 48.0;
 /// Height of the bottom bar above the home indicator.
 const readerBottomBarHeight = 52.0;
 
-/// Top bar: back, the title once the header has scrolled away, more. It
+/// Top bar: back, the title once the header has scrolled away, settings,
+/// more. It
 /// slides up under the status bar while reading ([shown] 1 → 0); the thin
 /// progress line rides on its bottom edge, so it stays visible when the bar
 /// is hidden.
@@ -27,6 +28,7 @@ class ReaderTopBar extends StatelessWidget {
     required this.showTitle,
     required this.percent,
     required this.onBack,
+    required this.onSettings,
     required this.onMore,
   });
 
@@ -38,6 +40,7 @@ class ReaderTopBar extends StatelessWidget {
   /// 0–1, or negative to hide the line (header or end).
   final ValueListenable<double> percent;
   final VoidCallback onBack;
+  final VoidCallback onSettings;
   final VoidCallback onMore;
 
   @override
@@ -77,6 +80,18 @@ class ReaderTopBar extends StatelessWidget {
                     color: p.text(0),
                   ),
                 ),
+              ),
+            ),
+          ),
+          Pressable(
+            onTap: onSettings,
+            child: SizedBox(
+              width: 44,
+              height: readerTopBarHeight,
+              child: Icon(
+                Icons.text_fields_rounded,
+                size: 22,
+                color: p.text(0),
               ),
             ),
           ),
@@ -148,7 +163,7 @@ class ReaderTopBar extends StatelessWidget {
   }
 }
 
-/// Bottom bar: bookmark, comments, contents, settings. Slides down while
+/// Bottom bar: bookmark, comments, contents, auto-scroll. Slides down while
 /// reading, like the top bar.
 class ReaderBottomBar extends StatelessWidget {
   const ReaderBottomBar({
@@ -162,7 +177,7 @@ class ReaderBottomBar extends StatelessWidget {
     required this.onBookmark,
     required this.onBookmarkLongPress,
     required this.onComments,
-    required this.onSettings,
+    required this.onAuto,
     this.onToc,
   });
 
@@ -175,7 +190,9 @@ class ReaderBottomBar extends StatelessWidget {
   final VoidCallback onBookmark;
   final VoidCallback onBookmarkLongPress;
   final VoidCallback onComments;
-  final VoidCallback onSettings;
+
+  /// Starts auto-scroll. Bars hide while it runs, so there is no stop here.
+  final VoidCallback onAuto;
   final VoidCallback? onToc;
 
   @override
@@ -231,7 +248,7 @@ class ReaderBottomBar extends StatelessWidget {
               ),
               if (onToc != null)
                 item(Icons.format_list_bulleted_rounded, '目录', onToc!),
-              item(Icons.text_fields_rounded, '设置', onSettings),
+              item(Icons.play_circle_outline_rounded, '自动播放', onAuto),
             ],
           ),
         ),
