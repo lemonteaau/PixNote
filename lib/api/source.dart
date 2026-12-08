@@ -41,6 +41,9 @@ abstract class PixivSource {
   Future<Novel> novelDetail(int id);
   Future<NovelText> novelText(int id);
 
+  /// The novels of series [seriesId] in reading order, a page at a time.
+  Future<PageOf<Novel>> novelSeries(int seriesId, {String? next});
+
   Future<UserDetail> user(int id);
   Future<PageOf<Illust>> userIllusts(
     int id, {

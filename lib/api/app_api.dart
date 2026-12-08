@@ -354,6 +354,12 @@ class AppApiSource implements PixivSource {
   }
 
   @override
+  Future<PageOf<Novel>> novelSeries(int seriesId, {String? next}) => _novelPage(
+    next ?? '/v2/novel/series',
+    next == null ? {'series_id': seriesId} : null,
+  );
+
+  @override
   Future<UserDetail> user(int id) async => UserDetail.fromJson(
     await _get('/v1/user/detail', {'user_id': id, 'filter': 'for_android'}),
   );

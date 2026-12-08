@@ -9,6 +9,7 @@ import 'home/home_page.dart';
 import 'image/pixiv_image.dart';
 import 'novel/progress.dart';
 import 'novel/reader_settings.dart';
+import 'novel/replace_store.dart';
 import 'shell.dart';
 import 'state/bookmarks.dart';
 import 'state/history.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
     safe(Session.instance.load()),
     safe(NovelProgressStore.instance.load()),
     safe(ReaderSettings.instance.ensureLoaded()),
+    safe(ReplaceStore.instance.load()),
     safe(History.instance.load()),
     safe(Settings.instance.load()),
     safe(

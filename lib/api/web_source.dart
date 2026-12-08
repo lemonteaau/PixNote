@@ -389,6 +389,38 @@ class WebPreviewSource implements PixivSource {
     );
   }
 
+  @override
+  Future<PageOf<Novel>> novelSeries(int seriesId, {String? next}) async {
+    final offset = int.tryParse(next ?? '0') ?? 0;
+    final b = await _ajax('/ajax/novel/series_content/$seriesId', {
+      'limit': _pageSize,
+      'last_order': offset,
+      'order_by': 'asc',
+    }) as Map;
+    final list = (b['page'] as Map?)?['seriesContents'] as List? ?? const [];
+    final items = [
+      for (final c in list)
+        if (c is Map && _novelViewable(c))
+          Novel(
+            id: parseInt(c['id']),
+            title: c['title'] as String? ?? '',
+            cover: c['url'] as String? ?? '',
+            createDate: DateTime.fromMillisecondsSinceEpoch(
+              parseInt(c['uploadTimestamp']) * 1000,
+            ),
+            textLength: parseInt(c['textLength']),
+            author: Author(id: parseInt(c['userId']), name: ''),
+            seriesId: seriesId,
+            totalBookmarks: c['bookmarkCount'] as int?,
+            isAi: c['aiType'] == 2,
+            xRestrict: parseInt(c['xRestrict']),
+            readingTime: c['readingTime'] as int?,
+          ),
+    ];
+    final end = offset + list.length;
+    return PageOf(items, list.length < _pageSize ? null : '$end');
+  }
+
   // ---- users ----
 
   @override

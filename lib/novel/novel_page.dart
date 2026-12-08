@@ -27,9 +27,13 @@ import 'chrome.dart';
 import 'countdown.dart';
 import 'header.dart';
 import 'image_view.dart';
+import 'book_text.dart';
 import 'markup.dart';
 import 'progress.dart';
 import 'reader_settings.dart';
+import 'replace.dart';
+import 'replace_page.dart';
+import 'replace_store.dart';
 import 'settings_sheet.dart';
 import 'text_blocks.dart';
 
@@ -85,6 +89,10 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   NovelText? _text;
   NovelDoc _doc = NovelDoc.empty;
   Object? _error;
+
+  /// The replacements [_doc] was built with, and the ones being applied.
+  TextReplacer _replacer = TextReplacer.empty;
+  TextReplacer? _replacing;
 
   /// Bumped on every chapter change; late results of older loads are
   /// dropped.
@@ -176,6 +184,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     History.instance.addNovel(widget.novel);
     _resumeAt = _savedProgress(widget.novel.id);
     ReaderSettings.instance.prefs.addListener(_prefsChanged);
+    ReplaceStore.instance.addListener(_rulesChanged);
     unawaited(ReaderSettings.instance.ensureLoaded());
     HardwareKeyboard.instance.addHandler(_onKey);
     _life = AppLifecycleListener(onStateChange: _onLifecycle);
@@ -199,6 +208,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _life.dispose();
     _countdown.dispose();
     _setWake(false);
+    ReplaceStore.instance.removeListener(_rulesChanged);
     _ticker?.dispose();
     _fade.dispose();
     _bars.dispose();
@@ -227,11 +237,13 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     unawaited(_loadDetail(id, gen));
     try {
       final text = await source.novelText(id);
-      final doc = await parseNovelAsync(text.text);
+      final replacer = ReplaceStore.instance.replacer(_bookKey);
+      final doc = await parseNovelReplaced(text.text, replacer);
       if (!mounted || gen != _gen) return;
       setState(() {
         _text = text;
         _doc = doc;
+        _replacer = replacer;
         _error = null;
       });
       final jump = _jumpAfterLoad;
@@ -246,6 +258,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
           if (_auto) _runTicker();
         });
       }
+      _rulesChanged();
     } catch (e) {
       if (!mounted || gen != _gen) return;
       setState(() => _error = e);
@@ -267,6 +280,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
         _hasStats = true;
       });
       if (!_first) History.instance.addNovel(_novel);
+      // Knowing the series can change which book's replacements apply.
+      _rulesChanged();
     } catch (_) {
       // The header already shows what the card knew; counts stay hidden
       // for later chapters.
@@ -382,6 +397,68 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     if (t?.prevId != null) _goChapter(t!.prevId!);
   }
 
+  // ------------------------------------------------------- replacements
+
+  /// The book whose replacements apply here.
+  String get _bookKey => bookKeyOf(_novel);
+
+  /// Applies changed replacements to the text on screen and stays at the
+  /// same paragraph (blocks keep their raw offsets, so progress stays
+  /// valid). Runs while the 替换词 page covers the reader too.
+  void _rulesChanged() {
+    if (_text == null || !mounted) return;
+    final replacer = ReplaceStore.instance.replacer(_bookKey);
+    if (identical(replacer, _replacer) || identical(replacer, _replacing)) {
+      return;
+    }
+    _replacing = replacer;
+    unawaited(_reparse(replacer));
+  }
+
+  Future<void> _reparse(TextReplacer replacer) async {
+    final gen = _gen;
+    final text = _text!;
+    final NovelDoc doc;
+    try {
+      doc = await parseNovelReplaced(text.text, replacer);
+    } catch (_) {
+      return;
+    } finally {
+      if (identical(_replacing, replacer)) _replacing = null;
+    }
+    if (!mounted || gen != _gen || !identical(text, _text)) return;
+    // A newer change is on its way.
+    if (!identical(replacer, ReplaceStore.instance.replacer(_bookKey))) return;
+    // A jump still waiting for layout (the reader is covered) keeps its
+    // target; otherwise read where the reading line is now.
+    final pending = _pendingFraction;
+    final anchor = _split && pending != null ? (_start, pending) : _anchorAt();
+    setState(() {
+      _doc = doc;
+      _replacer = replacer;
+    });
+    if (anchor != null) {
+      final keep = _userScrolled;
+      _jumpToBlock(anchor.$1, anchor.$2);
+      _userScrolled = keep;
+    }
+  }
+
+  Future<void> _openReplace() async {
+    final text = _text;
+    if (text != null) BookText.remember(_novel.id, text.text);
+    final jump = await openReplacePage(context, _novel);
+    if (jump == null || !mounted) return;
+    if (jump.novelId != _novel.id) {
+      _goChapter(jump.novelId, title: jump.title);
+      _jumpAfterLoad = jump.offset;
+    } else if (_text == null) {
+      _jumpAfterLoad = jump.offset;
+    } else {
+      _jumpToOffset(jump.offset);
+    }
+  }
+
   // -------------------------------------------------------------- jumps
 
   /// Back to the header-centred layout at [pixels].
@@ -475,6 +552,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
       context,
       autoScrolling: _auto,
       onToggleAuto: _toggleAuto,
+      onReplace: _openReplace,
+      replaceCount: ReplaceStore.instance.rules(_bookKey).length,
     );
   }
 

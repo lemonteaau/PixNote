@@ -14,12 +14,16 @@ Future<void> showReaderSettings(
   BuildContext context, {
   required bool autoScrolling,
   required VoidCallback onToggleAuto,
+  VoidCallback? onReplace,
+  int replaceCount = 0,
 }) {
   return showReaderSheet<void>(
     context,
     builder: (_) => _SettingsPanel(
       autoScrolling: autoScrolling,
       onToggleAuto: onToggleAuto,
+      onReplace: onReplace,
+      replaceCount: replaceCount,
     ),
   );
 }
@@ -28,9 +32,15 @@ class _SettingsPanel extends StatelessWidget {
   const _SettingsPanel({
     required this.autoScrolling,
     required this.onToggleAuto,
+    this.onReplace,
+    this.replaceCount = 0,
   });
   final bool autoScrolling;
   final VoidCallback onToggleAuto;
+
+  /// Opens 替换词 (lib/novel/replace_page.dart) once the sheet is closed.
+  final VoidCallback? onReplace;
+  final int replaceCount;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +192,35 @@ class _SettingsPanel extends StatelessWidget {
                       : null,
                 ),
               ),
+              if (onReplace != null)
+                Pressable(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onReplace!();
+                  },
+                  child: _Row(
+                    label: '替换词',
+                    palette: p,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          replaceCount > 0 ? '$replaceCount 条' : '未设置',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: p.text(2),
+                            fontFeatures: tabular,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: p.text(3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         );
