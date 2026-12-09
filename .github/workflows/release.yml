@@ -4,10 +4,10 @@
 # The notes come from .github/release-notes/<tag>.md. With that file the
 # release is published; without it the release stays a draft to fill in.
 #
-# The APK is signed with the key in the ANDROID_DEBUG_KEYSTORE secret (the
-# base64 of the debug.keystore every earlier release was signed with), so
-# installed copies can update in place. The build stops if the secret is
-# missing or holds a different key.
+# The APK is signed with PixNote's own release key, from two secrets:
+# ANDROID_KEYSTORE (the keystore, base64) and ANDROID_KEYSTORE_PASSWORD.
+# The build stops if they are missing or hold a different key, so a release
+# never ships an APK that can't update the copies already installed.
 
 name: Release
 
@@ -26,8 +26,8 @@ permissions:
 env:
   FLUTTER_VERSION: 3.47.7
   TAG: ${{ inputs.tag || github.ref_name }}
-  # SHA-256 of the certificate earlier APKs were signed with.
-  APK_CERT_SHA256: c9eebf5d4d167cee2c7ee8563a186888f9fcf258d1d595b7efb38dbecfd70ec2
+  # SHA-256 of the release key's certificate (CN=PixNote, alias pixnote).
+  APK_CERT_SHA256: 3dfed8bc9671530c4042065dcd79b23207bbb97b1cdd752a8e83b36c777165a9
 
 jobs:
   version:
@@ -68,16 +68,18 @@ jobs:
           cache: true
       - name: Restore the signing key
         env:
-          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::error::The ANDROID_DEBUG_KEYSTORE secret is not set"
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Set the ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets"
             exit 1
           fi
-          mkdir -p ~/.android
-          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=pixnote\n' \
+            "$RUNNER_TEMP/release.jks" "$PASSWORD" "$PASSWORD" > android/key.properties
       - run: flutter build apk --release
-      - name: Check the APK is signed with the usual key
+      - name: Check the APK is signed with the release key
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
           apk=build/app/outputs/flutter-apk/app-release.apk
