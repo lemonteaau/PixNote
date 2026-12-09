@@ -1123,4 +1123,32 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateLater => '나중에';
+
+  @override
+  String get filter => '필터';
+
+  @override
+  String get novelFilterTitle => '소설 필터';
+
+  @override
+  String get filterMinChars => '최소 글자 수';
+
+  @override
+  String get filterMinBookmarks => '최소 북마크 수';
+
+  @override
+  String get filterAny => '제한 없음';
+
+  @override
+  String get filterReset => '초기화';
+
+  @override
+  String get filterNote =>
+      'pixiv 검색은 글자 수나 북마크 수로 거를 수 없어서 불러오면서 거릅니다. 조건이 엄격할수록 오래 걸립니다.';
+
+  @override
+  String get allHiddenFilter => '조건에 맞는 소설이 없습니다';
+
+  @override
+  String get keepLooking => '조건에 맞지 않는 작품이 많아 멈췄습니다. 탭해서 계속 찾기';
 }

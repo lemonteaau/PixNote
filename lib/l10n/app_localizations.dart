@@ -2046,6 +2046,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'以后再说'**
   String get updateLater;
+
+  /// No description provided for @filter.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选'**
+  String get filter;
+
+  /// No description provided for @novelFilterTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选小说'**
+  String get novelFilterTitle;
+
+  /// No description provided for @filterMinChars.
+  ///
+  /// In zh, this message translates to:
+  /// **'字数至少'**
+  String get filterMinChars;
+
+  /// No description provided for @filterMinBookmarks.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏至少'**
+  String get filterMinBookmarks;
+
+  /// No description provided for @filterAny.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get filterAny;
+
+  /// No description provided for @filterReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get filterReset;
+
+  /// No description provided for @filterNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 的搜索不能按字数和收藏筛选，这里边加载边筛，条件越严找得越慢'**
+  String get filterNote;
+
+  /// No description provided for @allHiddenFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合筛选条件的小说'**
+  String get allHiddenFilter;
+
+  /// No description provided for @keepLooking.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过了很多不符合条件的作品，点此继续找'**
+  String get keepLooking;
 }
 
 class _AppLocalizationsDelegate

@@ -59,6 +59,10 @@ class Feed<T> extends ChangeNotifier {
   }
 
   bool get hasMore => _hasMore;
+
+  /// Loading stopped after [maxHiddenPages] pages in a row had nothing to
+  /// show, though Pixiv has more; [keepLooking] goes on.
+  bool get gaveUp => _gaveUp;
   bool get isEmpty => loaded && items.isEmpty;
 
   /// Something was loaded, but [hides] left nothing of it to show.
@@ -173,6 +177,15 @@ class Feed<T> extends ChangeNotifier {
     await loadMore();
   }
 
+  /// After [gaveUp]: fetch on for another [maxHiddenPages] pages.
+  Future<void> keepLooking() async {
+    if (!_gaveUp || loading) return;
+    _gaveUp = false;
+    _hiddenRun = 0;
+    _hasMore = _next != null;
+    await loadMore();
+  }
+
   void _refilter() {
     _items = _visible(_all);
     _hiddenRun = 0;
@@ -227,14 +240,44 @@ bool hidesWork(Work w) =>
       NovelWork(:final novel) => novel.isAi,
     };
 
+/// Search → 小说 → 筛选: too short, or too few bookmarks. A count Pixiv
+/// didn't give is not held against the novel.
+bool hidesNovelSearch(Work w) {
+  if (w is! NovelWork) return false;
+  final n = w.novel;
+  final s = Settings.instance;
+  if (n.textLength < s.novelMinChars.value) return true;
+  final b = n.totalBookmarks;
+  return b != null && b < s.novelMinBookmarks.value;
+}
+
+/// Whether search → 小说 → 筛选 has any limit set.
+bool get novelSearchFiltered =>
+    Settings.instance.novelMinChars.value > 0 ||
+    Settings.instance.novelMinBookmarks.value > 0;
+
 /// A feed of works that follows the AI setting. [filterAi] is off only for
-/// the user's own lists (我的: bookmarks, history).
-Feed<Work> workFeed(Fetch<Work> fetch, {bool filterAi = true}) => Feed<Work>(
-  fetch,
-  idOf: (w) => w is NovelWork ? -w.id : w.id,
-  hides: filterAi ? hidesWork : null,
-  hidesChanged: filterAi ? Settings.instance.hideAi : null,
-);
+/// the user's own lists (我的: bookmarks, history). [alsoHides] adds a rule
+/// of the list's own, read again whenever [alsoChanged] fires.
+Feed<Work> workFeed(
+  Fetch<Work> fetch, {
+  bool filterAi = true,
+  bool Function(Work)? alsoHides,
+  Listenable? alsoChanged,
+}) {
+  final rules = [if (filterAi) hidesWork, ?alsoHides];
+  final changes = [if (filterAi) Settings.instance.hideAi, ?alsoChanged];
+  return Feed<Work>(
+    fetch,
+    idOf: (w) => w is NovelWork ? -w.id : w.id,
+    hides: rules.isEmpty ? null : (w) => rules.any((r) => r(w)),
+    hidesChanged: changes.isEmpty
+        ? null
+        : changes.length == 1
+        ? changes.single
+        : Listenable.merge(changes),
+  );
+}
 
 Feed<Work> illustFeed(
   Future<PageOf<Illust>> Function(String? next) f, {
@@ -247,10 +290,17 @@ Feed<Work> illustFeed(
 Feed<Work> novelFeed(
   Future<PageOf<Novel>> Function(String? next) f, {
   bool filterAi = true,
-}) => workFeed((next) async {
-  final p = await f(next);
-  return PageOf([for (final n in p.items) NovelWork(n)], p.next);
-}, filterAi: filterAi);
+  bool Function(Work)? alsoHides,
+  Listenable? alsoChanged,
+}) => workFeed(
+  (next) async {
+    final p = await f(next);
+    return PageOf([for (final n in p.items) NovelWork(n)], p.next);
+  },
+  filterAi: filterAi,
+  alsoHides: alsoHides,
+  alsoChanged: alsoChanged,
+);
 
 /// 关注 · 全部: followed illusts and novels merged by publish time (§3).
 /// The cursor keeps both next URLs.

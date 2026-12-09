@@ -323,5 +323,14 @@
   "downloadUpdate": "Download",
   "downloadOnGitHub": "Download on GitHub",
   "skipThisVersion": "Skip this version",
-  "updateLater": "Later"
+  "updateLater": "Later",
+  "filter": "Filter",
+  "novelFilterTitle": "Filter novels",
+  "filterMinChars": "Minimum length",
+  "filterMinBookmarks": "Minimum bookmarks",
+  "filterAny": "Any",
+  "filterReset": "Reset",
+  "filterNote": "pixiv search can’t filter by length or bookmarks, so results are filtered as they load. Stricter filters take longer.",
+  "allHiddenFilter": "No novels match your filters",
+  "keepLooking": "Skipped many works that don’t match. Tap to keep looking"
 }

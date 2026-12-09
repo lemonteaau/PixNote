@@ -604,7 +604,7 @@ class _AuthorPageState extends State<AuthorPage> {
             topPadding: _tabsHeight,
             bottomPadding: mq.padding.bottom,
             refreshable: false,
-            novelSkeleton: k == _Kind.novel,
+            novelList: k == _Kind.novel,
           ),
           marker:
               widget.fromIllustId == null ||

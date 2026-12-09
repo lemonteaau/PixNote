@@ -105,6 +105,23 @@ void main() {
     expect(f.asked.length, Feed.maxHiddenPages + 1);
   });
 
+  test('keepLooking goes on after giving up', () async {
+    final on = ValueNotifier(true);
+    final f = _feed([
+      for (var i = 0; i < 25; i++) [-(i + 1)],
+      [100],
+    ], on);
+    await f.feed.refresh();
+    expect(f.feed.gaveUp, isTrue);
+    await f.feed.keepLooking();
+    expect(f.asked.length, Feed.maxHiddenPages * 2);
+    expect(f.feed.gaveUp, isTrue);
+    await f.feed.keepLooking();
+    expect(f.feed.items, [100]);
+    expect(f.feed.gaveUp, isFalse);
+    expect(f.feed.hasMore, isFalse);
+  });
+
   test('an empty page does not count as hidden', () async {
     final on = ValueNotifier(true);
     final f = _feed([
@@ -169,6 +186,76 @@ void main() {
       expect(feed.items.map((w) => w.id), [1, 2]);
       feed.dispose();
       own.dispose();
+    });
+  });
+
+  group('novel search filter', () {
+    final s = Settings.instance;
+    tearDown(() {
+      s.novelMinChars.value = 0;
+      s.novelMinBookmarks.value = 0;
+      s.hideAi.value = false;
+    });
+
+    Novel novel(int id, {int chars = 0, int? bookmarks, bool ai = false}) =>
+        Novel(
+          id: id,
+          title: '',
+          author: const Author(id: 1, name: '', avatar: ''),
+          createDate: DateTime(2026),
+          textLength: chars,
+          totalBookmarks: bookmarks,
+          isAi: ai,
+        );
+
+    test('hides short or little-bookmarked novels; unknown counts pass', () {
+      final short = NovelWork(novel(1, chars: 800, bookmarks: 900));
+      final few = NovelWork(novel(2, chars: 20000, bookmarks: 30));
+      final unknown = NovelWork(novel(3, chars: 20000));
+      expect([short, few, unknown].where(hidesNovelSearch), isEmpty);
+      expect(novelSearchFiltered, isFalse);
+
+      s.novelMinChars.value = 1000;
+      expect(hidesNovelSearch(short), isTrue);
+      expect(hidesNovelSearch(few), isFalse);
+      s.novelMinBookmarks.value = 50;
+      expect(hidesNovelSearch(few), isTrue);
+      expect(hidesNovelSearch(unknown), isFalse);
+      expect(novelSearchFiltered, isTrue);
+    });
+
+    test(
+      'a search feed refilters on both the filter and the AI switch',
+      () async {
+        final changed = Listenable.merge([
+          s.novelMinChars,
+          s.novelMinBookmarks,
+        ]);
+        final feed = novelFeed(
+          (_) async => PageOf([
+            novel(1, chars: 500),
+            novel(2, chars: 5000, ai: true),
+            novel(3, chars: 5000),
+          ]),
+          alsoHides: hidesNovelSearch,
+          alsoChanged: changed,
+        );
+        await feed.refresh();
+        expect(feed.items.map((w) => w.id), [1, 2, 3]);
+        s.novelMinChars.value = 1000;
+        expect(feed.items.map((w) => w.id), [2, 3]);
+        s.hideAi.value = true;
+        expect(feed.items.map((w) => w.id), [3]);
+        s.novelMinChars.value = 0;
+        expect(feed.items.map((w) => w.id), [1, 3]);
+        feed.dispose();
+      },
+    );
+
+    test('stored choices that are no longer offered mean no limit', () {
+      expect(Settings.parseChoice(5000, Settings.novelMinCharsChoices), 5000);
+      expect(Settings.parseChoice(4321, Settings.novelMinCharsChoices), 0);
+      expect(Settings.parseChoice(null, Settings.novelMinBookmarksChoices), 0);
     });
   });
 }

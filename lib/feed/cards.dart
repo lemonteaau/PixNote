@@ -25,11 +25,13 @@ class _CardShell extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.onLongPress,
+    this.radius = Sizes.cardRadius,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final double radius;
 
   @override
   State<_CardShell> createState() => _CardShellState();
@@ -67,7 +69,7 @@ class _CardShellState extends State<_CardShell> {
                   ),
           },
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(Sizes.cardRadius),
+            borderRadius: BorderRadius.circular(widget.radius),
             child: ColoredBox(
               color: Palette.card(context),
               child: Stack(
@@ -530,6 +532,350 @@ class NovelCover extends StatelessWidget {
   }
 }
 
+/// Novel rows side by side on wide windows: one on phones, two from about
+/// 840 wide, three from 1260.
+int novelRowColumnsFor(double width) => (width / 420).floor().clamp(1, 3);
+
+const _rowPadding = EdgeInsets.fromLTRB(
+  Sizes.pageMargin,
+  14,
+  Sizes.pageMargin,
+  14,
+);
+const _rowCoverWidth = 72.0;
+const _rowCoverHeight = 100.0;
+
+/// A novel in a novel-only list: a small cover on the left, and beside it
+/// the title, author, caption, tags and counts. Covers carry little of a
+/// novel, so the row gives the words the room instead.
+class NovelRow extends StatelessWidget {
+  const NovelRow({
+    super.key,
+    required this.novel,
+    required this.heroTag,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final Novel novel;
+  final String heroTag;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = novel;
+    final caption = plainText(n.caption).replaceAll(RegExp(r'\s+'), ' ');
+    final tags = [
+      for (final t in n.tags)
+        if (t.name.isNotEmpty) '#${t.name}',
+    ].join('  ');
+    final meta = '${wordCount(n.textLength)} · ${readingMinutes(n.minutes)}';
+    final secondary = Palette.text(context, 2);
+    return _CardShell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      radius: 0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: Palette.divider(context), width: 0.5),
+          ),
+        ),
+        child: Padding(
+          padding: _rowPadding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Sizes.cardRadius),
+                child: SizedBox(
+                  width: _rowCoverWidth,
+                  height: _rowCoverHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Hero(
+                        tag: heroTag,
+                        curve: Motion.openDetailCurve,
+                        reverseCurve: Motion.closeDetailCurve.flipped,
+                        createRectTween: (a, b) => RectTween(begin: a, end: b),
+                        child: n.hasDefaultCover
+                            ? _RowTextCover(novel: n)
+                            : NovelCover(novel: n),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _ReadBar(novelId: n.id),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      n.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: Palette.text(context, 0),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    _RowAuthor(author: n.author),
+                    if (caption.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        caption,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: Palette.text(context, 1),
+                        ),
+                      ),
+                    ],
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        tags,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: secondary),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        ..._badges(n),
+                        Expanded(
+                          child: Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: secondary,
+                              fontFeatures: tabular,
+                            ),
+                          ),
+                        ),
+                        _RowBookmarks(novel: n),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _badges(Novel n) => [
+    if (n.xRestrict >= 1)
+      ValueListenableBuilder<R18Badge>(
+        valueListenable: Settings.instance.novelR18Badge,
+        builder: (context, m, _) {
+          final label = m.label(n.xRestrict);
+          return label == null
+              ? const SizedBox.shrink()
+              : _RowBadge(label, red: true);
+        },
+      ),
+    if (n.isAi) const _RowBadge('AI'),
+    if (n.seriesId != null)
+      _RowBadge(l10n.serialized)
+    else
+      ListenableBuilder(
+        listenable: BookStore.instance,
+        builder: (context, _) => BookStore.instance.bookOf(n.id) == null
+            ? const SizedBox.shrink()
+            : _RowBadge(l10n.bookPill),
+      ),
+  ];
+}
+
+/// A novel with pixiv's stock cover: its colour, and a page mark.
+class _RowTextCover extends StatelessWidget {
+  const _RowTextCover({required this.novel});
+  final Novel novel;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: textCardColor(context, novel.id),
+    child: Center(
+      child: Icon(
+        Icons.notes_rounded,
+        size: 26,
+        color: Palette.text(context, 3),
+      ),
+    ),
+  );
+}
+
+class _RowAuthor extends StatelessWidget {
+  const _RowAuthor({required this.author});
+  final Author author;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      ClipOval(
+        child: SizedBox(
+          width: 16,
+          height: 16,
+          child: author.avatar.isEmpty
+              ? ColoredBox(color: Palette.skeletonOf(context))
+              : NetImage(thumbImage(author.avatar)),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          author.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12, color: Palette.text(context, 1)),
+        ),
+      ),
+    ],
+  );
+}
+
+class _RowBookmarks extends StatelessWidget {
+  const _RowBookmarks({required this.novel});
+  final Novel novel;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: Toggles.instance.novel(novel.id, novel.isBookmarked),
+    builder: (context, on, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CardHeart(
+          filled: on,
+          color: on ? Palette.accent : Palette.text(context, 2),
+        ),
+        if (novel.totalBookmarks != null) ...[
+          const SizedBox(width: 3),
+          Text(
+            compactCount(novel.totalBookmarks),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Palette.text(context, 1),
+              fontFeatures: tabular,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// R-18 / AI / 连载 in a row's count line.
+class _RowBadge extends StatelessWidget {
+  const _RowBadge(this.text, {this.red = false});
+  final String text;
+  final bool red;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = red ? const Color(0xFFFF3B30) : Palette.text(context, 2);
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: color.withValues(alpha: 0.6), width: 0.6),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 10,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A [NovelRow] before the first page arrives.
+class SkeletonNovelRow extends StatelessWidget {
+  const SkeletonNovelRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Palette.skeletonOf(context);
+    Widget bar(double factor, double height) => FractionallySizedBox(
+      alignment: Alignment.centerLeft,
+      widthFactor: factor,
+      child: Container(height: height, color: c),
+    );
+    return ColoredBox(
+      color: Palette.card(context),
+      child: Padding(
+        padding: _rowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Sizes.cardRadius),
+              child: Container(
+                width: _rowCoverWidth,
+                height: _rowCoverHeight,
+                color: c,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 3),
+                  bar(0.7, 13),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      ClipOval(
+                        child: Container(width: 16, height: 16, color: c),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(width: 56, height: 9, color: c),
+                    ],
+                  ),
+                  const SizedBox(height: 11),
+                  bar(1, 10),
+                  const SizedBox(height: 8),
+                  bar(0.8, 10),
+                  const SizedBox(height: 14),
+                  bar(0.4, 9),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ReadBar extends StatelessWidget {
   const _ReadBar({required this.novelId});
   final int novelId;
@@ -555,11 +901,8 @@ class _ReadBar extends StatelessWidget {
 /// Grey card of the same shape as a real one: the first screen shows these
 /// instead of a spinner (§4 加载).
 class SkeletonCard extends StatelessWidget {
-  const SkeletonCard({super.key, required this.aspect, this.metaLine = false});
+  const SkeletonCard({super.key, required this.aspect});
   final double aspect;
-
-  /// Novel cards carry a word count / reading time line under the title.
-  final bool metaLine;
 
   @override
   Widget build(BuildContext context) {
@@ -588,13 +931,6 @@ class SkeletonCard extends StatelessWidget {
                     widthFactor: 0.6,
                     child: Container(height: 11, color: c),
                   ),
-                  if (metaLine) ...[
-                    const SizedBox(height: 7),
-                    FractionallySizedBox(
-                      widthFactor: 0.45,
-                      child: Container(height: 9, color: c),
-                    ),
-                  ],
                   const SizedBox(height: 13.5),
                   Row(
                     children: [

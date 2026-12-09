@@ -323,5 +323,14 @@
   "downloadUpdate": "다운로드",
   "downloadOnGitHub": "GitHub에서 다운로드",
   "skipThisVersion": "이 버전 건너뛰기",
-  "updateLater": "나중에"
+  "updateLater": "나중에",
+  "filter": "필터",
+  "novelFilterTitle": "소설 필터",
+  "filterMinChars": "최소 글자 수",
+  "filterMinBookmarks": "최소 북마크 수",
+  "filterAny": "제한 없음",
+  "filterReset": "초기화",
+  "filterNote": "pixiv 검색은 글자 수나 북마크 수로 거를 수 없어서 불러오면서 거릅니다. 조건이 엄격할수록 오래 걸립니다.",
+  "allHiddenFilter": "조건에 맞는 소설이 없습니다",
+  "keepLooking": "조건에 맞지 않는 작품이 많아 멈췄습니다. 탭해서 계속 찾기"
 }

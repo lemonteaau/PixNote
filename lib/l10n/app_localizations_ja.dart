@@ -1122,4 +1122,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateLater => 'あとで';
+
+  @override
+  String get filter => '絞り込み';
+
+  @override
+  String get novelFilterTitle => '小説を絞り込む';
+
+  @override
+  String get filterMinChars => '文字数';
+
+  @override
+  String get filterMinBookmarks => 'ブックマーク数';
+
+  @override
+  String get filterAny => '指定なし';
+
+  @override
+  String get filterReset => 'リセット';
+
+  @override
+  String get filterNote =>
+      'pixivの検索は文字数やブックマーク数で絞り込めないため、読み込みながら絞り込みます。条件が厳しいほど時間がかかります。';
+
+  @override
+  String get allHiddenFilter => '条件に合う小説はありません';
+
+  @override
+  String get keepLooking => '条件に合わない作品が続いたため止めました。タップして続ける';
 }

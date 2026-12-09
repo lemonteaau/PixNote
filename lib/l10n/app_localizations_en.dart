@@ -1244,4 +1244,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateLater => 'Later';
+
+  @override
+  String get filter => 'Filter';
+
+  @override
+  String get novelFilterTitle => 'Filter novels';
+
+  @override
+  String get filterMinChars => 'Minimum length';
+
+  @override
+  String get filterMinBookmarks => 'Minimum bookmarks';
+
+  @override
+  String get filterAny => 'Any';
+
+  @override
+  String get filterReset => 'Reset';
+
+  @override
+  String get filterNote =>
+      'pixiv search can’t filter by length or bookmarks, so results are filtered as they load. Stricter filters take longer.';
+
+  @override
+  String get allHiddenFilter => 'No novels match your filters';
+
+  @override
+  String get keepLooking =>
+      'Skipped many works that don’t match. Tap to keep looking';
 }

@@ -8,12 +8,24 @@ import '../author/tab_pager.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../l10n/l10n.dart';
+import 'novel_filter.dart';
+import '../state/settings.dart';
 
 /// The two result lists for one word.
 class ResultFeeds {
   ResultFeeds(this.word, PixivSource src)
     : illusts = illustFeed((n) => src.searchIllusts(word, next: n)),
-      novels = novelFeed((n) => src.searchNovels(word, next: n));
+      novels = novelFeed(
+        (n) => src.searchNovels(word, next: n),
+        alsoHides: hidesNovelSearch,
+        alsoChanged: novelFilterChanged,
+      );
+
+  /// Fires when search → 小说 → 筛选 changes.
+  static final novelFilterChanged = Listenable.merge([
+    Settings.instance.novelMinChars,
+    Settings.instance.novelMinBookmarks,
+  ]);
 
   final String word;
   final Feed<Work> illusts;
@@ -66,14 +78,24 @@ class _SearchResultsState extends State<SearchResults> {
               bottom: BorderSide(color: Palette.divider(context), width: 0.5),
             ),
           ),
-          child: PagerTabBar(
-            labels: _labels,
-            pager: _pager,
-            onTap: (i) => _pager.animateToPage(
-              i,
-              duration: Motion.channelTap,
-              curve: Curves.easeInOut,
-            ),
+          child: Stack(
+            children: [
+              PagerTabBar(
+                labels: _labels,
+                pager: _pager,
+                onTap: (i) => _pager.animateToPage(
+                  i,
+                  duration: Motion.channelTap,
+                  curve: Curves.easeInOut,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: NovelFilterButton(pager: _pager),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -87,7 +109,12 @@ class _SearchResultsState extends State<SearchResults> {
                 feed: widget.feeds.tab(i),
                 heroPrefix: 'search/$word/${i == 0 ? 'i' : 'n'}',
                 bottomPadding: bottom,
-                novelSkeleton: i == 1,
+                novelList: i == 1,
+                allHiddenText: i == 1
+                    ? () => novelSearchFiltered
+                          ? l10n.allHiddenFilter
+                          : l10n.allHiddenAi
+                    : null,
               ),
             ),
           ),

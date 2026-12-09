@@ -306,7 +306,7 @@ class _ChannelPageState extends State<_ChannelPage>
       heroPrefix: 'home/${c.name}',
       controller: widget.controller,
       onNeedLogin: () => openLogin(context),
-      novelSkeleton: c.group == 1 || c == HomeChannel.followNovel,
+      novelList: c.group == 1 || c == HomeChannel.followNovel,
     );
   }
 }

@@ -1121,6 +1121,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateLater => '以后再说';
+
+  @override
+  String get filter => '筛选';
+
+  @override
+  String get novelFilterTitle => '筛选小说';
+
+  @override
+  String get filterMinChars => '字数至少';
+
+  @override
+  String get filterMinBookmarks => '收藏至少';
+
+  @override
+  String get filterAny => '不限';
+
+  @override
+  String get filterReset => '重置';
+
+  @override
+  String get filterNote => 'Pixiv 的搜索不能按字数和收藏筛选，这里边加载边筛，条件越严找得越慢';
+
+  @override
+  String get allHiddenFilter => '没有符合筛选条件的小说';
+
+  @override
+  String get keepLooking => '跳过了很多不符合条件的作品，点此继续找';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2239,4 +2266,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get updateLater => '以後再說';
+
+  @override
+  String get filter => '篩選';
+
+  @override
+  String get novelFilterTitle => '篩選小說';
+
+  @override
+  String get filterMinChars => '字數至少';
+
+  @override
+  String get filterMinBookmarks => '收藏至少';
+
+  @override
+  String get filterAny => '不限';
+
+  @override
+  String get filterReset => '重設';
+
+  @override
+  String get filterNote => 'pixiv 的搜尋無法依字數和收藏篩選，這裡邊載入邊篩，條件越嚴找得越慢';
+
+  @override
+  String get allHiddenFilter => '沒有符合篩選條件的小說';
+
+  @override
+  String get keepLooking => '跳過了很多不符合條件的作品，點此繼續找';
 }

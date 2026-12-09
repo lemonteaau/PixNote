@@ -21,6 +21,8 @@ class Settings {
     hideAi.addListener(_saveHideAi);
     autoCheckUpdates.addListener(_saveAutoCheckUpdates);
     language.addListener(_saveLanguage);
+    novelMinChars.addListener(_saveNovelMinChars);
+    novelMinBookmarks.addListener(_saveNovelMinBookmarks);
   }
   static final instance = Settings._();
 
@@ -59,6 +61,15 @@ class Settings {
   /// Settings → 语言; follows the device by default.
   final language = ValueNotifier<AppLanguage>(AppLanguage.system);
 
+  /// 搜索 → 小说 → 筛选: novels shorter than this many characters, or with
+  /// fewer bookmarks, are left out of novel search results. 0 is no limit.
+  /// Pixiv's search can't filter on either, so the list filters what it
+  /// loads (`hidesNovelSearch` in feed.dart).
+  static const novelMinCharsChoices = [0, 1000, 5000, 10000, 30000, 100000];
+  static const novelMinBookmarksChoices = [0, 50, 100, 500, 1000, 5000];
+  final novelMinChars = ValueNotifier<int>(0);
+  final novelMinBookmarks = ValueNotifier<int>(0);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -88,6 +99,14 @@ class Settings {
           await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
       language.value = AppLanguage.parse(
         await prefs.getString('${_prefix}language'),
+      );
+      novelMinChars.value = parseChoice(
+        await prefs.getInt('${_prefix}novelMinChars'),
+        novelMinCharsChoices,
+      );
+      novelMinBookmarks.value = parseChoice(
+        await prefs.getInt('${_prefix}novelMinBookmarks'),
+        novelMinBookmarksChoices,
       );
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
@@ -158,6 +177,22 @@ class Settings {
     }());
   }
 
+  void _saveNovelMinChars() {
+    if (_loading) return;
+    unawaited(_writeInt('novelMinChars', novelMinChars.value));
+  }
+
+  void _saveNovelMinBookmarks() {
+    if (_loading) return;
+    unawaited(_writeInt('novelMinBookmarks', novelMinBookmarks.value));
+  }
+
+  Future<void> _writeInt(String key, int value) async {
+    try {
+      await (_prefs ??= SharedPreferencesAsync()).setInt('$_prefix$key', value);
+    } catch (_) {}
+  }
+
   void _saveLanguage() {
     if (_loading) return;
     unawaited(_write('language', language.value.name));
@@ -192,6 +227,11 @@ class Settings {
   @visibleForTesting
   static int parseCacheLimit(int? v) =>
       cacheLimitChoices.contains(v) ? v! : defaultCacheLimitMB;
+
+  /// A stored choice that is no longer offered means no limit.
+  @visibleForTesting
+  static int parseChoice(int? v, List<int> choices) =>
+      choices.contains(v) ? v! : 0;
 
   /// `FF8E00`, `#ff8e00`, `F80` (CSS shorthand) or `0xFFFF8E00` → an opaque
   /// colour; anything else → null.

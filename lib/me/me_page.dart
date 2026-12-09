@@ -430,6 +430,7 @@ class _MeViewState extends State<_MeView> {
                             topPadding: top + listTop,
                             bottomPadding: bottom,
                             refreshable: _kinds[i] != _Kind.history,
+                            novelList: _kinds[i] == _Kind.novels,
                             onNeedLogin: () => openLogin(context),
                           ),
                         ),

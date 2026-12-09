@@ -323,5 +323,14 @@
   "downloadUpdate": "ダウンロード",
   "downloadOnGitHub": "GitHub でダウンロード",
   "skipThisVersion": "このバージョンをスキップ",
-  "updateLater": "あとで"
+  "updateLater": "あとで",
+  "filter": "絞り込み",
+  "novelFilterTitle": "小説を絞り込む",
+  "filterMinChars": "文字数",
+  "filterMinBookmarks": "ブックマーク数",
+  "filterAny": "指定なし",
+  "filterReset": "リセット",
+  "filterNote": "pixivの検索は文字数やブックマーク数で絞り込めないため、読み込みながら絞り込みます。条件が厳しいほど時間がかかります。",
+  "allHiddenFilter": "条件に合う小説はありません",
+  "keepLooking": "条件に合わない作品が続いたため止めました。タップして続ける"
 }

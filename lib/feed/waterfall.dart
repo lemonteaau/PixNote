@@ -19,6 +19,9 @@ import 'work_menu.dart';
 import '../l10n/l10n.dart';
 
 /// The two-column (more on wide windows) waterfall every channel uses (§4).
+/// Novel-only lists ([novelList]) are rows instead: a cover is too small a
+/// window into a novel, so each row has room for the caption, tags and
+/// counts.
 class Waterfall extends StatefulWidget {
   const Waterfall({
     super.key,
@@ -29,7 +32,8 @@ class Waterfall extends StatefulWidget {
     this.bottomPadding = 0,
     this.refreshable = true,
     this.onNeedLogin,
-    this.novelSkeleton = false,
+    this.novelList = false,
+    this.allHiddenText,
   });
 
   final Feed<Work> feed;
@@ -42,8 +46,12 @@ class Waterfall extends StatefulWidget {
   final bool refreshable;
   final VoidCallback? onNeedLogin;
 
-  /// Novel feeds show novel-shaped placeholders while the first page loads.
-  final bool novelSkeleton;
+  /// Only novels: one row each, one column on phones.
+  final bool novelList;
+
+  /// What to say when the feed's filter left nothing to show; the AI
+  /// setting's message by default.
+  final String Function()? allHiddenText;
 
   @override
   State<Waterfall> createState() => _WaterfallState();
@@ -117,8 +125,11 @@ class _WaterfallState extends State<Waterfall> {
       builder: (context, constraints) {
         final width = math.min(constraints.maxWidth, maxContentWidth);
         final side = (constraints.maxWidth - width) / 2;
-        final gap = wc.gap;
-        final cols = columnsFor(width - gap * 2, wc);
+        final list = widget.novelList;
+        final gap = list ? 0.0 : wc.gap;
+        final cols = list
+            ? novelRowColumnsFor(width)
+            : columnsFor(width - gap * 2, wc);
         return CustomScrollView(
           controller: _controller,
           physics: pixAlwaysScroll,
@@ -165,31 +176,43 @@ class _WaterfallState extends State<Waterfall> {
           ),
         );
       }
+      if (widget.novelList) {
+        return SliverMasonryGrid.count(
+          crossAxisCount: cols,
+          childCount: cols * 8,
+          itemBuilder: (context, i) => const SkeletonNovelRow(),
+        );
+      }
       const aspects = [1.33, 1.0, 1.25, 1.5, 0.8, 1.2, 1.4, 0.9];
-      // Novel cards: cover 1 : 0.7, text card 4 : 3 (cards.dart novelAspect).
-      const novelAspects = [1 / 0.7, 4 / 3, 4 / 3, 1 / 0.7, 1 / 0.7, 4 / 3];
-      final novel = widget.novelSkeleton;
       return SliverMasonryGrid.count(
         crossAxisCount: cols,
         mainAxisSpacing: gap,
         crossAxisSpacing: gap,
         childCount: cols * 4,
-        itemBuilder: (context, i) => SkeletonCard(
-          aspect: novel
-              ? novelAspects[i % novelAspects.length]
-              : aspects[i % aspects.length],
-          metaLine: novel,
-        ),
+        itemBuilder: (context, i) =>
+            SkeletonCard(aspect: aspects[i % aspects.length]),
       );
     }
     if (feed.items.isEmpty) {
+      final style = TextStyle(color: Palette.text(context, 2));
       return SliverFillRemaining(
         hasScrollBody: false,
         child: Center(
-          child: Text(
-            // Lists filter only by the AI setting so far (feed.dart).
-            feed.allHidden ? l10n.allHiddenAi : l10n.emptyHere,
-            style: TextStyle(color: Palette.text(context, 2)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                feed.allHidden
+                    ? (widget.allHiddenText?.call() ?? l10n.allHiddenAi)
+                    : l10n.emptyHere,
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+              if (feed.gaveUp && !feed.loading) ...[
+                const SizedBox(height: 12),
+                _keepLooking(context, feed),
+              ],
+            ],
           ),
         ),
       );
@@ -213,6 +236,15 @@ class _WaterfallState extends State<Waterfall> {
           illust: illust,
           heroTag: tag,
           onTap: () => openIllust(context, illust, heroTag: tag),
+          onLongPress: () => showWorkMenu(context, w),
+        );
+      case NovelWork(:final novel) when widget.novelList:
+        final tag = '${widget.heroPrefix}/n${novel.id}';
+        return NovelRow(
+          key: ValueKey('n${novel.id}'),
+          novel: novel,
+          heroTag: tag,
+          onTap: () => openNovel(context, novel, heroTag: tag),
           onLongPress: () => showWorkMenu(context, w),
         );
       case NovelWork(:final novel):
@@ -245,12 +277,31 @@ class _WaterfallState extends State<Waterfall> {
           Text(l10n.loading, style: style),
         ],
       );
+    } else if (feed.gaveUp && feed.items.isNotEmpty) {
+      child = _keepLooking(context, feed);
     } else if (!feed.hasMore && feed.items.isNotEmpty) {
       child = Text(l10n.endOfList, style: style);
     } else {
       child = const SizedBox.shrink();
     }
     return SizedBox(height: 56, child: Center(child: child));
+  }
+
+  /// Loading gave up on a run of pages with nothing to show (feed.dart
+  /// maxHiddenPages); a tap fetches on.
+  Widget _keepLooking(BuildContext context, Feed<Work> feed) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: feed.keepLooking,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Text(
+          l10n.keepLooking,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: Palette.accent),
+        ),
+      ),
+    );
   }
 
   RefreshIndicatorMode? _lastMode;

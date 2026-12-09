@@ -323,5 +323,14 @@
   "downloadUpdate": "下載新版本",
   "downloadOnGitHub": "前往 GitHub 下載",
   "skipThisVersion": "略過這個版本",
-  "updateLater": "以後再說"
+  "updateLater": "以後再說",
+  "filter": "篩選",
+  "novelFilterTitle": "篩選小說",
+  "filterMinChars": "字數至少",
+  "filterMinBookmarks": "收藏至少",
+  "filterAny": "不限",
+  "filterReset": "重設",
+  "filterNote": "pixiv 的搜尋無法依字數和收藏篩選，這裡邊載入邊篩，條件越嚴找得越慢",
+  "allHiddenFilter": "沒有符合篩選條件的小說",
+  "keepLooking": "跳過了很多不符合條件的作品，點此繼續找"
 }

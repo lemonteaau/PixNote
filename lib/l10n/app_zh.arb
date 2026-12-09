@@ -851,5 +851,14 @@
   "downloadUpdate": "下载新版本",
   "downloadOnGitHub": "去 GitHub 下载",
   "skipThisVersion": "跳过这个版本",
-  "updateLater": "以后再说"
+  "updateLater": "以后再说",
+  "filter": "筛选",
+  "novelFilterTitle": "筛选小说",
+  "filterMinChars": "字数至少",
+  "filterMinBookmarks": "收藏至少",
+  "filterAny": "不限",
+  "filterReset": "重置",
+  "filterNote": "Pixiv 的搜索不能按字数和收藏筛选，这里边加载边筛，条件越严找得越慢",
+  "allHiddenFilter": "没有符合筛选条件的小说",
+  "keepLooking": "跳过了很多不符合条件的作品，点此继续找"
 }
