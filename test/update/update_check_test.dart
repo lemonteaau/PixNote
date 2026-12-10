@@ -19,6 +19,8 @@ Map<String, Object?> _json(String tag, {bool prerelease = false}) => {
     {
       'name': 'PixNote-9.9.9-android.apk',
       'browser_download_url': 'https://dl/apk',
+      'size': 1234,
+      'digest': 'sha256:${'AB' * 32}',
     },
     {
       'name': 'PixNote-9.9.9-macos.zip',
@@ -48,6 +50,10 @@ void main() {
     expect(r.version, '9.9.9');
     expect(r.publishedAt!.isUtc, isFalse);
     expect(r.downloadFor(TargetPlatform.android), 'https://dl/apk');
+    final apk = r.assetFor(TargetPlatform.android)!;
+    expect(apk.size, 1234);
+    expect(apk.sha256, 'ab' * 32);
+    expect(r.assetFor(TargetPlatform.macOS)!.sha256, isNull);
     expect(r.downloadFor(TargetPlatform.macOS), 'https://dl/zip');
     expect(r.downloadFor(TargetPlatform.iOS), isNull);
     expect(r.downloadFor(TargetPlatform.windows), isNull);

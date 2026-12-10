@@ -1246,6 +1246,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateLater => 'Later';
 
   @override
+  String updateDownloading(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get updateDownloadingPlain => 'Downloading…';
+
+  @override
+  String get updateVerifying => 'Verifying…';
+
+  @override
+  String get installUpdate => 'Install';
+
+  @override
+  String get cancelDownload => 'Cancel download';
+
+  @override
+  String get retryDownload => 'Download again';
+
+  @override
+  String get updateDownloadFailed =>
+      'Download failed. Try again or download on GitHub';
+
+  @override
+  String get updateFileBroken =>
+      'The download didn’t pass verification. Please download again';
+
+  @override
+  String get updateInstallFailed => 'Couldn’t open the installer';
+
+  @override
   String get filter => 'Filter';
 
   @override

@@ -1125,6 +1125,35 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateLater => '나중에';
 
   @override
+  String updateDownloading(int percent) {
+    return '다운로드 중 $percent%';
+  }
+
+  @override
+  String get updateDownloadingPlain => '다운로드 중…';
+
+  @override
+  String get updateVerifying => '확인 중…';
+
+  @override
+  String get installUpdate => '설치';
+
+  @override
+  String get cancelDownload => '다운로드 취소';
+
+  @override
+  String get retryDownload => '다시 다운로드';
+
+  @override
+  String get updateDownloadFailed => '다운로드하지 못했어요. 다시 시도하거나 GitHub에서 다운로드해 주세요';
+
+  @override
+  String get updateFileBroken => '다운로드한 파일이 검증을 통과하지 못했어요. 다시 다운로드해 주세요';
+
+  @override
+  String get updateInstallFailed => '설치 프로그램을 열 수 없어요';
+
+  @override
   String get filter => '필터';
 
   @override

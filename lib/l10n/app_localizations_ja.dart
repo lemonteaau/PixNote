@@ -1124,6 +1124,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateLater => 'あとで';
 
   @override
+  String updateDownloading(int percent) {
+    return 'ダウンロード中 $percent%';
+  }
+
+  @override
+  String get updateDownloadingPlain => 'ダウンロード中…';
+
+  @override
+  String get updateVerifying => '検証中…';
+
+  @override
+  String get installUpdate => 'インストール';
+
+  @override
+  String get cancelDownload => 'ダウンロードを中止';
+
+  @override
+  String get retryDownload => 'もう一度ダウンロード';
+
+  @override
+  String get updateDownloadFailed =>
+      'ダウンロードに失敗しました。再試行するか GitHub からダウンロードしてください';
+
+  @override
+  String get updateFileBroken => 'ダウンロードしたファイルの検証に失敗しました。もう一度ダウンロードしてください';
+
+  @override
+  String get updateInstallFailed => 'インストーラーを開けませんでした';
+
+  @override
   String get filter => '絞り込み';
 
   @override

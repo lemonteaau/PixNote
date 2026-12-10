@@ -1123,6 +1123,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateLater => '以后再说';
 
   @override
+  String updateDownloading(int percent) {
+    return '下载中 $percent%';
+  }
+
+  @override
+  String get updateDownloadingPlain => '下载中…';
+
+  @override
+  String get updateVerifying => '校验中…';
+
+  @override
+  String get installUpdate => '安装';
+
+  @override
+  String get cancelDownload => '取消下载';
+
+  @override
+  String get retryDownload => '重新下载';
+
+  @override
+  String get updateDownloadFailed => '下载失败，可以重试或去 GitHub 下载';
+
+  @override
+  String get updateFileBroken => '下载的文件校验没通过，请重新下载';
+
+  @override
+  String get updateInstallFailed => '打不开安装程序';
+
+  @override
   String get filter => '筛选';
 
   @override
@@ -2266,6 +2295,35 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get updateLater => '以後再說';
+
+  @override
+  String updateDownloading(int percent) {
+    return '下載中 $percent%';
+  }
+
+  @override
+  String get updateDownloadingPlain => '下載中…';
+
+  @override
+  String get updateVerifying => '校驗中…';
+
+  @override
+  String get installUpdate => '安裝';
+
+  @override
+  String get cancelDownload => '取消下載';
+
+  @override
+  String get retryDownload => '重新下載';
+
+  @override
+  String get updateDownloadFailed => '下載失敗，可以重試或前往 GitHub 下載';
+
+  @override
+  String get updateFileBroken => '下載的檔案未通過校驗，請重新下載';
+
+  @override
+  String get updateInstallFailed => '無法開啟安裝程式';
 
   @override
   String get filter => '篩選';

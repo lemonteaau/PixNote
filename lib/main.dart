@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import 'state/bookmarks.dart';
 import 'state/history.dart';
 import 'state/session.dart';
 import 'state/settings.dart';
+import 'update/apk_updater.dart';
 import 'update/update_check.dart';
 import 'widgets/toast.dart';
 
@@ -67,6 +69,11 @@ Future<void> main() async {
   L10n.use(L10n.resolveForDevice(Settings.instance.language.value));
   Settings.instance.language.addListener(_languageChanged);
   runApp(PixNoteApp(initialHomePage: initialPage));
+
+  // An APK this version already replaces: delete it.
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    unawaited(ApkUpdater.instance.cleanUp());
+  }
 
   // Once the home screen has settled: at most daily, quiet when offline.
   unawaited(

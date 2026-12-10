@@ -2047,6 +2047,60 @@ abstract class AppLocalizations {
   /// **'以后再说'**
   String get updateLater;
 
+  /// No description provided for @updateDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中 {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateDownloadingPlain.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中…'**
+  String get updateDownloadingPlain;
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In zh, this message translates to:
+  /// **'校验中…'**
+  String get updateVerifying;
+
+  /// No description provided for @installUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装'**
+  String get installUpdate;
+
+  /// No description provided for @cancelDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消下载'**
+  String get cancelDownload;
+
+  /// No description provided for @retryDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新下载'**
+  String get retryDownload;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败，可以重试或去 GitHub 下载'**
+  String get updateDownloadFailed;
+
+  /// No description provided for @updateFileBroken.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载的文件校验没通过，请重新下载'**
+  String get updateFileBroken;
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打不开安装程序'**
+  String get updateInstallFailed;
+
   /// No description provided for @filter.
   ///
   /// In zh, this message translates to:

@@ -9,9 +9,13 @@ import '../me/ui.dart';
 import '../widgets/format.dart';
 import '../widgets/sheet.dart';
 import '../widgets/toast.dart';
+import 'apk_updater.dart';
 import 'update_check.dart';
 
 /// "发现新版本": what is new in [release], with download, skip and later.
+///
+/// On Android the APK downloads inside the app, with its progress on the
+/// button, and the installer opens when it is checked.
 Future<void> showUpdateSheet(BuildContext context, Release release) {
   return showPixSheet<void>(
     context,
@@ -27,7 +31,21 @@ class UpdateSheetBody extends StatelessWidget {
   final Release release;
   final ScrollController? scroll;
 
+  /// The APK, when this platform downloads it in the app.
+  ReleaseAsset? get _apk => defaultTargetPlatform == TargetPlatform.android
+      ? release.assetFor(TargetPlatform.android)
+      : null;
+
   Future<void> _download(BuildContext context) async {
+    final apk = _apk;
+    if (apk != null) {
+      await ApkUpdater.instance.start(release, apk);
+      return;
+    }
+    await _openInBrowser(context);
+  }
+
+  Future<void> _openInBrowser(BuildContext context) async {
     final file = release.downloadFor(defaultTargetPlatform);
     Navigator.of(context).pop();
     final ok = await launchUrl(
@@ -45,7 +63,6 @@ class UpdateSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final direct = release.downloadFor(defaultTargetPlatform) != null;
     final date = release.publishedAt;
     final sub = [
       l10n.currentVersion(appVersion),
@@ -89,32 +106,78 @@ class UpdateSheetBody extends StatelessWidget {
             20,
             8 + MediaQuery.paddingOf(context).bottom,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PrimaryButton(
-                label: direct ? l10n.downloadUpdate : l10n.downloadOnGitHub,
-                onTap: () => _download(context),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: _TextButton(
-                      label: l10n.skipThisVersion,
-                      onTap: () => _skip(context),
-                    ),
-                  ),
-                  Expanded(
-                    child: _TextButton(
-                      label: l10n.updateLater,
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          child: ListenableBuilder(
+            listenable: ApkUpdater.instance,
+            builder: (context, _) => _buttons(context),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+extension on UpdateSheetBody {
+  Widget _buttons(BuildContext context) {
+    final direct = release.downloadFor(defaultTargetPlatform) != null;
+    final inApp = _apk != null;
+    final apk = ApkUpdater.instance;
+    final phase = inApp ? apk.phaseFor(release) : ApkPhase.idle;
+    final busy = phase == ApkPhase.downloading || phase == ApkPhase.verifying;
+
+    final String label;
+    switch (phase) {
+      case ApkPhase.downloading:
+        final p = apk.progress;
+        label = p == null
+            ? l10n.updateDownloadingPlain
+            : l10n.updateDownloading((p * 100).floor());
+      case ApkPhase.verifying:
+        label = l10n.updateVerifying;
+      case ApkPhase.ready:
+        label = l10n.installUpdate;
+      case ApkPhase.failed:
+        label = l10n.retryDownload;
+      case ApkPhase.idle:
+        label = direct ? l10n.downloadUpdate : l10n.downloadOnGitHub;
+    }
+
+    final later = Expanded(
+      child: _TextButton(
+        label: l10n.updateLater,
+        onTap: () => Navigator.of(context).pop(),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PrimaryButton(
+          label: label,
+          progress: phase == ApkPhase.downloading
+              ? apk.progress
+              : (phase == ApkPhase.verifying ? 1 : null),
+          onTap: busy ? null : () => _download(context),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: switch (phase) {
+                ApkPhase.downloading || ApkPhase.verifying => _TextButton(
+                  label: l10n.cancelDownload,
+                  onTap: apk.cancel,
+                ),
+                ApkPhase.failed => _TextButton(
+                  label: l10n.downloadOnGitHub,
+                  onTap: () => _openInBrowser(context),
+                ),
+                _ => _TextButton(
+                  label: l10n.skipThisVersion,
+                  onTap: () => _skip(context),
+                ),
+              },
+            ),
+            later,
+          ],
         ),
       ],
     );
@@ -246,31 +309,60 @@ class _Block extends StatelessWidget {
 }
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onTap});
+  const _PrimaryButton({
+    required this.label,
+    required this.onTap,
+    this.progress,
+  });
   final String label;
-  final VoidCallback onTap;
+
+  /// Null while the button does nothing (a download is under way).
+  final VoidCallback? onTap;
+
+  /// 0–1: the download fills the button from the left, over a lighter
+  /// track. Null for a plain button.
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: ColoredBox(
-        color: Palette.accent,
-        child: PressableRow(
-          onTap: onTap,
-          height: 44,
-          child: Center(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
+    final text = Center(
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+          fontFeatures: [FontFeature.tabularFigures()],
         ),
       ),
+    );
+    final p = progress;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: p == null
+          ? ColoredBox(
+              color: Palette.accent,
+              child: PressableRow(onTap: onTap, height: 44, child: text),
+            )
+          : SizedBox(
+              height: 44,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: Palette.accent.withValues(alpha: 0.45)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 200),
+                      widthFactor: p,
+                      heightFactor: 1,
+                      child: ColoredBox(color: Palette.accent),
+                    ),
+                  ),
+                  text,
+                ],
+              ),
+            ),
     );
   }
 }

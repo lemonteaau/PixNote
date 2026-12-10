@@ -852,6 +852,22 @@
   "downloadOnGitHub": "去 GitHub 下载",
   "skipThisVersion": "跳过这个版本",
   "updateLater": "以后再说",
+  "updateDownloading": "下载中 {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateDownloadingPlain": "下载中…",
+  "updateVerifying": "校验中…",
+  "installUpdate": "安装",
+  "cancelDownload": "取消下载",
+  "retryDownload": "重新下载",
+  "updateDownloadFailed": "下载失败，可以重试或去 GitHub 下载",
+  "updateFileBroken": "下载的文件校验没通过，请重新下载",
+  "updateInstallFailed": "打不开安装程序",
   "filter": "筛选",
   "novelFilterTitle": "筛选小说",
   "filterMinChars": "字数至少",

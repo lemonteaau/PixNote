@@ -28,8 +28,8 @@ class Release {
   /// The release's page on GitHub.
   final String pageUrl;
 
-  /// File name → download URL.
-  final Map<String, String> assets;
+  /// File name → the file.
+  final Map<String, ReleaseAsset> assets;
   final DateTime? publishedAt;
 
   /// Parses GitHub's `releases/latest` JSON; null when it is not a release
@@ -42,15 +42,12 @@ class Release {
     if (tag is! String || page is! String) return null;
     final version = tag.startsWith('v') ? tag.substring(1) : tag;
     if (parseVersion(version) == null) return null;
-    final assets = <String, String>{};
+    final assets = <String, ReleaseAsset>{};
     final list = json['assets'];
     if (list is List) {
       for (final a in list) {
-        if (a is Map &&
-            a['name'] is String &&
-            a['browser_download_url'] is String) {
-          assets[a['name'] as String] = a['browser_download_url'] as String;
-        }
+        final asset = ReleaseAsset.fromJson(a);
+        if (asset != null) assets[asset.name] = asset;
       }
     }
     final body = json['body'];
@@ -68,17 +65,58 @@ class Release {
 
   /// The file to download on [platform]: the APK on Android, the zip on
   /// macOS. Null elsewhere (iOS needs signing, so it goes to the page).
-  String? downloadFor(TargetPlatform platform) {
+  ReleaseAsset? assetFor(TargetPlatform platform) {
     final suffix = switch (platform) {
       TargetPlatform.android => '-android.apk',
       TargetPlatform.macOS => '-macos.zip',
       _ => null,
     };
     if (suffix == null) return null;
-    for (final e in assets.entries) {
-      if (e.key.endsWith(suffix)) return e.value;
+    for (final a in assets.values) {
+      if (a.name.endsWith(suffix)) return a;
     }
     return null;
+  }
+
+  /// [assetFor]'s download URL.
+  String? downloadFor(TargetPlatform platform) => assetFor(platform)?.url;
+}
+
+/// One file attached to a release.
+@immutable
+class ReleaseAsset {
+  const ReleaseAsset({
+    required this.name,
+    required this.url,
+    this.size,
+    this.sha256,
+  });
+
+  final String name;
+  final String url;
+
+  /// In bytes, when GitHub says.
+  final int? size;
+
+  /// Lower-case hex, from GitHub's `digest` (`sha256:…`), when it gives one.
+  final String? sha256;
+
+  static ReleaseAsset? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final name = json['name'], url = json['browser_download_url'];
+    if (name is! String || url is! String) return null;
+    final size = json['size'], digest = json['digest'];
+    String? sha;
+    if (digest is String && digest.startsWith('sha256:')) {
+      final hex = digest.substring(7).toLowerCase();
+      if (RegExp(r'^[0-9a-f]{64}$').hasMatch(hex)) sha = hex;
+    }
+    return ReleaseAsset(
+      name: name,
+      url: url,
+      size: size is int && size > 0 ? size : null,
+      sha256: sha,
+    );
   }
 }
 

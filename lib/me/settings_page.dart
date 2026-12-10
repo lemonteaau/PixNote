@@ -14,6 +14,7 @@ import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
 import '../state/settings.dart';
+import '../update/apk_updater.dart';
 import '../update/update_check.dart';
 import '../update/update_sheet.dart';
 import '../widgets/action_menu.dart';
@@ -136,7 +137,19 @@ class _SettingsPageState extends State<SettingsPage> {
     await _measure();
   }
 
-  String? _updateLabel(UpdateChecker u) => switch (u.status) {
+  String? _updateLabel(UpdateChecker u) {
+    final apk = ApkUpdater.instance;
+    if (apk.phase == ApkPhase.downloading) {
+      final p = apk.progress;
+      return p == null
+          ? l10n.updateDownloadingPlain
+          : l10n.updateDownloading((p * 100).floor());
+    }
+    if (apk.phase == ApkPhase.verifying) return l10n.updateVerifying;
+    return _checkLabel(u);
+  }
+
+  String? _checkLabel(UpdateChecker u) => switch (u.status) {
     UpdateStatus.idle => null,
     UpdateStatus.checking => l10n.updateChecking,
     UpdateStatus.upToDate => l10n.updateUpToDate,
@@ -404,7 +417,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       _Row(label: l10n.unofficialClient, labelLevel: 2),
                       ListenableBuilder(
-                        listenable: UpdateChecker.instance,
+                        listenable: Listenable.merge([
+                          UpdateChecker.instance,
+                          ApkUpdater.instance,
+                        ]),
                         builder: (context, _) => _Row(
                           label: l10n.checkForUpdates,
                           value: _updateLabel(UpdateChecker.instance),
