@@ -368,7 +368,10 @@ class _Header extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Full width: in this centred Column the Stack would otherwise be
+        // only as wide as the tabs, and 刷新 would sit on top of 关注.
         SizedBox(
+          width: double.infinity,
           height: 44,
           child: AnimatedBuilder(
             animation: pager,
