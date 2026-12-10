@@ -22,7 +22,7 @@ import '../widgets/toast.dart';
 import 'ui.dart';
 import '../l10n/l10n.dart';
 
-const appVersion = '0.4.1';
+const appVersion = '0.4.2';
 
 /// The image disk cache written by lib/image/pixiv_image.dart.
 Future<Directory> _imageCacheDir() async =>
