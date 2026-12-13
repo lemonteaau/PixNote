@@ -119,11 +119,21 @@ List<InlineSpan> inlineSpans(
     return r;
   }
 
+  TextStyle? face(bool bold, bool italic) => bold || italic
+      ? TextStyle(
+          fontWeight: bold ? look.boldWeight : null,
+          fontStyle: italic ? FontStyle.italic : null,
+        )
+      : null;
+
   return [
     for (final e in inlines)
       switch (e) {
-        InlineText(:final text) => TextSpan(text: text),
-        InlineRuby(:final base, :final ruby) =>
+        InlineText(:final text, :final bold, :final italic) => TextSpan(
+          text: text,
+          style: face(bold, italic),
+        ),
+        InlineRuby(:final base, :final ruby, :final bold, :final italic) =>
           look.prefs.ruby && ruby.isNotEmpty
               ? WidgetSpan(
                   alignment: PlaceholderAlignment.baseline,
@@ -131,21 +141,42 @@ List<InlineSpan> inlineSpans(
                   child: RubyText(
                     base: base,
                     ruby: ruby,
-                    style: look.body,
+                    style: look.body.merge(face(bold, italic)),
                     rubyStyle: look.ruby,
                   ),
                 )
-              : TextSpan(text: base),
-        InlineLink(:final text, :final url) => TextSpan(
-          text: text,
-          style: look.link,
-          recognizer: recognizers == null ? null : tap(() => env.onLink(url)),
-        ),
+              : TextSpan(text: base, style: face(bold, italic)),
+        InlineLink(:final text, :final url, :final bold, :final italic) =>
+          TextSpan(
+            text: text,
+            style: look.link.merge(face(bold, italic)),
+            recognizer: recognizers == null ? null : tap(() => env.onLink(url)),
+          ),
         InlinePageJump(:final page) => TextSpan(
           text: l10n.jumpToPage(page),
           style: look.link,
           recognizer: recognizers == null ? null : tap(() => env.onPage(page)),
         ),
+        // One box per character, so the run still wraps like text.
+        InlineEmphasis(:final text, :final mark, :final bold, :final italic) =>
+          TextSpan(
+            children: [
+              for (final ch in text.characters)
+                ch.trim().isEmpty
+                    ? TextSpan(text: ch, style: face(bold, italic))
+                    : WidgetSpan(
+                        alignment: PlaceholderAlignment.baseline,
+                        baseline: TextBaseline.alphabetic,
+                        child: RubyText(
+                          base: ch,
+                          ruby: mark,
+                          style: look.body.merge(face(bold, italic)),
+                          rubyStyle: look.emphasisMark,
+                          lift: 0.14,
+                        ),
+                      ),
+            ],
+          ),
       },
   ];
 }
@@ -201,6 +232,7 @@ class RubyText extends LeafRenderObjectWidget {
     required this.ruby,
     required this.style,
     required this.rubyStyle,
+    this.lift = 0,
   });
 
   final String base;
@@ -208,9 +240,18 @@ class RubyText extends LeafRenderObjectWidget {
   final TextStyle style;
   final TextStyle rubyStyle;
 
+  /// How much higher than furigana to draw [ruby], as a fraction of the
+  /// base font size. Emphasis-mark glyphs sit low in their box.
+  final double lift;
+
   @override
-  RenderRuby createRenderObject(BuildContext context) =>
-      RenderRuby(base: base, ruby: ruby, style: style, rubyStyle: rubyStyle);
+  RenderRuby createRenderObject(BuildContext context) => RenderRuby(
+    base: base,
+    ruby: ruby,
+    style: style,
+    rubyStyle: rubyStyle,
+    lift: lift,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderRuby renderObject) {
@@ -219,6 +260,7 @@ class RubyText extends LeafRenderObjectWidget {
       ruby: ruby,
       style: style,
       rubyStyle: rubyStyle,
+      lift: lift,
     );
   }
 }
@@ -229,8 +271,15 @@ class RenderRuby extends RenderBox {
     required String ruby,
     required TextStyle style,
     required TextStyle rubyStyle,
+    double lift = 0,
   }) {
-    update(base: base, ruby: ruby, style: style, rubyStyle: rubyStyle);
+    update(
+      base: base,
+      ruby: ruby,
+      style: style,
+      rubyStyle: rubyStyle,
+      lift: lift,
+    );
   }
 
   final _base = TextPainter(
@@ -243,13 +292,19 @@ class RenderRuby extends RenderBox {
     maxLines: 1,
   );
   double _fontSize = 14;
+  double _lift = 0;
 
   void update({
     required String base,
     required String ruby,
     required TextStyle style,
     required TextStyle rubyStyle,
+    double lift = 0,
   }) {
+    if (lift != _lift) {
+      _lift = lift;
+      markNeedsPaint();
+    }
     final b = TextSpan(text: base, style: style);
     final r = TextSpan(text: ruby, style: rubyStyle);
     final changed = _base.text != b || _ruby.text != r;
@@ -319,7 +374,7 @@ class RenderRuby extends RenderBox {
     // Glyphs sit in the middle of the line box (even leading); the
     // furigana's bottom just touches their top.
     final glyphTop = (_base.preferredLineHeight - _fontSize) / 2;
-    final y = glyphTop - _ruby.height + _fontSize * 0.06;
+    final y = glyphTop - _ruby.height + _fontSize * (0.06 - _lift);
     _ruby.paint(context.canvas, offset + Offset((w - _ruby.width) / 2, y));
   }
 

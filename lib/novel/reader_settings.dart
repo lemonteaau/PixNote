@@ -396,6 +396,18 @@ class ReaderLook {
     decorationColor: palette.link.withValues(alpha: 0.4),
   );
 
+  /// `[b:]` text: a clear step above the body, whatever its weight.
+  FontWeight get boldWeight =>
+      FontWeight.values[(math.max(prefs.fontWeight + 300, 700) ~/ 100 - 1)
+          .clamp(0, 8)];
+
+  /// Emphasis marks (傍点): half the body size, in the text colour.
+  TextStyle get emphasisMark => body.copyWith(
+    fontSize: prefs.fontSize * 0.5,
+    height: 1.0,
+    fontWeight: FontWeight.w400,
+  );
+
   /// Furigana: half the body size, a little lighter than the text.
   TextStyle get ruby => body.copyWith(
     fontSize: prefs.fontSize * 0.5,

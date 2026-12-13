@@ -143,7 +143,7 @@ NovelDoc replaceDoc(NovelDoc doc, TextReplacer replacer) {
     chapters: [
       for (final c in doc.chapters)
         switch (blocks[c.block]) {
-          ChapterBlock b => NovelChapter(c.block, b.title),
+          ChapterBlock b => NovelChapter(c.block, b.tocTitle),
           _ => c,
         },
     ],
@@ -183,19 +183,33 @@ List<NovelInline>? _replaceInlines(
   for (var i = 0; i < inlines.length; i++) {
     final e = inlines[i];
     final NovelInline next = switch (e) {
-      InlineText(:final text) => _changed(e, text, replacer, InlineText.new),
-      InlineRuby(:final base, :final ruby) => _changed(
-        e,
-        base,
-        replacer,
-        (t) => InlineRuby(t, ruby),
-      ),
-      InlineLink(:final text, :final url) => _changed(
+      InlineText(:final text, :final bold, :final italic) => _changed(
         e,
         text,
         replacer,
-        (t) => InlineLink(t, url),
+        (t) => InlineText(t, bold: bold, italic: italic),
       ),
+      InlineRuby(:final base, :final ruby, :final bold, :final italic) =>
+        _changed(
+          e,
+          base,
+          replacer,
+          (t) => InlineRuby(t, ruby, bold: bold, italic: italic),
+        ),
+      InlineLink(:final text, :final url, :final bold, :final italic) =>
+        _changed(
+          e,
+          text,
+          replacer,
+          (t) => InlineLink(t, url, bold: bold, italic: italic),
+        ),
+      InlineEmphasis(:final text, :final mark, :final bold, :final italic) =>
+        _changed(
+          e,
+          text,
+          replacer,
+          (t) => InlineEmphasis(t, mark, bold: bold, italic: italic),
+        ),
       InlinePageJump() => e,
     };
     if (!identical(next, e)) (out ??= List.of(inlines))[i] = next;

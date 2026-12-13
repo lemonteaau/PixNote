@@ -91,6 +91,51 @@ void main() {
       expectOffsetsMatch(raw, doc);
     });
 
+    test('a chapter in the middle of a line splits it', () {
+      const raw = '前文[chapter:第二章]后文';
+      final doc = parseNovel(raw);
+      expect(doc.blocks.map((b) => b.runtimeType), [
+        ParagraphBlock,
+        ChapterBlock,
+        ParagraphBlock,
+      ]);
+      expect((doc.blocks[0] as ParagraphBlock).plain, '前文');
+      expect((doc.blocks[1] as ChapterBlock).title, '第二章');
+      expect((doc.blocks[2] as ParagraphBlock).plain, '后文');
+      expect(doc.chapters.single.block, 1);
+      expectOffsetsMatch(raw, doc);
+    });
+
+    test('chapter titles and links can span lines', () {
+      const raw =
+          '[chapter:第一話\n始まり]\n本文\n'
+          '[[jumpuri:作者の\nサイト > https://example.com]]\n结尾';
+      final doc = parseNovel(raw);
+      expect(doc.blocks.map((b) => b.runtimeType), [
+        ChapterBlock,
+        ParagraphBlock,
+        ParagraphBlock,
+        ParagraphBlock,
+      ]);
+      final chapter = doc.blocks[0] as ChapterBlock;
+      expect(chapter.title, '第一話\n始まり');
+      expect(doc.chapters.single.title, '第一話 始まり');
+      final link = (doc.blocks[2] as ParagraphBlock).inlines.single;
+      expect(link, isA<InlineLink>());
+      expect((link as InlineLink).text, '作者の\nサイト');
+      expect(link.url, 'https://example.com');
+      expect((doc.blocks[3] as ParagraphBlock).plain, '结尾');
+      expectOffsetsMatch(raw, doc);
+    });
+
+    test('an unclosed tag does not swallow the following lines', () {
+      const raw = '[chapter:没有结尾\n第二行\n[newpage]\n第三行]';
+      final doc = parseNovel(raw);
+      expect(doc.blocks.whereType<ChapterBlock>(), isEmpty);
+      expect(doc.blocks.whereType<PageBreakBlock>().length, 1);
+      expect((doc.blocks[0] as ParagraphBlock).plain, '[chapter:没有结尾');
+    });
+
     test('images keep their keys, illust ids and pages', () {
       final doc = parseNovel(
         '[uploadedimage:123]\n[pixivimage:456-2]\n[pixivimage:789]',
@@ -139,6 +184,53 @@ void main() {
     test('two rubies on one line stay separate', () {
       final out = parseInlines('[[rb:一 > いち]]と[[rb:二 > に]]');
       expect(out.whereType<InlineRuby>().map((r) => r.ruby), ['いち', 'に']);
+    });
+
+    test('bold and italic, with ruby inside', () {
+      final out = parseInlines('前[b:【本編】]中[i: 斜体[[rb:字 > じ]] ]后');
+      expect(out.map((e) => e.runtimeType), [
+        InlineText,
+        InlineText,
+        InlineText,
+        InlineText,
+        InlineRuby,
+        InlineText,
+      ]);
+      final b = out[1] as InlineText;
+      expect((b.text, b.bold, b.italic), ('【本編】', true, false));
+      final i = out[3] as InlineText;
+      expect((i.text, i.bold, i.italic), ('斜体', false, true));
+      final r = out[4] as InlineRuby;
+      expect((r.base, r.ruby, r.italic), ('字', 'じ', true));
+      expect((out[0] as InlineText).bold, false);
+      expect((out[5] as InlineText).text, '后');
+    });
+
+    test('emphasis marks', () {
+      final out = parseInlines('では、[[emphasismark:最後の一杯 > ﹅]]をどうぞ');
+      final e = out[1] as InlineEmphasis;
+      expect((e.text, e.mark), ('最後の一杯', '﹅'));
+      expect(out.map((e) => e.plain).join(), 'では、最後の一杯をどうぞ');
+    });
+
+    test('emphasis can hold ruby, and bold can hold emphasis', () {
+      final out = parseInlines('[b:[[emphasismark:[[rb:邪魔 > じゃま]]して > ・]]]');
+      expect(out.map((e) => e.runtimeType), [InlineRuby, InlineEmphasis]);
+      expect((out[0] as InlineRuby).bold, true);
+      final e = out[1] as InlineEmphasis;
+      expect((e.text, e.mark, e.bold), ('して', '・', true));
+    });
+
+    test('unclosed tags stay as text', () {
+      for (final t in [
+        '[b:没有闭合',
+        '[[emphasismark:没有记号]]',
+        '[[rb:没有读音',
+        '[jump:x]',
+      ]) {
+        expect(parseInlines(t).map((e) => e.plain).join(), t, reason: t);
+        expect(parseInlines(t).whereType<InlineText>(), isNotEmpty);
+      }
     });
 
     test('plain brackets are left alone', () {
