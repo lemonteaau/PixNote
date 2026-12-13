@@ -36,6 +36,7 @@ import 'reader_settings.dart';
 import 'replace.dart';
 import 'replace_page.dart';
 import 'replace_store.dart';
+import 'scrollbar.dart';
 import 'settings_sheet.dart';
 import 'text_blocks.dart';
 import '../l10n/l10n.dart';
@@ -135,6 +136,13 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     value: 1,
   );
   final _percent = ValueNotifier<double>(-1);
+
+  /// Stands in as the Scaffold's PrimaryScrollController; nothing attaches
+  /// to it.
+  late final _statusBar = _StatusBarTap(
+    () => mounted && _scroll.hasClients,
+    () => _scrollToTop(),
+  );
   final _pull = ValueNotifier<double>(0);
   final _heroOn = ValueNotifier<bool>(true);
   final _titleShown = ValueNotifier<bool>(false);
@@ -219,6 +227,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _fade.dispose();
     _bars.dispose();
     _scroll.dispose();
+    _statusBar.dispose();
     _percent.dispose();
     _pull.dispose();
     _heroOn.dispose();
@@ -522,6 +531,57 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _beforeKey = GlobalKey();
     _afterKey = GlobalKey();
     _keyTarget = null;
+  }
+
+  /// iOS status-bar tap: glide back to the header. From deep in the text,
+  /// first move to a few screens below the header (without laying out
+  /// everything in between), then animate the rest of the way.
+  void _scrollToTop() {
+    if (!_scroll.hasClients) return;
+    if (_auto) _stopAuto();
+    _keyTarget = null;
+    final p = _scroll.position;
+    final vp = p.viewportDimension;
+    if (!_split && p.pixels <= vp * 3) {
+      _showBars();
+      p.animateTo(
+        0,
+        duration: Motion.statusBarScroll,
+        curve: Curves.easeOutCirc,
+      );
+      return;
+    }
+    _resetScroll(vp * 2);
+    setState(() {});
+    _showBars();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final q = _scroll.position;
+      if (q.pixels > q.maxScrollExtent) q.jumpTo(q.maxScrollExtent);
+      q.animateTo(
+        0,
+        duration: Motion.statusBarScroll,
+        curve: Curves.easeOutCirc,
+      );
+    });
+    _scheduleTrack();
+  }
+
+  /// The scrollbar was dragged to [fraction] of the text.
+  void _seek(double fraction) {
+    if (_text == null || _doc.blocks.isEmpty || !_scroll.hasClients) return;
+    _keyTarget = null;
+    _userScrolled = true;
+    if (fraction <= 0) {
+      if (_split || _scroll.position.pixels != 0) {
+        _resetScroll(0);
+        setState(() {});
+        _scheduleTrack();
+      }
+      return;
+    }
+    final last = math.max(0, _doc.length - 1);
+    _jumpToOffset((fraction * _doc.length).round().clamp(0, last));
   }
 
   /// Straight to the header, without scrolling through everything above.
@@ -1165,125 +1225,153 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
       ),
       child: Theme(
         data: _themeFor(appTheme, p),
-        child: Material(
-          color: p.bg,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                top: media.padding.top,
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: FadeTransition(
-                    opacity: _fade,
-                    child: _scrollView(
-                      context,
-                      env,
-                      p,
-                      appTheme,
-                      hPad,
-                      colW,
-                      media.padding.bottom,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: ReaderTopBar(
-                  palette: p,
-                  shown: _bars,
-                  title: _novel.title,
-                  showTitle: _titleShown,
-                  percent: _percent,
-                  onBack: _close,
-                  onSettings: _openSettings,
-                  onMore: () => showWorkMenu(context, NovelWork(_novel)),
-                ),
-              ),
-              if (_nextId != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: media.padding.bottom + readerBottomBarHeight + 16,
-                  child: Center(
-                    child: PullNextHint(
-                      pull: _pull,
-                      palette: p,
-                      title: _nextTitle,
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ReaderBottomBar(
-                  palette: p,
-                  shown: _bars,
-                  bookmark: _bookmark,
-                  bookmarkInitial: _bookmarkInitial,
-                  bookmarkCount: _hasStats ? _novel.totalBookmarks : null,
-                  comments: _novel.totalComments,
-                  onBookmark: _toggleBookmark,
-                  onBookmarkLongPress: _bookmarkChoice,
-                  onComments: _openComments,
-                  onAuto: _startAuto,
-                  onToc: toc ? _openToc : null,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: media.padding.bottom + 20,
-                child: Center(
-                  child: ValueListenableBuilder<int?>(
-                    valueListenable: _countdown,
-                    // The fading-out pill must not catch taps meant for the
-                    // bottom bar that comes back.
-                    builder: (context, left, _) => IgnorePointer(
-                      ignoring: !_auto,
-                      child: AnimatedSwitcher(
-                        duration: Motion.imageFadeIn,
-                        child: !_auto
-                            ? const SizedBox.shrink()
-                            : left != null
-                            ? NextChapterPrompt(
-                                key: const ValueKey('next'),
-                                palette: p,
-                                seconds: _countdown,
-                                title: _text?.nextTitle,
-                                onNow: _countdown.finishNow,
-                                onCancel: () {
-                                  _stopAuto();
-                                  _showBars();
-                                },
-                              )
-                            : AutoScrollPill(
-                                key: const ValueKey('auto'),
-                                palette: p,
-                                speed: _prefs.autoSpeed,
-                                onSlower:
-                                    _prefs.autoSpeed > ReaderPrefs.minSpeed
-                                    ? () => _setSpeed(-1)
-                                    : null,
-                                onFaster:
-                                    _prefs.autoSpeed < ReaderPrefs.maxSpeed
-                                    ? () => _setSpeed(1)
-                                    : null,
-                                onStop: () {
-                                  _stopAuto();
-                                  _showBars();
-                                },
-                              ),
+        // A Scaffold of its own so an iOS status-bar tap reaches this page
+        // (the home Scaffold underneath is offstage); _statusBar turns the
+        // tap into [_scrollToTop].
+        child: PrimaryScrollController(
+          controller: _statusBar,
+          automaticallyInheritForPlatforms: const {},
+          child: Scaffold(
+            backgroundColor: p.bg,
+            resizeToAvoidBottomInset: false,
+            body: Material(
+              color: p.bg,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    top: media.padding.top,
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: FadeTransition(
+                        opacity: _fade,
+                        child: _scrollView(
+                          context,
+                          env,
+                          p,
+                          appTheme,
+                          hPad,
+                          colW,
+                          media.padding.bottom,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  if (_text != null && _doc.blocks.isNotEmpty)
+                    Positioned(
+                      top: media.padding.top + readerTopBarHeight + 8,
+                      bottom: media.padding.bottom + readerBottomBarHeight + 8,
+                      right: media.padding.right,
+                      width: 120,
+                      child: ReaderScrollbar(
+                        palette: p,
+                        percent: _percent,
+                        bars: _bars,
+                        onSeek: _seek,
+                        onSeekStart: () {
+                          if (_auto) _stopAuto();
+                        },
+                        onSeekEnd: _saveNow,
+                      ),
+                    ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: ReaderTopBar(
+                      palette: p,
+                      shown: _bars,
+                      title: _novel.title,
+                      showTitle: _titleShown,
+                      percent: _percent,
+                      onBack: _close,
+                      onSettings: _openSettings,
+                      onMore: () => showWorkMenu(context, NovelWork(_novel)),
+                    ),
+                  ),
+                  if (_nextId != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: media.padding.bottom + readerBottomBarHeight + 16,
+                      child: Center(
+                        child: PullNextHint(
+                          pull: _pull,
+                          palette: p,
+                          title: _nextTitle,
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ReaderBottomBar(
+                      palette: p,
+                      shown: _bars,
+                      bookmark: _bookmark,
+                      bookmarkInitial: _bookmarkInitial,
+                      bookmarkCount: _hasStats ? _novel.totalBookmarks : null,
+                      comments: _novel.totalComments,
+                      onBookmark: _toggleBookmark,
+                      onBookmarkLongPress: _bookmarkChoice,
+                      onComments: _openComments,
+                      onAuto: _startAuto,
+                      onToc: toc ? _openToc : null,
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: media.padding.bottom + 20,
+                    child: Center(
+                      child: ValueListenableBuilder<int?>(
+                        valueListenable: _countdown,
+                        // The fading-out pill must not catch taps meant for the
+                        // bottom bar that comes back.
+                        builder: (context, left, _) => IgnorePointer(
+                          ignoring: !_auto,
+                          child: AnimatedSwitcher(
+                            duration: Motion.imageFadeIn,
+                            child: !_auto
+                                ? const SizedBox.shrink()
+                                : left != null
+                                ? NextChapterPrompt(
+                                    key: const ValueKey('next'),
+                                    palette: p,
+                                    seconds: _countdown,
+                                    title: _text?.nextTitle,
+                                    onNow: _countdown.finishNow,
+                                    onCancel: () {
+                                      _stopAuto();
+                                      _showBars();
+                                    },
+                                  )
+                                : AutoScrollPill(
+                                    key: const ValueKey('auto'),
+                                    palette: p,
+                                    speed: _prefs.autoSpeed,
+                                    onSlower:
+                                        _prefs.autoSpeed > ReaderPrefs.minSpeed
+                                        ? () => _setSpeed(-1)
+                                        : null,
+                                    onFaster:
+                                        _prefs.autoSpeed < ReaderPrefs.maxSpeed
+                                        ? () => _setSpeed(1)
+                                        : null,
+                                    onStop: () {
+                                      _stopAuto();
+                                      _showBars();
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1515,7 +1603,32 @@ class _RenderJumpAnchor extends RenderProxySliver {
     if (first == null) return;
     final f = take();
     if (f == null || list.indexOf(first) != 0) return;
-    final d = first.size.height * f;
+    // The first child's height from the list's own offsets: reading its
+    // size here (we are not its parent) trips a debug-mode assertion.
+    final top = list.childScrollOffset(first) ?? 0;
+    final next = list.childAfter(first);
+    final h = next != null
+        ? (list.childScrollOffset(next) ?? top) - top
+        : list.geometry!.scrollExtent - top;
+    final d = h * f;
     if (d.abs() >= 0.5) geometry = SliverGeometry(scrollOffsetCorrection: d);
   }
+}
+
+/// Turns the Scaffold's status-bar tap (iOS) into a call of [onTap], which
+/// knows where the top of the reader is (§12). No scroll view attaches.
+class _StatusBarTap extends ScrollController {
+  _StatusBarTap(this.ready, this.onTap);
+  final bool Function() ready;
+  final VoidCallback onTap;
+
+  @override
+  bool get hasClients => ready();
+
+  @override
+  Future<void> animateTo(
+    double offset, {
+    required Duration duration,
+    required Curve curve,
+  }) async => onTap();
 }

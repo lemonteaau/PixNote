@@ -223,6 +223,7 @@
   "nothingToAdd": "{author} 沒有別的單篇小說可以加入",
   "fontSize": "字級",
   "lineSpacing": "行距",
+  "paragraphSpacing": "段距",
   "fontWeight": "字重",
   "weightLight": "細",
   "weightRegular": "標準",

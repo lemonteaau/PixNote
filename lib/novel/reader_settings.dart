@@ -17,6 +17,7 @@ class ReaderPrefs {
     this.fontSize = 18,
     this.lineHeight = 1.8,
     this.fontWeight = defaultWeight,
+    this.paragraphSpacing = 0.5,
     this.bg = ReaderBg.auto,
     this.ruby = true,
     this.autoSpeed = 3,
@@ -31,6 +32,9 @@ class ReaderPrefs {
 
   /// Body text weight as a CSS-style number, one of [weights].
   final int fontWeight;
+
+  /// Space between paragraphs in lines, [minPara]–[maxPara].
+  final double paragraphSpacing;
   final ReaderBg bg;
 
   /// Show furigana above the text.
@@ -73,6 +77,9 @@ class ReaderPrefs {
   FontWeight get weight =>
       FontWeight.values[(fontWeight ~/ 100 - 1).clamp(0, 8)];
 
+  static const minPara = 0.0;
+  static const maxPara = 1.5;
+
   static const minSpeed = 1;
   static const maxSpeed = 10;
 
@@ -104,6 +111,7 @@ class ReaderPrefs {
     double? fontSize,
     double? lineHeight,
     int? fontWeight,
+    double? paragraphSpacing,
     ReaderBg? bg,
     bool? ruby,
     int? autoSpeed,
@@ -114,6 +122,9 @@ class ReaderPrefs {
       (lineHeight ?? this.lineHeight).clamp(minLine, maxLine),
     ),
     fontWeight: _nearestWeight(fontWeight ?? this.fontWeight),
+    paragraphSpacing: _round1(
+      (paragraphSpacing ?? this.paragraphSpacing).clamp(minPara, maxPara),
+    ),
     bg: bg ?? this.bg,
     ruby: ruby ?? this.ruby,
     autoSpeed: (autoSpeed ?? this.autoSpeed).clamp(minSpeed, maxSpeed),
@@ -125,6 +136,7 @@ class ReaderPrefs {
       fontSize != other.fontSize ||
       lineHeight != other.lineHeight ||
       fontWeight != other.fontWeight ||
+      paragraphSpacing != other.paragraphSpacing ||
       ruby != other.ruby;
 
   @override
@@ -133,6 +145,7 @@ class ReaderPrefs {
       other.fontSize == fontSize &&
       other.lineHeight == lineHeight &&
       other.fontWeight == fontWeight &&
+      other.paragraphSpacing == paragraphSpacing &&
       other.bg == bg &&
       other.ruby == ruby &&
       other.autoSpeed == autoSpeed &&
@@ -143,6 +156,7 @@ class ReaderPrefs {
     fontSize,
     lineHeight,
     fontWeight,
+    paragraphSpacing,
     bg,
     ruby,
     autoSpeed,
@@ -161,6 +175,7 @@ class ReaderSettings {
   static const _kFont = 'novel.reader.fontSize';
   static const _kLine = 'novel.reader.lineHeight';
   static const _kWeight = 'novel.reader.fontWeight';
+  static const _kPara = 'novel.reader.paragraphSpacing';
   static const _kBg = 'novel.reader.background';
   static const _kRuby = 'novel.reader.ruby';
   static const _kSpeed = 'novel.reader.autoScrollSpeed';
@@ -182,6 +197,7 @@ class ReaderSettings {
           _kFont,
           _kLine,
           _kWeight,
+          _kPara,
           _kBg,
           _kRuby,
           _kSpeed,
@@ -194,6 +210,7 @@ class ReaderSettings {
         fontSize: (all[_kFont] as num?)?.toDouble(),
         lineHeight: (all[_kLine] as num?)?.toDouble(),
         fontWeight: (all[_kWeight] as num?)?.toInt(),
+        paragraphSpacing: (all[_kPara] as num?)?.toDouble(),
         bg: bg,
         ruby: all[_kRuby] as bool?,
         autoSpeed: (all[_kSpeed] as num?)?.toInt(),
@@ -220,6 +237,9 @@ class ReaderSettings {
       }
       if (old.fontWeight != p.fontWeight) {
         await s.setInt(_kWeight, p.fontWeight);
+      }
+      if (old.paragraphSpacing != p.paragraphSpacing) {
+        await s.setDouble(_kPara, p.paragraphSpacing);
       }
       if (old.bg != p.bg) await s.setString(_kBg, p.bg.name);
       if (old.ruby != p.ruby) await s.setBool(_kRuby, p.ruby);
@@ -358,8 +378,8 @@ class ReaderLook {
 
   double get linePx => prefs.fontSize * prefs.lineHeight;
 
-  /// About half a line between paragraphs (§12).
-  double get paragraphGap => (linePx * 0.5).roundToDouble();
+  /// Space between paragraphs: half a line by default (§12), adjustable.
+  double get paragraphGap => (linePx * prefs.paragraphSpacing).roundToDouble();
 
   TextStyle get chapter => body.copyWith(
     fontSize: prefs.fontSize + 3,

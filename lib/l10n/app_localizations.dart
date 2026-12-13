@@ -1441,6 +1441,12 @@ abstract class AppLocalizations {
   /// **'行距'**
   String get lineSpacing;
 
+  /// No description provided for @paragraphSpacing.
+  ///
+  /// In zh, this message translates to:
+  /// **'段距'**
+  String get paragraphSpacing;
+
   /// Reader setting: how bold the novel body text is
   ///
   /// In zh, this message translates to:

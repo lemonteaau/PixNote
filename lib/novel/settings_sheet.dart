@@ -101,6 +101,28 @@ class _SettingsPanel extends StatelessWidget {
                 ),
               ),
               _Row(
+                label: l10n.paragraphSpacing,
+                palette: p,
+                child: _Stepper(
+                  palette: p,
+                  value: prefs.paragraphSpacing.toStringAsFixed(1),
+                  onMinus: prefs.paragraphSpacing > ReaderPrefs.minPara + 0.01
+                      ? () => set(
+                          prefs.copyWith(
+                            paragraphSpacing: prefs.paragraphSpacing - 0.1,
+                          ),
+                        )
+                      : null,
+                  onPlus: prefs.paragraphSpacing < ReaderPrefs.maxPara - 0.01
+                      ? () => set(
+                          prefs.copyWith(
+                            paragraphSpacing: prefs.paragraphSpacing + 0.1,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+              _Row(
                 label: l10n.fontWeight,
                 palette: p,
                 child: _Stepper(

@@ -517,6 +517,7 @@
   },
   "fontSize": "字号",
   "lineSpacing": "行距",
+  "paragraphSpacing": "段距",
   "fontWeight": "字重",
   "@fontWeight": {
     "description": "Reader setting: how bold the novel body text is"

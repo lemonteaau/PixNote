@@ -223,6 +223,7 @@
   "nothingToAdd": "{author} 작가에게는 추가할 수 있는 다른 단편 소설이 없어요",
   "fontSize": "글자 크기",
   "lineSpacing": "줄 간격",
+  "paragraphSpacing": "문단 간격",
   "fontWeight": "글자 굵기",
   "weightLight": "가늘게",
   "weightRegular": "보통",

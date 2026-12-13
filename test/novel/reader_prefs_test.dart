@@ -1,4 +1,4 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixnote/novel/reader_settings.dart';
 
@@ -30,6 +30,28 @@ void main() {
       expect(a == b, isFalse);
       expect(b.relayoutFrom(a), isTrue);
       expect(b.weight, FontWeight.w600);
+    });
+  });
+
+  group('ReaderPrefs.paragraphSpacing', () {
+    test('defaults to half a line and stays in range', () {
+      const p = ReaderPrefs();
+      expect(p.paragraphSpacing, 0.5);
+      expect(p.copyWith(paragraphSpacing: -1).paragraphSpacing, 0);
+      expect(p.copyWith(paragraphSpacing: 9).paragraphSpacing, 1.5);
+      expect(p.copyWith(paragraphSpacing: 0.6 + 0.1).paragraphSpacing, 0.7);
+    });
+
+    test('changes the gap and needs a relayout', () {
+      const a = ReaderPrefs();
+      final b = a.copyWith(paragraphSpacing: 1.0);
+      expect(b.relayoutFrom(a), isTrue);
+      final look = ReaderLook(
+        prefs: b,
+        palette: ReaderPalette.of(ReaderBg.white, Brightness.light),
+        japanese: false,
+      );
+      expect(look.paragraphGap, (look.linePx).roundToDouble());
     });
   });
 }

@@ -820,6 +820,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lineSpacing => 'Line spacing';
 
   @override
+  String get paragraphSpacing => 'Paragraph spacing';
+
+  @override
   String get fontWeight => 'Text weight';
 
   @override

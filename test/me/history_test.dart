@@ -7,50 +7,50 @@ import 'package:pixnote/state/history.dart';
 import 'package:pixnote/state/settings.dart';
 
 Illust _illust(int id, {int pages = 3}) => Illust(
-      id: id,
-      title: '标题 $id',
-      type: WorkType.manga,
-      pages: const [
-        ImageUrls(
-          thumb: 'https://i.pximg.net/c/540x540_70/img-master/a_p0.jpg',
-          regular: 'https://i.pximg.net/img-master/a_p0.jpg',
-          original: 'https://i.pximg.net/img-original/a_p0.png',
-          width: 1000,
-          height: 1400,
-        ),
-        ImageUrls(thumb: 't1', regular: 'r1'),
-      ],
-      author: const Author(id: 7, name: '作者', account: 'acc', avatar: 'av'),
-      createDate: DateTime.utc(2025, 3, 4, 5, 6, 7),
-      pageCount: pages,
+  id: id,
+  title: '标题 $id',
+  type: WorkType.manga,
+  pages: const [
+    ImageUrls(
+      thumb: 'https://i.pximg.net/c/540x540_70/img-master/a_p0.jpg',
+      regular: 'https://i.pximg.net/img-master/a_p0.jpg',
+      original: 'https://i.pximg.net/img-original/a_p0.png',
       width: 1000,
       height: 1400,
-      caption: '<b>long caption</b>',
-      tags: const [Tag('原创', 'original'), Tag('风景')],
-      totalBookmarks: 1234,
-      totalView: 9999,
-      isBookmarked: true,
-      isAi: true,
-      xRestrict: 1,
-      seriesId: 42,
-      seriesTitle: '系列',
-    );
+    ),
+    ImageUrls(thumb: 't1', regular: 'r1'),
+  ],
+  author: const Author(id: 7, name: '作者', account: 'acc', avatar: 'av'),
+  createDate: DateTime.utc(2025, 3, 4, 5, 6, 7),
+  pageCount: pages,
+  width: 1000,
+  height: 1400,
+  caption: '<b>long caption</b>',
+  tags: const [Tag('原创', 'original'), Tag('风景')],
+  totalBookmarks: 1234,
+  totalView: 9999,
+  isBookmarked: true,
+  isAi: true,
+  xRestrict: 1,
+  seriesId: 42,
+  seriesTitle: '系列',
+);
 
 Novel _novel(int id) => Novel(
-      id: id,
-      title: '小说 $id',
-      author: const Author(id: 8, name: '写手'),
-      createDate: DateTime.utc(2024, 1, 2),
-      caption: 'line one<br />line &amp; two ${'很长' * 200}',
-      cover: 'https://i.pximg.net/c/240x480_80/novel-cover-master/x.jpg',
-      tags: const [Tag('BL')],
-      pageCount: 4,
-      textLength: 23456,
-      seriesId: 5,
-      totalBookmarks: 77,
-      isOriginal: true,
-      readingTime: 600,
-    );
+  id: id,
+  title: '小说 $id',
+  author: const Author(id: 8, name: '写手'),
+  createDate: DateTime.utc(2024, 1, 2),
+  caption: 'line one<br />line &amp; two ${'很长' * 200}',
+  cover: 'https://i.pximg.net/c/240x480_80/novel-cover-master/x.jpg',
+  tags: const [Tag('BL')],
+  pageCount: 4,
+  textLength: 23456,
+  seriesId: 5,
+  totalBookmarks: 77,
+  isOriginal: true,
+  readingTime: 600,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -67,7 +67,10 @@ void main() {
     expect(i.height, 1400);
     expect(i.thumb, 'https://i.pximg.net/c/540x540_70/img-master/a_p0.jpg');
     expect(i.pages.single.regular, 'https://i.pximg.net/img-master/a_p0.jpg');
-    expect(i.pages.single.original, 'https://i.pximg.net/img-original/a_p0.png');
+    expect(
+      i.pages.single.original,
+      'https://i.pximg.net/img-original/a_p0.png',
+    );
     expect(i.author.id, 7);
     expect(i.author.name, '作者');
     expect(i.author.account, 'acc');
@@ -112,8 +115,11 @@ void main() {
       encodeWork(NovelWork(_novel(2))),
     ]);
     final out = decodeHistory(raw);
-    expect(out.map((e) => e.$1.runtimeType),
-        [IllustWork, IllustWork, NovelWork]);
+    expect(out.map((e) => e.$1.runtimeType), [
+      IllustWork,
+      IllustWork,
+      NovelWork,
+    ]);
     // The cached JSON decodes to the same work.
     final again = decodeWork(jsonDecode(out.first.$2) as Map<String, dynamic>);
     expect(again!.id, 1);

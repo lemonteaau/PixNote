@@ -759,6 +759,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lineSpacing => '行間';
 
   @override
+  String get paragraphSpacing => '段落の間隔';
+
+  @override
   String get fontWeight => '文字の太さ';
 
   @override

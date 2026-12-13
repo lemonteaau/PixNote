@@ -31,23 +31,28 @@ Future<NavigatorState> _openDetail(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   _Probe.created = 0;
   final key = GlobalKey<NavigatorState>();
-  await tester.pumpWidget(MaterialApp(
-    navigatorKey: key,
-    onGenerateRoute: (s) => PixPageRoute<void>(
-      settings: s,
-      builder: (_) => const Scaffold(body: Center(child: Text('home'))),
+  await tester.pumpWidget(
+    MaterialApp(
+      navigatorKey: key,
+      onGenerateRoute: (s) => PixPageRoute<void>(
+        settings: s,
+        builder: (_) => const Scaffold(body: Center(child: Text('home'))),
+      ),
     ),
-  ));
-  key.currentState!.push(DetailRoute<void>(
-    builder: (_) => const Scaffold(body: Center(child: _Probe())),
-  ));
+  );
+  key.currentState!.push(
+    DetailRoute<void>(
+      builder: (_) => const Scaffold(body: Center(child: _Probe())),
+    ),
+  );
   await tester.pumpAndSettle();
   return key.currentState!;
 }
 
 void main() {
-  testWidgets('the page follows the finger and the page below slides back',
-      (tester) async {
+  testWidgets('the page follows the finger and the page below slides back', (
+    tester,
+  ) async {
     final nav = await _openDetail(tester);
     final detailX = tester.getCenter(find.text('detail')).dx;
     final homeX = tester.getCenter(find.text('home')).dx;
@@ -58,11 +63,15 @@ void main() {
     await tester.pump();
 
     // Counted from the touch-down point, so no lag behind the finger.
-    expect(tester.getCenter(find.text('detail')).dx - detailX,
-        moreOrLessEquals(120, epsilon: 0.5));
+    expect(
+      tester.getCenter(find.text('detail')).dx - detailX,
+      moreOrLessEquals(120, epsilon: 0.5),
+    );
     // 30 % left at the start, home when the detail is gone: linear between.
-    expect(tester.getCenter(find.text('home')).dx - homeX,
-        moreOrLessEquals(-0.3 * (402 - 120), epsilon: 0.5));
+    expect(
+      tester.getCenter(find.text('home')).dx - homeX,
+      moreOrLessEquals(-0.3 * (402 - 120), epsilon: 0.5),
+    );
     expect(nav.userGestureInProgress, isTrue);
 
     await g.up();
@@ -75,8 +84,11 @@ void main() {
 
   testWidgets('released before halfway, slowly: springs back', (tester) async {
     final nav = await _openDetail(tester);
-    await tester.timedDragFrom(const Offset(100, 400), const Offset(180, 0),
-        const Duration(milliseconds: 900));
+    await tester.timedDragFrom(
+      const Offset(100, 400),
+      const Offset(180, 0),
+      const Duration(milliseconds: 900),
+    );
     await tester.pumpAndSettle();
     expect(find.text('detail'), findsOneWidget);
     expect(nav.canPop(), isTrue);
@@ -85,8 +97,11 @@ void main() {
 
   testWidgets('released past halfway: leaves', (tester) async {
     final nav = await _openDetail(tester);
-    await tester.timedDragFrom(const Offset(60, 400), const Offset(230, 0),
-        const Duration(milliseconds: 900));
+    await tester.timedDragFrom(
+      const Offset(60, 400),
+      const Offset(230, 0),
+      const Duration(milliseconds: 900),
+    );
     await tester.pumpAndSettle();
     expect(find.text('detail'), findsNothing);
     expect(nav.canPop(), isFalse);
@@ -106,11 +121,16 @@ void main() {
     final nav = await _openDetail(tester);
     nav.pop();
     await tester.pumpAndSettle();
-    pushPage<void>(nav.context,
-        (_) => const Scaffold(body: Center(child: Text('author'))));
+    pushPage<void>(
+      nav.context,
+      (_) => const Scaffold(body: Center(child: Text('author'))),
+    );
     await tester.pumpAndSettle();
-    await tester.timedDragFrom(const Offset(100, 400), const Offset(180, 0),
-        const Duration(milliseconds: 900));
+    await tester.timedDragFrom(
+      const Offset(100, 400),
+      const Offset(180, 0),
+      const Duration(milliseconds: 900),
+    );
     await tester.pumpAndSettle();
     expect(find.text('author'), findsOneWidget);
     await tester.flingFrom(const Offset(100, 400), const Offset(80, 0), 1000);

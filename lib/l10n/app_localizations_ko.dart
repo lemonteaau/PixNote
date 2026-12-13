@@ -760,6 +760,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lineSpacing => '줄 간격';
 
   @override
+  String get paragraphSpacing => '문단 간격';
+
+  @override
   String get fontWeight => '글자 굵기';
 
   @override

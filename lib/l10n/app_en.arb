@@ -223,6 +223,7 @@
   "nothingToAdd": "{author} has no other standalone novels to add",
   "fontSize": "Text size",
   "lineSpacing": "Line spacing",
+  "paragraphSpacing": "Paragraph spacing",
   "fontWeight": "Text weight",
   "weightLight": "Light",
   "weightRegular": "Regular",

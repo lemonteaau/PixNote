@@ -758,6 +758,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lineSpacing => '行距';
 
   @override
+  String get paragraphSpacing => '段距';
+
+  @override
   String get fontWeight => '字重';
 
   @override
@@ -1948,6 +1951,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lineSpacing => '行距';
+
+  @override
+  String get paragraphSpacing => '段距';
 
   @override
   String get fontWeight => '字重';
