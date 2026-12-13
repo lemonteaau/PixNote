@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 
 import 'direct.dart';
@@ -377,17 +379,53 @@ class WebPreviewSource implements PixivSource {
         }
       });
     }
+    final text = b['content'] as String? ?? '';
     final series = b['seriesNavData'] as Map?;
     final next = series?['next'] as Map?;
     final prev = series?['prev'] as Map?;
     return NovelText(
       novelId: id,
-      text: b['content'] as String? ?? '',
+      text: text,
       images: images,
+      illusts: await _insertedIllusts(id, text),
       nextId: next == null ? null : parseInt(next['id']),
       nextTitle: next?['title'] as String?,
       prevId: prev == null ? null : parseInt(prev['id']),
     );
+  }
+
+  /// `[pixivimage:id]` / `[pixivimage:id-page]` URLs, keyed as the tags
+  /// write them. /ajax/novel doesn't carry them; pixiv.net's reader asks
+  /// insert_illusts, which answers signed out too. Missing or hidden works
+  /// (R-18 while signed out) are left out and show as unavailable.
+  Future<Map<String, String>> _insertedIllusts(int id, String text) async {
+    final keys = <String, String>{}; // "id-page" → key in the text
+    for (final m in _pixivImage.allMatches(text)) {
+      keys['${m[1]}-${m[2] ?? 1}'] = m[2] == null ? m[1]! : '${m[1]}-${m[2]}';
+    }
+    if (keys.isEmpty) return const {};
+    final out = <String, String>{};
+    final ids = keys.keys.toList();
+    try {
+      for (var i = 0; i < ids.length; i += 50) {
+        final b = await _ajax('/ajax/novel/$id/insert_illusts', {
+          'id[]': ids.sublist(i, math.min(i + 50, ids.length)),
+        });
+        if (b is! Map) continue;
+        b.forEach((k, v) {
+          final key = keys['$k'];
+          final ill = v is Map && v['visible'] == true ? v['illust'] : null;
+          final urls = ill is Map ? ill['images'] : null;
+          final u = urls is Map
+              ? urls['medium'] ?? urls['original'] ?? urls['small']
+              : null;
+          if (key != null && u is String) out[key] = u;
+        });
+      }
+    } catch (_) {
+      // Illustrations are optional; the text still opens.
+    }
+    return out;
   }
 
   @override
@@ -728,3 +766,5 @@ extension on Illust {
   Illust copyWithBookmarks(int? n) =>
       n == null ? this : copyWith(totalBookmarks: n);
 }
+
+final _pixivImage = RegExp(r'\[pixivimage:(\d+)(?:-(\d+))?\]');

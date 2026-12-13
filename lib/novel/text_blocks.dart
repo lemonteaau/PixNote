@@ -91,7 +91,7 @@ class ParagraphView extends StatelessWidget {
             TextSpan(children: inlineSpans(block.inlines, env, null)),
             style: look.body,
             strutStyle: look.strut,
-            textAlign: TextAlign.justify,
+            textAlign: textAlignFor(block.inlines),
             textScaler: TextScaler.noScaling,
           );
     return GestureDetector(
@@ -214,10 +214,24 @@ class _TappableTextState extends State<_TappableText> {
       TextSpan(children: inlineSpans(widget.inlines, widget.env, _recognizers)),
       style: look.body,
       strutStyle: look.strut,
-      textAlign: TextAlign.justify,
+      textAlign: textAlignFor(widget.inlines),
       textScaler: TextScaler.noScaling,
     );
   }
+}
+
+final _cjk = RegExp(r'[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]');
+
+/// Justified only without Chinese or Japanese. Flutter justifies by
+/// widening the gaps between words, and in CJK text it finds only a few of
+/// them, so a line short by one character opened up a few wide holes
+/// (先　生　「いやいや、これ　以　上). Left-aligned, the edge is ragged by
+/// at most about a character.
+TextAlign textAlignFor(List<NovelInline> inlines) {
+  for (final e in inlines) {
+    if (_cjk.hasMatch(e.plain)) return TextAlign.start;
+  }
+  return TextAlign.justify;
 }
 
 // ------------------------------------------------------------------ ruby
