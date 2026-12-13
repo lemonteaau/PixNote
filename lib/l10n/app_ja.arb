@@ -107,6 +107,8 @@
   "illustBookmarks": "イラスト",
   "novelBookmarks": "小説",
   "history": "閲覧履歴",
+  "illustHistory": "イラスト履歴",
+  "novelHistory": "小説履歴",
   "settings": "設定",
   "publicBookmarks": "公開ブックマーク",
   "loginPitch": "フォロー新着やブックマークをpixivと同期",

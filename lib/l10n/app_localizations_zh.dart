@@ -361,6 +361,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get history => '浏览记录';
 
   @override
+  String get illustHistory => '插画记录';
+
+  @override
+  String get novelHistory => '小说记录';
+
+  @override
   String get settings => '设置';
 
   @override
@@ -1554,6 +1560,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get history => '瀏覽紀錄';
+
+  @override
+  String get illustHistory => '插畫紀錄';
+
+  @override
+  String get novelHistory => '小說紀錄';
 
   @override
   String get settings => '設定';

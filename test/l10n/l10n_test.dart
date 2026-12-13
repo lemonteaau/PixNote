@@ -206,7 +206,8 @@ void main() {
         await t.pumpWidget(_app(const MePage()));
         await t.pump(const Duration(milliseconds: 50));
         expect(find.text(l10n.loginPixiv), findsOneWidget);
-        expect(find.text(l10n.history), findsOneWidget);
+        expect(find.text(l10n.illustHistory), findsOneWidget);
+        expect(find.text(l10n.novelHistory), findsOneWidget);
 
         await t.tap(find.bySemanticsLabel(l10n.settings));
         await t.pumpAndSettle();

@@ -234,6 +234,14 @@
   },
   "novelBookmarks": "小说收藏",
   "history": "浏览记录",
+  "illustHistory": "插画记录",
+  "@illustHistory": {
+    "description": "Me page tab: illustrations the user has viewed"
+  },
+  "novelHistory": "小说记录",
+  "@novelHistory": {
+    "description": "Me page tab: novels the user has viewed"
+  },
   "settings": "设置",
   "publicBookmarks": "公开收藏",
   "loginPitch": "看关注动态、收藏作品，并和 Pixiv 同步",

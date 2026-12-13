@@ -107,6 +107,8 @@
   "illustBookmarks": "插畫收藏",
   "novelBookmarks": "小說收藏",
   "history": "瀏覽紀錄",
+  "illustHistory": "插畫紀錄",
+  "novelHistory": "小說紀錄",
   "settings": "設定",
   "publicBookmarks": "公開收藏",
   "loginPitch": "看追蹤動態、收藏作品，並與 Pixiv 同步",

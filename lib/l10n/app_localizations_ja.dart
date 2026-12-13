@@ -361,6 +361,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get history => '閲覧履歴';
 
   @override
+  String get illustHistory => 'イラスト履歴';
+
+  @override
+  String get novelHistory => '小説履歴';
+
+  @override
   String get settings => '設定';
 
   @override

@@ -369,6 +369,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get history => 'History';
 
   @override
+  String get illustHistory => 'Illust history';
+
+  @override
+  String get novelHistory => 'Novel history';
+
+  @override
   String get settings => 'Settings';
 
   @override

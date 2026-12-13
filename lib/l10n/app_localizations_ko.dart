@@ -361,6 +361,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get history => '열람 기록';
 
   @override
+  String get illustHistory => '일러스트 기록';
+
+  @override
+  String get novelHistory => '소설 기록';
+
+  @override
   String get settings => '설정';
 
   @override

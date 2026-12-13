@@ -745,6 +745,18 @@ abstract class AppLocalizations {
   /// **'浏览记录'**
   String get history;
 
+  /// Me page tab: illustrations the user has viewed
+  ///
+  /// In zh, this message translates to:
+  /// **'插画记录'**
+  String get illustHistory;
+
+  /// Me page tab: novels the user has viewed
+  ///
+  /// In zh, this message translates to:
+  /// **'小说记录'**
+  String get novelHistory;
+
   /// No description provided for @settings.
   ///
   /// In zh, this message translates to:

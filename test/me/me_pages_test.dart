@@ -46,9 +46,13 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.text('登录 Pixiv'), findsOneWidget);
-    expect(find.text('浏览记录'), findsOneWidget);
+    expect(find.text('插画记录'), findsOneWidget);
+    expect(find.text('小说记录'), findsOneWidget);
     expect(find.text('插画收藏'), findsNothing);
-    // Text cards for novels without a cover show the title.
+    // Illustrations come first; the novels are under their own section.
+    expect(find.text('这里还没有内容'), findsOneWidget);
+    await t.tap(find.text('小说记录'));
+    await t.pumpAndSettle();
     expect(find.text('小说 1'), findsWidgets);
 
     await t.tap(find.bySemanticsLabel('设置'));
@@ -103,13 +107,15 @@ void main() {
     await t.pumpWidget(_app(const MePage()));
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
+    await t.tap(find.text('小说记录'));
+    await t.pumpAndSettle();
     final card = find.text('登录 Pixiv');
     final before = t.getTopLeft(card).dy;
-    final tabsBefore = t.getTopLeft(find.text('浏览记录')).dy;
+    final tabsBefore = t.getTopLeft(find.text('小说记录')).dy;
 
     await t.dragFrom(t.getCenter(card), const Offset(0, -300));
     await t.pumpAndSettle();
-    final tabsAfter = t.getTopLeft(find.text('浏览记录')).dy;
+    final tabsAfter = t.getTopLeft(find.text('小说记录')).dy;
     // The header slid up under the bar, the tabs stuck below the bar.
     expect(t.getTopLeft(card).dy, lessThan(before - 50));
     expect(tabsAfter, lessThan(tabsBefore));

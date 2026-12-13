@@ -71,7 +71,8 @@ class _MePageState extends State<MePage> {
 enum _Kind {
   illusts('me/bm'),
   novels('me/nbm'),
-  history('me/hist');
+  illustHistory('me/hist'),
+  novelHistory('me/nhist');
 
   const _Kind(this.heroPrefix);
   final String heroPrefix;
@@ -79,8 +80,14 @@ enum _Kind {
   String get label => switch (this) {
     illusts => l10n.illustBookmarks,
     novels => l10n.novelBookmarks,
-    history => l10n.history,
+    illustHistory => l10n.illustHistory,
+    novelHistory => l10n.novelHistory,
   };
+
+  bool get isHistory => this == illustHistory || this == novelHistory;
+
+  /// Novels are listed in rows, everything else in the waterfall.
+  bool get novelList => this == novels || this == novelHistory;
 }
 
 class _MeView extends StatefulWidget {
@@ -113,7 +120,8 @@ class _MeViewState extends State<_MeView> {
   /// Measured height of the header part that slides away.
   late double _collapse;
 
-  final _history = _HistoryFeed();
+  final _illustHistory = _HistoryFeed((w) => w is IllustWork);
+  final _novelHistory = _HistoryFeed((w) => w is NovelWork);
   bool _historyDirty = false;
 
   UserDetail? _detail;
@@ -128,8 +136,13 @@ class _MeViewState extends State<_MeView> {
     super.initState();
     _active = this;
     _kinds = _signedIn
-        ? const [_Kind.illusts, _Kind.novels, _Kind.history]
-        : const [_Kind.history];
+        ? const [
+            _Kind.illusts,
+            _Kind.novels,
+            _Kind.illustHistory,
+            _Kind.novelHistory,
+          ]
+        : const [_Kind.illustHistory, _Kind.novelHistory];
     _feeds = [for (final k in _kinds) _createFeed(k)];
     _controllers = [
       for (var i = 0; i < _kinds.length; i++)
@@ -178,7 +191,8 @@ class _MeViewState extends State<_MeView> {
         (n) => Session.instance.source.userNovelBookmarks(uid, next: n),
         filterAi: false,
       ),
-      _Kind.history => _history,
+      _Kind.illustHistory => _illustHistory,
+      _Kind.novelHistory => _novelHistory,
     };
   }
 
@@ -201,19 +215,24 @@ class _MeViewState extends State<_MeView> {
   /// that will fly back to its card) would be jarring. Then it waits until
   /// the tab or section is shown again.
   void _onHistory() {
-    final onScreen = _visible && _kinds[_current] == _Kind.history;
+    final onScreen = _visible && _kinds[_current].isHistory;
     if (onScreen && History.instance.items.value.isNotEmpty) {
       _historyDirty = true;
     } else {
       _historyDirty = false;
-      _history.sync();
+      _syncHistory();
     }
+  }
+
+  void _syncHistory() {
+    _illustHistory.sync();
+    _novelHistory.sync();
   }
 
   void _applyHistory() {
     if (!_historyDirty) return;
     _historyDirty = false;
-    _history.sync();
+    _syncHistory();
   }
 
   void _onShown() {
@@ -224,7 +243,7 @@ class _MeViewState extends State<_MeView> {
       _loadDetail();
     }
     for (var i = 0; i < _kinds.length; i++) {
-      if (_kinds[i] != _Kind.history) _softRefresh(i);
+      if (!_kinds[i].isHistory) _softRefresh(i);
     }
   }
 
@@ -335,7 +354,7 @@ class _MeViewState extends State<_MeView> {
 
   void _onPageChanged(int i) {
     _current = i;
-    if (_kinds[i] == _Kind.history) _applyHistory();
+    if (_kinds[i].isHistory) _applyHistory();
   }
 
   void _onTabTap(int i) {
@@ -429,8 +448,8 @@ class _MeViewState extends State<_MeView> {
                             controller: _controllers[i],
                             topPadding: top + listTop,
                             bottomPadding: bottom,
-                            refreshable: _kinds[i] != _Kind.history,
-                            novelList: _kinds[i] == _Kind.novels,
+                            refreshable: !_kinds[i].isHistory,
+                            novelList: _kinds[i].novelList,
                             onNeedLogin: () => openLogin(context),
                           ),
                         ),
@@ -506,17 +525,21 @@ class _MeViewState extends State<_MeView> {
   }
 }
 
-/// History as a feed: one page, synced from [History] when the 我的 view
-/// decides it is safe to reorder.
+/// One kind of history (illustrations or novels) as a feed: one page,
+/// synced from [History] when the 我的 view decides it is safe to reorder.
 class _HistoryFeed extends Feed<Work> {
-  _HistoryFeed()
-    : super((_) async => PageOf<Work>(History.instance.items.value)) {
-    items = History.instance.items.value;
+  _HistoryFeed(this.keep) : super((_) async => PageOf<Work>(_pick(keep))) {
+    items = _pick(keep);
     loaded = true;
   }
 
+  final bool Function(Work) keep;
+
+  static List<Work> _pick(bool Function(Work) keep) =>
+      History.instance.items.value.where(keep).toList(growable: false);
+
   void sync() {
-    items = History.instance.items.value;
+    items = _pick(keep);
     notifyListeners();
   }
 
@@ -942,7 +965,11 @@ class _SectionTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabWidth = _width(context);
+    // Labels scale down (see [_tab]) rather than run off a narrow screen.
+    final room =
+        math.min(MediaQuery.sizeOf(context).width, maxContentWidth) -
+        2 * Sizes.pageMargin;
+    final tabWidth = math.min(_width(context), room / labels.length);
     final on = Palette.text(context, 0);
     final off = Palette.text(context, 2);
     return SizedBox(

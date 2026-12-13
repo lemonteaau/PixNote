@@ -107,6 +107,8 @@
   "illustBookmarks": "Illustrations",
   "novelBookmarks": "Novels",
   "history": "History",
+  "illustHistory": "Illust history",
+  "novelHistory": "Novel history",
   "settings": "Settings",
   "publicBookmarks": "Public bookmarks",
   "loginPitch": "See who you follow, bookmark works, and sync with pixiv",

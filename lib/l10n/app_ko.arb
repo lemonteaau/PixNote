@@ -107,6 +107,8 @@
   "illustBookmarks": "일러스트",
   "novelBookmarks": "소설",
   "history": "열람 기록",
+  "illustHistory": "일러스트 기록",
+  "novelHistory": "소설 기록",
   "settings": "설정",
   "publicBookmarks": "공개 북마크",
   "loginPitch": "팔로우 소식과 북마크를 pixiv와 동기화",
