@@ -517,6 +517,15 @@
   },
   "fontSize": "字号",
   "lineSpacing": "行距",
+  "fontWeight": "字重",
+  "@fontWeight": {
+    "description": "Reader setting: how bold the novel body text is"
+  },
+  "weightLight": "细",
+  "weightRegular": "常规",
+  "weightMedium": "中",
+  "weightSemibold": "半粗",
+  "weightBold": "粗",
   "background": "背景",
   "ruby": "注音",
   "@ruby": {

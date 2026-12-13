@@ -820,6 +820,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lineSpacing => 'Line spacing';
 
   @override
+  String get fontWeight => 'Text weight';
+
+  @override
+  String get weightLight => 'Light';
+
+  @override
+  String get weightRegular => 'Regular';
+
+  @override
+  String get weightMedium => 'Medium';
+
+  @override
+  String get weightSemibold => 'Semibold';
+
+  @override
+  String get weightBold => 'Bold';
+
+  @override
   String get background => 'Background';
 
   @override

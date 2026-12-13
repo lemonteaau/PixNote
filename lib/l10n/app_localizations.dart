@@ -1441,6 +1441,42 @@ abstract class AppLocalizations {
   /// **'行距'**
   String get lineSpacing;
 
+  /// Reader setting: how bold the novel body text is
+  ///
+  /// In zh, this message translates to:
+  /// **'字重'**
+  String get fontWeight;
+
+  /// No description provided for @weightLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'细'**
+  String get weightLight;
+
+  /// No description provided for @weightRegular.
+  ///
+  /// In zh, this message translates to:
+  /// **'常规'**
+  String get weightRegular;
+
+  /// No description provided for @weightMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'中'**
+  String get weightMedium;
+
+  /// No description provided for @weightSemibold.
+  ///
+  /// In zh, this message translates to:
+  /// **'半粗'**
+  String get weightSemibold;
+
+  /// No description provided for @weightBold.
+  ///
+  /// In zh, this message translates to:
+  /// **'粗'**
+  String get weightBold;
+
   /// No description provided for @background.
   ///
   /// In zh, this message translates to:

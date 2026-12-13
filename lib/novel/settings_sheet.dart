@@ -8,7 +8,16 @@ import 'reader_settings.dart';
 import 'sheet.dart';
 import '../l10n/l10n.dart';
 
-/// Reading settings (§12): font size, line height, background, furigana,
+/// Name of a [ReaderPrefs.weights] entry, e.g. 常规 for 400.
+String weightLabel(int w) => switch (w) {
+  <= 300 => l10n.weightLight,
+  400 => l10n.weightRegular,
+  500 => l10n.weightMedium,
+  600 => l10n.weightSemibold,
+  _ => l10n.weightBold,
+};
+
+/// Reading settings (§12): font size, line height, font weight, background, furigana,
 /// auto-scroll and how long it waits before the next chapter. Changes apply
 /// to the page behind at once and are saved.
 Future<void> showReaderSettings(
@@ -52,7 +61,8 @@ class _SettingsPanel extends StatelessWidget {
       builder: (context, prefs, _) {
         final p = ReaderPalette.of(prefs.bg, app);
         void set(ReaderPrefs next) => settings.update(next);
-        return Padding(
+        // Scrolls when the rows don't fit (a phone held sideways).
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -86,6 +96,36 @@ class _SettingsPanel extends StatelessWidget {
                   onPlus: prefs.lineHeight < ReaderPrefs.maxLine - 0.01
                       ? () => set(
                           prefs.copyWith(lineHeight: prefs.lineHeight + 0.1),
+                        )
+                      : null,
+                ),
+              ),
+              _Row(
+                label: l10n.fontWeight,
+                palette: p,
+                child: _Stepper(
+                  palette: p,
+                  valueWidth: 56,
+                  value: weightLabel(prefs.fontWeight),
+                  valueWeight: prefs.weight,
+                  onMinus: prefs.fontWeight > ReaderPrefs.weights.first
+                      ? () => set(
+                          prefs.copyWith(
+                            fontWeight: ReaderPrefs.stepWeight(
+                              prefs.fontWeight,
+                              -1,
+                            ),
+                          ),
+                        )
+                      : null,
+                  onPlus: prefs.fontWeight < ReaderPrefs.weights.last
+                      ? () => set(
+                          prefs.copyWith(
+                            fontWeight: ReaderPrefs.stepWeight(
+                              prefs.fontWeight,
+                              1,
+                            ),
+                          ),
                         )
                       : null,
                 ),
@@ -267,11 +307,15 @@ class _Stepper extends StatelessWidget {
     required this.onMinus,
     required this.onPlus,
     this.valueWidth = 34,
+    this.valueWeight = FontWeight.w600,
   });
 
   final ReaderPalette palette;
   final String value;
   final double valueWidth;
+
+  /// Weight of [value]; the font-weight row previews its own setting.
+  final FontWeight valueWeight;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
 
@@ -306,7 +350,7 @@ class _Stepper extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: valueWeight,
                 color: palette.text(0),
                 fontFeatures: tabular,
               ),

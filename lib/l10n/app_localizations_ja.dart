@@ -759,6 +759,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lineSpacing => '行間';
 
   @override
+  String get fontWeight => '文字の太さ';
+
+  @override
+  String get weightLight => '細';
+
+  @override
+  String get weightRegular => '標準';
+
+  @override
+  String get weightMedium => '中';
+
+  @override
+  String get weightSemibold => 'やや太';
+
+  @override
+  String get weightBold => '太';
+
+  @override
   String get background => '背景';
 
   @override

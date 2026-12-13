@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +16,7 @@ class ReaderPrefs {
   const ReaderPrefs({
     this.fontSize = 18,
     this.lineHeight = 1.8,
+    this.fontWeight = defaultWeight,
     this.bg = ReaderBg.auto,
     this.ruby = true,
     this.autoSpeed = 3,
@@ -25,6 +28,9 @@ class ReaderPrefs {
 
   /// Line height multiplier, [minLine]–[maxLine].
   final double lineHeight;
+
+  /// Body text weight as a CSS-style number, one of [weights].
+  final int fontWeight;
   final ReaderBg bg;
 
   /// Show furigana above the text.
@@ -41,6 +47,32 @@ class ReaderPrefs {
   static const maxFont = 28.0;
   static const minLine = 1.4;
   static const maxLine = 2.2;
+
+  /// The choices for [fontWeight], lightest first.
+  static const weights = [300, 400, 500, 600, 700];
+  static const defaultWeight = 400;
+
+  /// The [weights] entry [steps] away from [current], stopping at either end.
+  static int stepWeight(int current, int steps) {
+    final i = (weights.indexOf(_nearestWeight(current)) + steps).clamp(
+      0,
+      weights.length - 1,
+    );
+    return weights[i];
+  }
+
+  static int _nearestWeight(int v) {
+    var best = weights.first;
+    for (final w in weights) {
+      if ((w - v).abs() < (best - v).abs()) best = w;
+    }
+    return best;
+  }
+
+  /// [fontWeight] as a Flutter [FontWeight].
+  FontWeight get weight =>
+      FontWeight.values[(fontWeight ~/ 100 - 1).clamp(0, 8)];
+
   static const minSpeed = 1;
   static const maxSpeed = 10;
 
@@ -71,6 +103,7 @@ class ReaderPrefs {
   ReaderPrefs copyWith({
     double? fontSize,
     double? lineHeight,
+    int? fontWeight,
     ReaderBg? bg,
     bool? ruby,
     int? autoSpeed,
@@ -80,6 +113,7 @@ class ReaderPrefs {
     lineHeight: _round1(
       (lineHeight ?? this.lineHeight).clamp(minLine, maxLine),
     ),
+    fontWeight: _nearestWeight(fontWeight ?? this.fontWeight),
     bg: bg ?? this.bg,
     ruby: ruby ?? this.ruby,
     autoSpeed: (autoSpeed ?? this.autoSpeed).clamp(minSpeed, maxSpeed),
@@ -90,6 +124,7 @@ class ReaderPrefs {
   bool relayoutFrom(ReaderPrefs other) =>
       fontSize != other.fontSize ||
       lineHeight != other.lineHeight ||
+      fontWeight != other.fontWeight ||
       ruby != other.ruby;
 
   @override
@@ -97,14 +132,22 @@ class ReaderPrefs {
       other is ReaderPrefs &&
       other.fontSize == fontSize &&
       other.lineHeight == lineHeight &&
+      other.fontWeight == fontWeight &&
       other.bg == bg &&
       other.ruby == ruby &&
       other.autoSpeed == autoSpeed &&
       other.autoNextDelay == autoNextDelay;
 
   @override
-  int get hashCode =>
-      Object.hash(fontSize, lineHeight, bg, ruby, autoSpeed, autoNextDelay);
+  int get hashCode => Object.hash(
+    fontSize,
+    lineHeight,
+    fontWeight,
+    bg,
+    ruby,
+    autoSpeed,
+    autoNextDelay,
+  );
 }
 
 double _round1(double v) => (v * 10).roundToDouble() / 10;
@@ -117,6 +160,7 @@ class ReaderSettings {
 
   static const _kFont = 'novel.reader.fontSize';
   static const _kLine = 'novel.reader.lineHeight';
+  static const _kWeight = 'novel.reader.fontWeight';
   static const _kBg = 'novel.reader.background';
   static const _kRuby = 'novel.reader.ruby';
   static const _kSpeed = 'novel.reader.autoScrollSpeed';
@@ -134,13 +178,22 @@ class ReaderSettings {
     try {
       final s = _store ??= SharedPreferencesAsync();
       final all = await s.getAll(
-        allowList: {_kFont, _kLine, _kBg, _kRuby, _kSpeed, _kNextDelay},
+        allowList: {
+          _kFont,
+          _kLine,
+          _kWeight,
+          _kBg,
+          _kRuby,
+          _kSpeed,
+          _kNextDelay,
+        },
       );
       final bgName = all[_kBg];
       final bg = ReaderBg.values.where((e) => e.name == bgName).firstOrNull;
       prefs.value = prefs.value.copyWith(
         fontSize: (all[_kFont] as num?)?.toDouble(),
         lineHeight: (all[_kLine] as num?)?.toDouble(),
+        fontWeight: (all[_kWeight] as num?)?.toInt(),
         bg: bg,
         ruby: all[_kRuby] as bool?,
         autoSpeed: (all[_kSpeed] as num?)?.toInt(),
@@ -164,6 +217,9 @@ class ReaderSettings {
       if (old.fontSize != p.fontSize) await s.setDouble(_kFont, p.fontSize);
       if (old.lineHeight != p.lineHeight) {
         await s.setDouble(_kLine, p.lineHeight);
+      }
+      if (old.fontWeight != p.fontWeight) {
+        await s.setInt(_kWeight, p.fontWeight);
       }
       if (old.bg != p.bg) await s.setString(_kBg, p.bg.name);
       if (old.ruby != p.ruby) await s.setBool(_kRuby, p.ruby);
@@ -279,6 +335,7 @@ class ReaderLook {
   }) : body = TextStyle(
          fontSize: prefs.fontSize,
          height: prefs.lineHeight,
+         fontWeight: prefs.weight,
          color: palette.ink,
          leadingDistribution: TextLeadingDistribution.even,
          locale: japanese ? const Locale('ja') : null,
@@ -286,6 +343,7 @@ class ReaderLook {
        strut = StrutStyle(
          fontSize: prefs.fontSize,
          height: prefs.lineHeight,
+         fontWeight: prefs.weight,
          leadingDistribution: TextLeadingDistribution.even,
          forceStrutHeight: true,
        );
@@ -305,7 +363,9 @@ class ReaderLook {
 
   TextStyle get chapter => body.copyWith(
     fontSize: prefs.fontSize + 3,
-    fontWeight: FontWeight.w600,
+    // Headings stay a clear step above the body, whatever its weight.
+    fontWeight: FontWeight
+        .values[(math.max(prefs.fontWeight + 200, 600) ~/ 100 - 1).clamp(0, 8)],
     height: 1.5,
     color: palette.text(0),
   );

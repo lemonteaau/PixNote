@@ -758,6 +758,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lineSpacing => '行距';
 
   @override
+  String get fontWeight => '字重';
+
+  @override
+  String get weightLight => '细';
+
+  @override
+  String get weightRegular => '常规';
+
+  @override
+  String get weightMedium => '中';
+
+  @override
+  String get weightSemibold => '半粗';
+
+  @override
+  String get weightBold => '粗';
+
+  @override
   String get background => '背景';
 
   @override
@@ -1930,6 +1948,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lineSpacing => '行距';
+
+  @override
+  String get fontWeight => '字重';
+
+  @override
+  String get weightLight => '細';
+
+  @override
+  String get weightRegular => '標準';
+
+  @override
+  String get weightMedium => '中';
+
+  @override
+  String get weightSemibold => '半粗';
+
+  @override
+  String get weightBold => '粗';
 
   @override
   String get background => '背景';

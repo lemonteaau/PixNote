@@ -760,6 +760,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lineSpacing => '줄 간격';
 
   @override
+  String get fontWeight => '글자 굵기';
+
+  @override
+  String get weightLight => '가늘게';
+
+  @override
+  String get weightRegular => '보통';
+
+  @override
+  String get weightMedium => '중간';
+
+  @override
+  String get weightSemibold => '약간 굵게';
+
+  @override
+  String get weightBold => '굵게';
+
+  @override
   String get background => '배경';
 
   @override
