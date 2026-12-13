@@ -36,6 +36,7 @@ class NovelHeader extends StatelessWidget {
     this.resume,
     this.book,
     this.onBook,
+    this.onSeries,
   });
 
   final Novel novel;
@@ -65,6 +66,9 @@ class NovelHeader extends StatelessWidget {
   /// The book the user put this novel in, and opening it.
   final NovelBook? book;
   final VoidCallback? onBook;
+
+  /// Opens the series' chapter list from the series bar.
+  final VoidCallback? onSeries;
 
   @override
   Widget build(BuildContext context) {
@@ -245,29 +249,38 @@ class NovelHeader extends StatelessWidget {
             ),
           ] else if (n.seriesTitle != null && n.seriesTitle!.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.collections_bookmark_outlined,
-                    size: 16,
-                    color: p.text(1),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.seriesLabel(n.seriesTitle ?? ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: p.text(1)),
+            Pressable(
+              onTap: n.seriesId == null ? null : onSeries,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.collections_bookmark_outlined,
+                      size: 16,
+                      color: p.text(1),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.seriesLabel(n.seriesTitle ?? ''),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: p.text(1)),
+                      ),
+                    ),
+                    if (n.seriesId != null && onSeries != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: p.text(3),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

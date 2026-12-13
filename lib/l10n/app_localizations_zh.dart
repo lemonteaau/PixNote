@@ -686,6 +686,18 @@ class AppLocalizationsZh extends AppLocalizations {
       '这几篇当成一本书来读：上一章、下一章按这里的顺序走，替换词对每一章都生效。拖右边的把手调整顺序，长按一章可以移出。书只存在这台设备上。';
 
   @override
+  String get series => '系列';
+
+  @override
+  String get seriesGuestNote => '未登录时只列出能阅读的章节';
+
+  @override
+  String get readingNow => '在读';
+
+  @override
+  String get backToTop => '回到顶部';
+
+  @override
   String chapterN(int n) {
     return '第 $n 章';
   }
@@ -1885,6 +1897,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get bookNote =>
       '這幾篇當成一本書來讀：上一章、下一章依這裡的順序走，替換詞對每一章都生效。拖曳右邊的把手調整順序，長按一章可以移出。書只存在這台裝置上。';
+
+  @override
+  String get series => '系列';
+
+  @override
+  String get seriesGuestNote => '未登入時只列出能閱讀的章節';
+
+  @override
+  String get readingNow => '在讀';
+
+  @override
+  String get backToTop => '回到頂部';
 
   @override
   String chapterN(int n) {

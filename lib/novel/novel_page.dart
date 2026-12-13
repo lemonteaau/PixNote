@@ -28,6 +28,7 @@ import 'countdown.dart';
 import 'header.dart';
 import 'image_view.dart';
 import 'book_page.dart';
+import 'series_page.dart';
 import 'book_text.dart';
 import 'books.dart';
 import 'markup.dart';
@@ -147,6 +148,9 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
   final _heroOn = ValueNotifier<bool>(true);
   final _titleShown = ValueNotifier<bool>(false);
 
+  /// More than a screen past the header: the back-to-top button may show.
+  final _far = ValueNotifier<bool>(false);
+
   int? _readBlock;
   int? _readOffset;
   int? _savedOffset;
@@ -232,6 +236,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     _pull.dispose();
     _heroOn.dispose();
     _titleShown.dispose();
+    _far.dispose();
     _noBookmark.dispose();
     super.dispose();
   }
@@ -755,6 +760,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     // Hero fly when the header is near.
     _heroOn.value = _first && (headerBottom == null || headerBottom > -view);
     _titleShown.value = headerBottom != null && headerBottom < view * 0.3;
+    _far.value =
+        _text != null && (headerBottom == null || headerBottom < -view);
     if (_text == null) return;
     final inHeader =
         headerBottom != null && headerBottom > readerTopBarHeight + 1;
@@ -882,14 +889,20 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     }
   }
 
+  // A hide asked for in the same frame has not moved the bars yet: still
+  // turn it around.
   void _showBars() {
-    if (_bars.value < 1 && _bars.status != AnimationStatus.forward) {
+    final s = _bars.status;
+    if ((_bars.value < 1 || s == AnimationStatus.reverse) &&
+        s != AnimationStatus.forward) {
       _bars.animateTo(1, curve: Curves.easeOut);
     }
   }
 
   void _hideBars() {
-    if (_bars.value > 0 && _bars.status != AnimationStatus.reverse) {
+    final s = _bars.status;
+    if ((_bars.value > 0 || s == AnimationStatus.forward) &&
+        s != AnimationStatus.reverse) {
       _bars.animateBack(0, curve: Curves.easeOut);
     }
   }
@@ -1303,6 +1316,16 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
                       ),
                     ),
                   Positioned(
+                    right: media.padding.right + ReaderScrollbar.hitWidth + 4,
+                    bottom: media.padding.bottom + readerBottomBarHeight + 16,
+                    child: BackToTopButton(
+                      palette: p,
+                      bars: _bars,
+                      far: _far,
+                      onTap: _scrollToTop,
+                    ),
+                  ),
+                  Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
@@ -1418,6 +1441,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
               final b = _inBook;
               if (b != null) openBook(context, b.id);
             },
+            onSeries: () => openSeries(context, _novel),
           ),
         ),
       ),

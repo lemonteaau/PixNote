@@ -442,6 +442,22 @@
   },
   "startChapterOne": "从第 1 章开始读",
   "bookNote": "这几篇当成一本书来读：上一章、下一章按这里的顺序走，替换词对每一章都生效。拖右边的把手调整顺序，长按一章可以移出。书只存在这台设备上。",
+  "series": "系列",
+  "@series": {
+    "description": "Title of the page listing a Pixiv series' chapters"
+  },
+  "seriesGuestNote": "未登录时只列出能阅读的章节",
+  "@seriesGuestNote": {
+    "description": "Series chapter list, signed out: chapters a guest cannot open are left out, so they are not numbered"
+  },
+  "readingNow": "在读",
+  "@readingNow": {
+    "description": "Series chapter list: marks the chapter the user came from"
+  },
+  "backToTop": "回到顶部",
+  "@backToTop": {
+    "description": "Novel reader: floating button that scrolls back to the start (screen reader label)"
+  },
   "chapterN": "第 {n} 章",
   "@chapterN": {
     "placeholders": {

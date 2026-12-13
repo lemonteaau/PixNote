@@ -578,3 +578,69 @@ class NextChapterPrompt extends StatelessWidget {
     );
   }
 }
+
+/// Round button over the text, bottom right: back to the header. Shows
+/// with the bars once the reader is more than a screen into the text.
+class BackToTopButton extends StatelessWidget {
+  const BackToTopButton({
+    super.key,
+    required this.palette,
+    required this.bars,
+    required this.far,
+    required this.onTap,
+  });
+
+  final ReaderPalette palette;
+  final Animation<double> bars;
+  final ValueListenable<bool> far;
+  final VoidCallback onTap;
+
+  static const size = 44.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return ValueListenableBuilder<bool>(
+      valueListenable: far,
+      builder: (context, far, child) => AnimatedBuilder(
+        animation: bars,
+        builder: (context, child) {
+          final t = far ? bars.value : 0.0;
+          return IgnorePointer(
+            ignoring: t < 0.5,
+            child: Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.8 + 0.2 * t, child: child),
+            ),
+          );
+        },
+        child: child,
+      ),
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: p.bg,
+            shape: BoxShape.circle,
+            border: Border.all(color: p.divider, width: 0.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: p.dark ? 0.4 : 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.vertical_align_top_rounded,
+            size: 22,
+            color: p.text(0),
+            semanticLabel: l10n.backToTop,
+          ),
+        ),
+      ),
+    );
+  }
+}

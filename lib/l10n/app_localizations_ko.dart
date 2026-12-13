@@ -688,6 +688,18 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 소설들을 한 권의 책으로 읽어요. 이전 장·다음 장은 이 순서대로 넘어가고, 단어 바꾸기는 모든 장에 적용돼요. 오른쪽 손잡이를 끌어 순서를 바꾸고, 길게 누르면 장을 뺄 수 있어요. 책은 이 기기에만 저장돼요.';
 
   @override
+  String get series => '시리즈';
+
+  @override
+  String get seriesGuestNote => '로그인하지 않아 읽을 수 있는 장만 표시됩니다';
+
+  @override
+  String get readingNow => '읽는 중';
+
+  @override
+  String get backToTop => '맨 위로';
+
+  @override
   String chapterN(int n) {
     return '$n장';
   }

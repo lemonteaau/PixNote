@@ -439,7 +439,8 @@ class WebPreviewSource implements PixivSource {
     final list = (b['page'] as Map?)?['seriesContents'] as List? ?? const [];
     final items = [
       for (final c in list)
-        if (c is Map && _novelViewable(c))
+        // Chapters a guest may not see come as just an id, without a title.
+        if (c is Map && c['title'] != null && _novelViewable(c))
           Novel(
             id: parseInt(c['id']),
             title: c['title'] as String? ?? '',

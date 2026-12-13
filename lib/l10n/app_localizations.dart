@@ -1333,6 +1333,30 @@ abstract class AppLocalizations {
   /// **'这几篇当成一本书来读：上一章、下一章按这里的顺序走，替换词对每一章都生效。拖右边的把手调整顺序，长按一章可以移出。书只存在这台设备上。'**
   String get bookNote;
 
+  /// Title of the page listing a Pixiv series' chapters
+  ///
+  /// In zh, this message translates to:
+  /// **'系列'**
+  String get series;
+
+  /// Series chapter list, signed out: chapters a guest cannot open are left out, so they are not numbered
+  ///
+  /// In zh, this message translates to:
+  /// **'未登录时只列出能阅读的章节'**
+  String get seriesGuestNote;
+
+  /// Series chapter list: marks the chapter the user came from
+  ///
+  /// In zh, this message translates to:
+  /// **'在读'**
+  String get readingNow;
+
+  /// Novel reader: floating button that scrolls back to the start (screen reader label)
+  ///
+  /// In zh, this message translates to:
+  /// **'回到顶部'**
+  String get backToTop;
+
   /// No description provided for @chapterN.
   ///
   /// In zh, this message translates to:

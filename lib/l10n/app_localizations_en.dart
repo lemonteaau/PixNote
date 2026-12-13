@@ -747,6 +747,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read these novels as one book: previous and next follow this order, and word replacements apply to every chapter. Drag the handles to reorder; long-press a chapter to remove it. The book lives only on this device.';
 
   @override
+  String get series => 'Series';
+
+  @override
+  String get seriesGuestNote =>
+      'Signed out, only the chapters you can read are listed';
+
+  @override
+  String get readingNow => 'Reading';
+
+  @override
+  String get backToTop => 'Back to top';
+
+  @override
   String chapterN(int n) {
     return 'Chapter $n';
   }

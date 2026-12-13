@@ -415,7 +415,7 @@ class _ChapterRow extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          _ChapterMeta(novel: novel),
+                          ChapterMeta(novel: novel),
                         ],
                       ),
                     ),
@@ -442,8 +442,9 @@ class _ChapterRow extends StatelessWidget {
   }
 }
 
-class _ChapterMeta extends StatelessWidget {
-  const _ChapterMeta({required this.novel});
+/// A chapter's length, date and how far it has been read.
+class ChapterMeta extends StatelessWidget {
+  const ChapterMeta({super.key, required this.novel});
   final Novel novel;
 
   @override

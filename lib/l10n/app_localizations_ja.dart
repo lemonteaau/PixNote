@@ -687,6 +687,18 @@ class AppLocalizationsJa extends AppLocalizations {
       'これらの小説を1冊のブックとして読めます。前の章・次の章はこの順番で進み、置き換えはすべての章に適用されます。右のハンドルをドラッグして並べ替え、長押しで章を外せます。ブックはこの端末にのみ保存されます。';
 
   @override
+  String get series => 'シリーズ';
+
+  @override
+  String get seriesGuestNote => 'ログインしていないため、読める章だけを表示しています';
+
+  @override
+  String get readingNow => '読書中';
+
+  @override
+  String get backToTop => '先頭へ戻る';
+
+  @override
   String chapterN(int n) {
     return '第$n章';
   }
