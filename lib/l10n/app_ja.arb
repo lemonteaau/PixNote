@@ -354,5 +354,18 @@
   "filterReset": "リセット",
   "filterNote": "pixivの検索は文字数やブックマーク数で絞り込めないため、読み込みながら絞り込みます。条件が厳しいほど時間がかかります。",
   "allHiddenFilter": "条件に合う小説はありません",
-  "keepLooking": "条件に合わない作品が続いたため止めました。タップして続ける"
+  "keepLooking": "条件に合わない作品が続いたため止めました。タップして続ける",
+  "play": "再生",
+  "playFromHere": "ここから再生",
+  "pause": "一時停止",
+  "playback": "画像の再生",
+  "playerInterval": "1枚の表示時間",
+  "playerWaitForLoad": "読み込みを待ってから次へ",
+  "playbackNote": "リスト上の再生ボタンをタップするか、作品を長押しして「ここから再生」を選ぶと、イラストを全画面で次々に見られます。待たない場合、時間内に読み込めなかった画像は飛ばします。",
+  "playerEnded": "最後まで再生しました",
+  "playFromStart": "最初から再生",
+  "playerLoadMoreFailed": "続きを読み込めませんでした",
+  "playerNothingPlayable": "数十枚続けて読み込めませんでした",
+  "zoomIn": "拡大して見る",
+  "workDetails": "作品の詳細"
 }

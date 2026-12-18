@@ -910,5 +910,18 @@
   "filterReset": "重置",
   "filterNote": "Pixiv 的搜索不能按字数和收藏筛选，这里边加载边筛，条件越严找得越慢",
   "allHiddenFilter": "没有符合筛选条件的小说",
-  "keepLooking": "跳过了很多不符合条件的作品，点此继续找"
+  "keepLooking": "跳过了很多不符合条件的作品，点此继续找",
+  "play": "播放",
+  "playFromHere": "从这里播放",
+  "pause": "暂停",
+  "playback": "图片播放",
+  "playerInterval": "每张停留",
+  "playerWaitForLoad": "等图片加载好再翻",
+  "playbackNote": "点列表上方的播放按钮，或长按作品选“从这里播放”，全屏连着看插画。不等加载时，到点还没加载好的图片会跳过。",
+  "playerEnded": "播完了",
+  "playFromStart": "从头播放",
+  "playerLoadMoreFailed": "没能加载更多",
+  "playerNothingPlayable": "接连几十张都没加载出来",
+  "zoomIn": "放大查看",
+  "workDetails": "作品详情"
 }

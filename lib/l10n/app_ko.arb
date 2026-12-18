@@ -354,5 +354,18 @@
   "filterReset": "초기화",
   "filterNote": "pixiv 검색은 글자 수나 북마크 수로 거를 수 없어서 불러오면서 거릅니다. 조건이 엄격할수록 오래 걸립니다.",
   "allHiddenFilter": "조건에 맞는 소설이 없습니다",
-  "keepLooking": "조건에 맞지 않는 작품이 많아 멈췄습니다. 탭해서 계속 찾기"
+  "keepLooking": "조건에 맞지 않는 작품이 많아 멈췄습니다. 탭해서 계속 찾기",
+  "play": "재생",
+  "playFromHere": "여기서부터 재생",
+  "pause": "일시정지",
+  "playback": "이미지 재생",
+  "playerInterval": "한 장당 표시 시간",
+  "playerWaitForLoad": "로딩을 기다린 뒤 넘기기",
+  "playbackNote": "목록 위의 재생 버튼을 누르거나 작품을 길게 눌러 “여기서부터 재생”을 고르면 일러스트를 전체 화면으로 이어서 볼 수 있습니다. 기다리지 않으면 제시간에 로딩되지 않은 이미지는 건너뜁니다.",
+  "playerEnded": "모두 재생했습니다",
+  "playFromStart": "처음부터 재생",
+  "playerLoadMoreFailed": "더 불러오지 못했습니다",
+  "playerNothingPlayable": "수십 장 연속으로 로딩되지 않았습니다",
+  "zoomIn": "확대해서 보기",
+  "workDetails": "작품 상세"
 }

@@ -93,6 +93,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.illustR18Badge.addListener(_changed);
     Settings.instance.novelR18Badge.addListener(_changed);
     Settings.instance.language.addListener(_changed);
+    Settings.instance.playerInterval.addListener(_changed);
     _measure();
   }
 
@@ -106,6 +107,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.illustR18Badge.removeListener(_changed);
     Settings.instance.novelR18Badge.removeListener(_changed);
     Settings.instance.language.removeListener(_changed);
+    Settings.instance.playerInterval.removeListener(_changed);
     super.dispose();
   }
 
@@ -189,6 +191,22 @@ class _SettingsPageState extends State<SettingsPage> {
               await _measure();
             }
           }, icon: mb == current ? Icons.check_rounded : null),
+      ],
+    );
+  }
+
+  void _pickPlayerInterval() {
+    final current = Settings.instance.playerInterval.value;
+    showActionMenu(
+      context,
+      title: l10n.playerInterval,
+      items: [
+        for (final s in Settings.playerIntervalChoices)
+          ActionItem(
+            l10n.seconds(s),
+            () => Settings.instance.playerInterval.value = s,
+            icon: s == current ? Icons.check_rounded : null,
+          ),
       ],
     );
   }
@@ -312,6 +330,34 @@ class _SettingsPageState extends State<SettingsPage> {
                             activeTrackColor: Palette.accent,
                             onChanged: (v) =>
                                 Settings.instance.hideAi.value = v,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Group(
+                    title: l10n.playback,
+                    footer: l10n.playbackNote,
+                    children: [
+                      _Row(
+                        label: l10n.playerInterval,
+                        value: l10n.seconds(
+                          Settings.instance.playerInterval.value,
+                        ),
+                        onTap: _pickPlayerInterval,
+                      ),
+                      _Row(
+                        label: l10n.playerWaitForLoad,
+                        chevron: false,
+                        onTap: () => Settings.instance.playerWaitForLoad.value =
+                            !Settings.instance.playerWaitForLoad.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.playerWaitForLoad,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.playerWaitForLoad.value = v,
                           ),
                         ),
                       ),

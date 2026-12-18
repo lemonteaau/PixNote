@@ -1219,4 +1219,44 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get keepLooking => '条件に合わない作品が続いたため止めました。タップして続ける';
+
+  @override
+  String get play => '再生';
+
+  @override
+  String get playFromHere => 'ここから再生';
+
+  @override
+  String get pause => '一時停止';
+
+  @override
+  String get playback => '画像の再生';
+
+  @override
+  String get playerInterval => '1枚の表示時間';
+
+  @override
+  String get playerWaitForLoad => '読み込みを待ってから次へ';
+
+  @override
+  String get playbackNote =>
+      'リスト上の再生ボタンをタップするか、作品を長押しして「ここから再生」を選ぶと、イラストを全画面で次々に見られます。待たない場合、時間内に読み込めなかった画像は飛ばします。';
+
+  @override
+  String get playerEnded => '最後まで再生しました';
+
+  @override
+  String get playFromStart => '最初から再生';
+
+  @override
+  String get playerLoadMoreFailed => '続きを読み込めませんでした';
+
+  @override
+  String get playerNothingPlayable => '数十枚続けて読み込めませんでした';
+
+  @override
+  String get zoomIn => '拡大して見る';
+
+  @override
+  String get workDetails => '作品の詳細';
 }

@@ -1216,6 +1216,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get keepLooking => '跳过了很多不符合条件的作品，点此继续找';
+
+  @override
+  String get play => '播放';
+
+  @override
+  String get playFromHere => '从这里播放';
+
+  @override
+  String get pause => '暂停';
+
+  @override
+  String get playback => '图片播放';
+
+  @override
+  String get playerInterval => '每张停留';
+
+  @override
+  String get playerWaitForLoad => '等图片加载好再翻';
+
+  @override
+  String get playbackNote =>
+      '点列表上方的播放按钮，或长按作品选“从这里播放”，全屏连着看插画。不等加载时，到点还没加载好的图片会跳过。';
+
+  @override
+  String get playerEnded => '播完了';
+
+  @override
+  String get playFromStart => '从头播放';
+
+  @override
+  String get playerLoadMoreFailed => '没能加载更多';
+
+  @override
+  String get playerNothingPlayable => '接连几十张都没加载出来';
+
+  @override
+  String get zoomIn => '放大查看';
+
+  @override
+  String get workDetails => '作品详情';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2429,4 +2469,44 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get keepLooking => '跳過了很多不符合條件的作品，點此繼續找';
+
+  @override
+  String get play => '播放';
+
+  @override
+  String get playFromHere => '從這裡播放';
+
+  @override
+  String get pause => '暫停';
+
+  @override
+  String get playback => '圖片播放';
+
+  @override
+  String get playerInterval => '每張停留';
+
+  @override
+  String get playerWaitForLoad => '等圖片載入好再翻';
+
+  @override
+  String get playbackNote =>
+      '點列表上方的播放按鈕，或長按作品選「從這裡播放」，全螢幕連著看插畫。不等載入時，到點還沒載入好的圖片會跳過。';
+
+  @override
+  String get playerEnded => '播完了';
+
+  @override
+  String get playFromStart => '從頭播放';
+
+  @override
+  String get playerLoadMoreFailed => '沒能載入更多';
+
+  @override
+  String get playerNothingPlayable => '接連幾十張都沒載入出來';
+
+  @override
+  String get zoomIn => '放大查看';
+
+  @override
+  String get workDetails => '作品詳情';
 }

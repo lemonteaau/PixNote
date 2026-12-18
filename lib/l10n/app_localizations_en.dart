@@ -1344,4 +1344,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keepLooking =>
       'Skipped many works that don’t match. Tap to keep looking';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get playFromHere => 'Play from here';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get playback => 'Playback';
+
+  @override
+  String get playerInterval => 'Time per image';
+
+  @override
+  String get playerWaitForLoad => 'Wait for images to load';
+
+  @override
+  String get playbackNote =>
+      'Tap the play button above a list, or long-press a work and choose “Play from here”, to watch illustrations full screen one after another. Without waiting, images not loaded in time are skipped.';
+
+  @override
+  String get playerEnded => 'That’s all of them';
+
+  @override
+  String get playFromStart => 'Play from the start';
+
+  @override
+  String get playerLoadMoreFailed => 'Couldn’t load more';
+
+  @override
+  String get playerNothingPlayable => 'Dozens of images in a row didn’t load';
+
+  @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get workDetails => 'Details';
 }

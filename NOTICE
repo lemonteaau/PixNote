@@ -7,6 +7,17 @@ Portions of this software are adapted from Pixes
   - lib/api/models.dart    (from lib/network/models.dart)
   - lib/novel/markup.dart  (from lib/utils/novel_markup.dart)
 
+and from its fork (https://github.com/lemonteaau/pixes):
+
+  - lib/player/player_controller.dart
+      (from lib/foundation/slideshow/slideshow_controller.dart)
+  - lib/player/progress.dart
+      (from lib/pages/slideshow_page.dart)
+  - test/player/player_controller_test.dart
+      (from test/slideshow_test.dart)
+  - test/player/player_page_test.dart
+      (from test/slideshow_gestures_test.dart)
+
 Pixes is distributed under the following license:
 
 ---

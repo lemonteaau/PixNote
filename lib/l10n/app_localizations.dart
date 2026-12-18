@@ -2232,6 +2232,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'跳过了很多不符合条件的作品，点此继续找'**
   String get keepLooking;
+
+  /// No description provided for @play.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get play;
+
+  /// No description provided for @playFromHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'从这里播放'**
+  String get playFromHere;
+
+  /// No description provided for @pause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get pause;
+
+  /// No description provided for @playback.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片播放'**
+  String get playback;
+
+  /// No description provided for @playerInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张停留'**
+  String get playerInterval;
+
+  /// No description provided for @playerWaitForLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'等图片加载好再翻'**
+  String get playerWaitForLoad;
+
+  /// No description provided for @playbackNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'点列表上方的播放按钮，或长按作品选“从这里播放”，全屏连着看插画。不等加载时，到点还没加载好的图片会跳过。'**
+  String get playbackNote;
+
+  /// No description provided for @playerEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'播完了'**
+  String get playerEnded;
+
+  /// No description provided for @playFromStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'从头播放'**
+  String get playFromStart;
+
+  /// No description provided for @playerLoadMoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能加载更多'**
+  String get playerLoadMoreFailed;
+
+  /// No description provided for @playerNothingPlayable.
+  ///
+  /// In zh, this message translates to:
+  /// **'接连几十张都没加载出来'**
+  String get playerNothingPlayable;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大查看'**
+  String get zoomIn;
+
+  /// No description provided for @workDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品详情'**
+  String get workDetails;
 }
 
 class _AppLocalizationsDelegate

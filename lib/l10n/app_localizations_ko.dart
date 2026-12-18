@@ -1219,4 +1219,44 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get keepLooking => '조건에 맞지 않는 작품이 많아 멈췄습니다. 탭해서 계속 찾기';
+
+  @override
+  String get play => '재생';
+
+  @override
+  String get playFromHere => '여기서부터 재생';
+
+  @override
+  String get pause => '일시정지';
+
+  @override
+  String get playback => '이미지 재생';
+
+  @override
+  String get playerInterval => '한 장당 표시 시간';
+
+  @override
+  String get playerWaitForLoad => '로딩을 기다린 뒤 넘기기';
+
+  @override
+  String get playbackNote =>
+      '목록 위의 재생 버튼을 누르거나 작품을 길게 눌러 “여기서부터 재생”을 고르면 일러스트를 전체 화면으로 이어서 볼 수 있습니다. 기다리지 않으면 제시간에 로딩되지 않은 이미지는 건너뜁니다.';
+
+  @override
+  String get playerEnded => '모두 재생했습니다';
+
+  @override
+  String get playFromStart => '처음부터 재생';
+
+  @override
+  String get playerLoadMoreFailed => '더 불러오지 못했습니다';
+
+  @override
+  String get playerNothingPlayable => '수십 장 연속으로 로딩되지 않았습니다';
+
+  @override
+  String get zoomIn => '확대해서 보기';
+
+  @override
+  String get workDetails => '작품 상세';
 }

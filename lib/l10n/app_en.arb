@@ -354,5 +354,18 @@
   "filterReset": "Reset",
   "filterNote": "pixiv search can’t filter by length or bookmarks, so results are filtered as they load. Stricter filters take longer.",
   "allHiddenFilter": "No novels match your filters",
-  "keepLooking": "Skipped many works that don’t match. Tap to keep looking"
+  "keepLooking": "Skipped many works that don’t match. Tap to keep looking",
+  "play": "Play",
+  "playFromHere": "Play from here",
+  "pause": "Pause",
+  "playback": "Playback",
+  "playerInterval": "Time per image",
+  "playerWaitForLoad": "Wait for images to load",
+  "playbackNote": "Tap the play button above a list, or long-press a work and choose “Play from here”, to watch illustrations full screen one after another. Without waiting, images not loaded in time are skipped.",
+  "playerEnded": "That’s all of them",
+  "playFromStart": "Play from the start",
+  "playerLoadMoreFailed": "Couldn’t load more",
+  "playerNothingPlayable": "Dozens of images in a row didn’t load",
+  "zoomIn": "Zoom in",
+  "workDetails": "Details"
 }

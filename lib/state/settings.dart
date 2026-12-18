@@ -23,6 +23,8 @@ class Settings {
     language.addListener(_saveLanguage);
     novelMinChars.addListener(_saveNovelMinChars);
     novelMinBookmarks.addListener(_saveNovelMinBookmarks);
+    playerInterval.addListener(_savePlayerInterval);
+    playerWaitForLoad.addListener(_savePlayerWaitForLoad);
   }
   static final instance = Settings._();
 
@@ -70,6 +72,17 @@ class Settings {
   final novelMinChars = ValueNotifier<int>(0);
   final novelMinBookmarks = ValueNotifier<int>(0);
 
+  /// 图片播放: seconds each image stays on screen in the player. The
+  /// settings page offers [playerIntervalChoices]; anything from 1 to 60 is
+  /// kept.
+  static const playerIntervalChoices = [3, 5, 8, 10, 15, 30];
+  static const defaultPlayerInterval = 5;
+  final playerInterval = ValueNotifier<int>(defaultPlayerInterval);
+
+  /// 图片播放: when the time is up and the next image hasn't loaded, wait for
+  /// it (on) or skip to one that has (off).
+  final playerWaitForLoad = ValueNotifier<bool>(true);
+
   SharedPreferencesAsync? _prefs;
   bool _loading = false;
 
@@ -108,6 +121,11 @@ class Settings {
         await prefs.getInt('${_prefix}novelMinBookmarks'),
         novelMinBookmarksChoices,
       );
+      playerInterval.value = parsePlayerInterval(
+        await prefs.getInt('${_prefix}playerInterval'),
+      );
+      playerWaitForLoad.value =
+          await prefs.getBool('${_prefix}playerWaitForLoad') ?? true;
     } catch (_) {
       // No storage (tests, a broken plugin): keep the defaults.
     } finally {
@@ -187,6 +205,24 @@ class Settings {
     unawaited(_writeInt('novelMinBookmarks', novelMinBookmarks.value));
   }
 
+  void _savePlayerInterval() {
+    if (_loading) return;
+    unawaited(_writeInt('playerInterval', playerInterval.value));
+  }
+
+  void _savePlayerWaitForLoad() {
+    if (_loading) return;
+    final on = playerWaitForLoad.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}playerWaitForLoad',
+          on,
+        );
+      } catch (_) {}
+    }());
+  }
+
   Future<void> _writeInt(String key, int value) async {
     try {
       await (_prefs ??= SharedPreferencesAsync()).setInt('$_prefix$key', value);
@@ -232,6 +268,11 @@ class Settings {
   @visibleForTesting
   static int parseChoice(int? v, List<int> choices) =>
       choices.contains(v) ? v! : 0;
+
+  /// A stored interval outside 1–60 s falls back to the default.
+  @visibleForTesting
+  static int parsePlayerInterval(int? v) =>
+      v != null && v >= 1 && v <= 60 ? v : defaultPlayerInterval;
 
   /// `FF8E00`, `#ff8e00`, `F80` (CSS shorthand) or `0xFFFF8E00` → an opaque
   /// colour; anything else → null.
