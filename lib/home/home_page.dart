@@ -12,6 +12,7 @@ import '../app/theme.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../me/login_page.dart';
+import '../player/play_button.dart';
 import '../state/session.dart';
 import '../l10n/l10n.dart';
 
@@ -502,6 +503,32 @@ class _ChannelRow extends StatelessWidget {
       for (var i = 0; i < values.length; i++)
         if (values[i].group == group) i,
     ];
+    final channel = values[current];
+    // Illustration channels can be played full screen, one after another.
+    final playable =
+        channel.group == 0 ||
+        channel == HomeChannel.followAll ||
+        channel == HomeChannel.followIllust;
+    return Row(
+      children: [
+        Expanded(child: _channels(context, values, items, group)),
+        PlayFeedButton(
+          key: ValueKey(channel),
+          feed: playable ? HomeFeeds.instance.of(channel) : null,
+          size: 22,
+          padding: const EdgeInsets.all(6),
+        ),
+        if (playable) const SizedBox(width: 6),
+      ],
+    );
+  }
+
+  Widget _channels(
+    BuildContext context,
+    List<HomeChannel> values,
+    List<int> items,
+    int group,
+  ) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 150),
       child: ListView(

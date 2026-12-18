@@ -17,6 +17,7 @@ import 'cards.dart';
 import 'feed.dart';
 import 'work_menu.dart';
 import '../l10n/l10n.dart';
+import '../player/player_page.dart';
 
 /// The two-column (more on wide windows) waterfall every channel uses (§4).
 /// Novel-only lists ([novelList]) are rows instead: a cover is too small a
@@ -236,7 +237,11 @@ class _WaterfallState extends State<Waterfall> {
           illust: illust,
           heroTag: tag,
           onTap: () => openIllust(context, illust, heroTag: tag),
-          onLongPress: () => showWorkMenu(context, w),
+          onLongPress: () => showWorkMenu(
+            context,
+            w,
+            onPlay: () => openPlayer(context, widget.feed, startId: illust.id),
+          ),
         );
       case NovelWork(:final novel) when widget.novelList:
         final tag = '${widget.heroPrefix}/n${novel.id}';

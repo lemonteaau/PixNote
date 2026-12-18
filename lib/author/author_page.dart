@@ -17,6 +17,7 @@ import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../feed/work_menu.dart' show openInBrowser;
 import '../image/pixiv_image.dart';
+import '../player/play_button.dart';
 import '../state/bookmarks.dart';
 import '../state/session.dart';
 import '../widgets/action_menu.dart';
@@ -85,6 +86,9 @@ class _AuthorPageState extends State<AuthorPage> {
   final _barT = ValueNotifier<double>(0);
   final _pill = ValueNotifier<bool>(false);
   final _over = ValueNotifier<double>(0);
+
+  /// What ▶ in the top bar plays: the tab on screen, unless it is novels.
+  final _playFeed = ValueNotifier<Feed<Work>?>(null);
   final _headerKey = GlobalKey();
   final _followKey = GlobalKey();
 
@@ -107,6 +111,7 @@ class _AuthorPageState extends State<AuthorPage> {
   void initState() {
     super.initState();
     _outer.addListener(_onScroll);
+    _playFeed.value = _feed(_active);
     final target = widget.fromIllustId;
     if (target != null) {
       // Look for the work in both illust lists from the start.
@@ -133,6 +138,7 @@ class _AuthorPageState extends State<AuthorPage> {
     _pager.dispose();
     _barT.dispose();
     _pill.dispose();
+    _playFeed.dispose();
     _over.dispose();
     super.dispose();
   }
@@ -213,6 +219,7 @@ class _AuthorPageState extends State<AuthorPage> {
   void _setActive(_Kind k) {
     if (k == _active) return;
     _active = k;
+    _playFeed.value = k == _Kind.novel ? null : _feed(k);
     // Detach the old list from the nested scroll before attaching the new.
     for (final e in _scroll.entries) {
       if (e.key != k) e.value.active = false;
@@ -479,6 +486,7 @@ class _AuthorPageState extends State<AuthorPage> {
               pill: _pill,
               showFollow: !_isSelf,
               onMore: _more,
+              playFeed: _playFeed,
             ),
           ),
           _chip(mq.padding.bottom),
@@ -1139,6 +1147,7 @@ class _TopBar extends StatelessWidget {
     required this.pill,
     required this.showFollow,
     required this.onMore,
+    required this.playFeed,
   });
 
   final double height;
@@ -1147,6 +1156,7 @@ class _TopBar extends StatelessWidget {
   final ValueListenable<bool> pill;
   final bool showFollow;
   final VoidCallback onMore;
+  final ValueListenable<Feed<Work>?> playFeed;
 
   @override
   Widget build(BuildContext context) {
@@ -1213,6 +1223,11 @@ class _TopBar extends StatelessWidget {
                     ),
                     child: FollowButton(author: author, height: 26),
                   ),
+                ValueListenableBuilder<Feed<Work>?>(
+                  valueListenable: playFeed,
+                  builder: (context, feed, _) =>
+                      PlayFeedButton(feed: feed, size: 22, color: fg),
+                ),
                 IconButton(
                   tooltip: l10n.more,
                   onPressed: onMore,

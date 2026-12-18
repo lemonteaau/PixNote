@@ -9,6 +9,7 @@ import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../l10n/l10n.dart';
 import 'novel_filter.dart';
+import '../player/play_button.dart';
 import '../state/settings.dart';
 
 /// The two result lists for one word.
@@ -60,6 +61,13 @@ class _SearchResultsState extends State<SearchResults> {
 
   static List<String> get _labels => [l10n.illusts, l10n.novels];
 
+  double _page() {
+    if (_pager.hasClients && _pager.position.haveDimensions) {
+      return _pager.page ?? _pager.initialPage.toDouble();
+    }
+    return _pager.initialPage.toDouble();
+  }
+
   @override
   void dispose() {
     _pager.dispose();
@@ -87,6 +95,29 @@ class _SearchResultsState extends State<SearchResults> {
                   i,
                   duration: Motion.channelTap,
                   curve: Curves.easeInOut,
+                ),
+              ),
+              // ▶ on 插画, 筛选 on 小说: one fades into the other.
+              Positioned(
+                right: 4,
+                top: 0,
+                bottom: 0,
+                child: AnimatedBuilder(
+                  animation: _pager,
+                  builder: (context, child) {
+                    final t = _page().clamp(0.0, 1.0);
+                    return IgnorePointer(
+                      ignoring: t >= 0.5,
+                      child: Opacity(opacity: 1 - t, child: child),
+                    );
+                  },
+                  child: Center(
+                    child: PlayFeedButton(
+                      feed: widget.feeds.illusts,
+                      size: 21,
+                      padding: const EdgeInsets.all(6),
+                    ),
+                  ),
                 ),
               ),
               Positioned(

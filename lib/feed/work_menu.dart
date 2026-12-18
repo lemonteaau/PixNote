@@ -29,8 +29,10 @@ Future<void> openInBrowser(String url) async {
 }
 
 /// Long-press / right-click menu for a card (§4).
-/// Blocking authors / tags and saving originals come later.
-Future<void> showWorkMenu(BuildContext context, Work work) async {
+/// Blocking authors / tags and saving originals come later. [onPlay], for
+/// an illustration in a feed, starts the player from it.
+Future<void> showWorkMenu(BuildContext context, Work work,
+    {VoidCallback? onPlay}) async {
   HapticFeedback.mediumImpact();
   final (title, author, bookmarked, toggle) = switch (work) {
     IllustWork(:final illust) => (
@@ -49,6 +51,9 @@ Future<void> showWorkMenu(BuildContext context, Work work) async {
   await showActionMenu(context, title: title, items: [
     ActionItem(bookmarked ? l10n.unbookmark : l10n.bookmark, () => toggle(),
         icon: bookmarked ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+    if (onPlay != null && work is IllustWork)
+      ActionItem(l10n.playFromHere, onPlay,
+          icon: Icons.play_circle_outline_rounded),
     ActionItem(l10n.viewAuthor(author.name),
         () => pushPage(context, (_) => AuthorPage(author: author)),
         icon: Icons.person_outline_rounded),

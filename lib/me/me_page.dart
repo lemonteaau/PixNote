@@ -16,6 +16,7 @@ import '../author/author_page.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../image/pixiv_image.dart';
+import '../player/play_button.dart';
 import '../state/history.dart';
 import '../state/session.dart';
 import '../widgets/format.dart';
@@ -114,6 +115,9 @@ class _MeViewState extends State<_MeView> {
   final _pager = PageController();
   int _current = 0;
 
+  /// What ▶ in the top bar plays: the illustration tabs.
+  final _playFeed = ValueNotifier<Feed<Work>?>(null);
+
   /// How far the header has slid up (0 … [_collapse]).
   final _shift = ValueNotifier<double>(0);
 
@@ -149,6 +153,7 @@ class _MeViewState extends State<_MeView> {
         _PagedController(() => _shift.value)..addListener(_recompute),
     ];
     _pager.addListener(_recompute);
+    _syncPlayFeed();
     _collapse = _signedIn ? 106 : 112;
     History.instance.items.addListener(_onHistory);
     _loadDetail();
@@ -176,7 +181,15 @@ class _MeViewState extends State<_MeView> {
       f.dispose();
     }
     _shift.dispose();
+    _playFeed.dispose();
     super.dispose();
+  }
+
+  void _syncPlayFeed() {
+    final k = _kinds[_current];
+    _playFeed.value = k == _Kind.illusts || k == _Kind.illustHistory
+        ? _feeds[_current]
+        : null;
   }
 
   Feed<Work> _createFeed(_Kind k) {
@@ -354,6 +367,7 @@ class _MeViewState extends State<_MeView> {
 
   void _onPageChanged(int i) {
     _current = i;
+    _syncPlayFeed();
     if (_kinds[i].isHistory) _applyHistory();
   }
 
@@ -514,6 +528,7 @@ class _MeViewState extends State<_MeView> {
                     hPad: hPad,
                     account: widget.account,
                     onSettings: _openSettings,
+                    playFeed: _playFeed,
                   ),
                 ),
               ),
@@ -631,6 +646,7 @@ class _TopBar extends StatelessWidget {
     required this.hPad,
     required this.account,
     required this.onSettings,
+    required this.playFeed,
   });
 
   final ValueListenable<double> shift;
@@ -638,6 +654,7 @@ class _TopBar extends StatelessWidget {
   final double hPad;
   final Account? account;
   final VoidCallback onSettings;
+  final ValueListenable<Feed<Work>?> playFeed;
 
   @override
   Widget build(BuildContext context) {
@@ -684,6 +701,17 @@ class _TopBar extends StatelessWidget {
               return Opacity(opacity: t, child: t == 0 ? null : child);
             },
             child: Align(alignment: Alignment.centerLeft, child: title),
+          ),
+        ),
+        ValueListenableBuilder<Feed<Work>?>(
+          valueListenable: playFeed,
+          builder: (context, feed, _) => PlayFeedButton(
+            feed: feed,
+            builder: (onPressed) => BarIconButton(
+              icon: Icons.play_circle_outline_rounded,
+              semanticLabel: l10n.play,
+              onTap: onPressed,
+            ),
           ),
         ),
         BarIconButton(
