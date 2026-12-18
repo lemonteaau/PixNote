@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +10,7 @@ import '../app/physics.dart';
 import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import 'carousel.dart';
+import 'pager_controls.dart';
 import 'ugoira_view.dart';
 
 /// Full-screen image viewer (§10): black, Hero from the carousel page
@@ -16,6 +18,9 @@ import 'ugoira_view.dart';
 /// (image follows the finger and shrinks to max(0.26, 1 − d/340), the black
 /// fades as 1 − (d/400)²; past 120 or 800/s it flies back, otherwise snaps
 /// back). Single tap closes. ←/→ and PageUp/PageDown turn pages on desktop.
+/// A mouse drags the pages sideways, turns them with the sideways wheel
+/// (the up / down wheel zooms) and gets arrow buttons while it hovers; when
+/// the image is zoomed in a drag pans it instead.
 Future<void> openViewer(
   BuildContext context, {
   required Illust illust,
@@ -87,6 +92,7 @@ class _Viewer extends StatefulWidget {
 
 class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
   late final _pc = PageController(initialPage: widget.route.initialPage);
+  late final _controls = PagerControls(_pc);
   late int _page = widget.route.initialPage;
   bool _zoomed = false;
 
@@ -122,6 +128,7 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _restoreChrome();
     _snap.dispose();
+    _controls.dispose();
     _pc.dispose();
     super.dispose();
   }
@@ -150,15 +157,18 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
     return false;
   }
 
-  void _go(int d) {
-    final t = (_page + d).clamp(0, _count - 1);
-    if (t == _page) return;
-    _pc.animateToPage(
-      t,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
+  void _go(int d) => _controls.turn(_page, _count, d);
+
+  /// The up / down wheel zooms ([InteractiveViewer]), so only the sideways
+  /// wheel turns pages here.
+  void _wheel(PointerSignalEvent e) => _controls.wheel(
+    e,
+    page: _page,
+    count: _count,
+    vertical: false,
+    shift: false,
+    onTurn: _go,
+  );
 
   void _close() {
     if (_closing) return;
@@ -213,7 +223,12 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
       pageSnapping: false,
       itemCount: _count,
       onPageChanged: (p) {
-        setState(() => _page = p);
+        // A page comes in at 1×, also when it was turned with a key or an
+        // arrow while the last one was zoomed.
+        setState(() {
+          _page = p;
+          _zoomed = false;
+        });
         route.onPageChanged?.call(p);
       },
       itemBuilder: (context, p) => _ViewerPage(
@@ -225,6 +240,13 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
           if (z != _zoomed) setState(() => _zoomed = z);
         },
         onTap: _close,
+        current: p == _page,
+        // With Flutter's precise-pointer slop, under the InteractiveViewer's
+        // own pan slop (2 px), which would otherwise take every mouse drag.
+        mouseDrag: _count > 1
+            ? _controls.mouseDrag()
+            : const <Type, GestureRecognizerFactory>{},
+        onWheel: _wheel,
         transform: p == _page
             ? (Matrix4.identity()
                 ..translateByDouble(_drag.dx, _drag.dy, 0, 1)
@@ -248,11 +270,18 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
               ),
             ),
           ),
-          GestureDetector(
-            onVerticalDragStart: _zoomed ? null : _onDragStart,
-            onVerticalDragUpdate: _zoomed ? null : _onDragUpdate,
-            onVerticalDragEnd: _zoomed ? null : _onDragEnd,
-            child: pager,
+          PagerArrows(
+            page: _page,
+            count: _count,
+            onTurn: _go,
+            hidden: !chromeVisible,
+            opacity: route.animation!,
+            child: GestureDetector(
+              onVerticalDragStart: _zoomed ? null : _onDragStart,
+              onVerticalDragUpdate: _zoomed ? null : _onDragUpdate,
+              onVerticalDragEnd: _zoomed ? null : _onDragEnd,
+              child: pager,
+            ),
           ),
           // Close button and page number.
           Positioned(
@@ -321,6 +350,9 @@ class _ViewerPage extends StatefulWidget {
     required this.size,
     required this.onZoomChanged,
     required this.onTap,
+    required this.current,
+    required this.mouseDrag,
+    required this.onWheel,
     this.transform,
   });
 
@@ -330,6 +362,14 @@ class _ViewerPage extends StatefulWidget {
   final Size size;
   final ValueChanged<bool> onZoomChanged;
   final VoidCallback onTap;
+
+  /// The page the viewer is on.
+  final bool current;
+
+  /// Mouse page turns ([PagerControls]), at 1× only: zoomed in, a mouse drag
+  /// pans the image.
+  final Map<Type, GestureRecognizerFactory> mouseDrag;
+  final ValueChanged<PointerSignalEvent> onWheel;
 
   /// Drag-to-close transform (only on the current page).
   final Matrix4? transform;
@@ -350,6 +390,9 @@ class _ViewerPageState extends State<_ViewerPage>
   bool _zoomed = false;
   bool _wantOriginal = false;
 
+  /// Zoom changes the viewer is not told about.
+  bool _quiet = false;
+
   @override
   void initState() {
     super.initState();
@@ -358,6 +401,19 @@ class _ViewerPageState extends State<_ViewerPage>
       final t = _zoomTween;
       if (t != null) _tc.value = t.value;
     });
+  }
+
+  @override
+  void didUpdateWidget(_ViewerPage old) {
+    super.didUpdateWidget(old);
+    // Turned away from while zoomed in (a key, an arrow): back to 1×. The
+    // viewer already takes the new page to be at 1×.
+    if (old.current && !widget.current && _zoomed) {
+      _zoomAnim.stop();
+      _quiet = true;
+      _tc.value = Matrix4.identity();
+      _quiet = false;
+    }
   }
 
   @override
@@ -372,7 +428,7 @@ class _ViewerPageState extends State<_ViewerPage>
     final z = s > 1.01;
     if (z != _zoomed) {
       _zoomed = z;
-      widget.onZoomChanged(z);
+      if (!_quiet) widget.onZoomChanged(z);
     }
     if (s > 1.6 && !_wantOriginal) setState(() => _wantOriginal = true);
   }
@@ -460,7 +516,24 @@ class _ViewerPageState extends State<_ViewerPage>
         maxScale: 4,
         panEnabled: _zoomed,
         clipBehavior: Clip.none,
-        child: SizedBox(width: size.width, height: size.height, child: image),
+        // Inside the InteractiveViewer, so a mouse drag is a page turn
+        // before the viewer's own pan / zoom can claim it, and the sideways
+        // wheel turns pages before the pager nudges.
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerSignal: _zoomed ? null : widget.onWheel,
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: _zoomed
+                ? const <Type, GestureRecognizerFactory>{}
+                : widget.mouseDrag,
+            child: SizedBox(
+              width: size.width,
+              height: size.height,
+              child: image,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -12,19 +12,13 @@ import '../app/theme.dart';
 import '../image/pixiv_image.dart';
 import '../widgets/heart.dart';
 import 'detail_route.dart';
+import 'pager_controls.dart';
 import 'ugoira_view.dart';
 
 /// Hero tag of page [i] of a work whose card tag is [heroTag]. Page 0 shares
 /// the card's tag so the card → detail zoom lands on it.
 String pageHeroTag(String heroTag, int i) => i == 0 ? heroTag : '$heroTag/p$i';
 
-/// The multi-page image carousel (§8 多页作品).
-///
-/// The pager has no drag recognizer of its own: the detail route's
-/// full-screen horizontal drag decides first whether a sideways drag is a
-/// back swipe or a page turn (first page + rightwards = back), and hands
-/// page turns to this pager through [SideDragClaimer]. Pages snap on
-/// `carouselSpring`; a flick over 300/s turns the page.
 /// The phone carousel's box for a first page of [aspect] (height / width):
 /// full width, as tall as the image, but no shorter than 3:4 and no taller
 /// than [maxHeight], the room between the top bar and the action bar. A long
@@ -42,6 +36,17 @@ String pageHeroTag(String heroTag, int i) => i == 0 ? heroTag : '$heroTag/p$i';
   return (size: Size(width, math.max(h, minH)), fillsView: false);
 }
 
+/// The multi-page image carousel (§8 多页作品).
+///
+/// The pager has no drag recognizer of its own: the detail route's
+/// full-screen horizontal drag decides first whether a sideways drag is a
+/// back swipe or a page turn (first page + rightwards = back), and hands
+/// page turns to this pager through [SideDragClaimer]. Pages snap on
+/// `carouselSpring`; a flick over 300/s turns the page.
+///
+/// That drag is for touch, pens and trackpads. A mouse drags the pages
+/// itself (never back), turns them with the wheel, and gets arrow buttons
+/// while it is over the carousel ([PagerControls], [PagerArrows]).
 class IllustCarousel extends StatefulWidget {
   const IllustCarousel({
     super.key,
@@ -52,6 +57,7 @@ class IllustCarousel extends StatefulWidget {
     this.onTapPage,
     this.onDoubleTap,
     this.showDots = true,
+    this.alwaysShowArrows = false,
   });
 
   final Illust illust;
@@ -71,6 +77,10 @@ class IllustCarousel extends StatefulWidget {
   final ValueChanged<Offset>? onDoubleTap;
   final bool showDots;
 
+  /// Previous / next buttons without a mouse over the carousel too (the
+  /// wide panel); otherwise they only come with a mouse.
+  final bool alwaysShowArrows;
+
   @override
   State<IllustCarousel> createState() => IllustCarouselState();
 }
@@ -78,12 +88,18 @@ class IllustCarousel extends StatefulWidget {
 class IllustCarouselState extends State<IllustCarousel>
     implements SideDragClaimer {
   final _pc = PageController();
+  late final _controls = PagerControls(_pc);
   final page = ValueNotifier<int>(0);
   final _chip = ValueNotifier<bool>(false);
   Timer? _chipTimer;
   DetailScope? _scope;
   Offset _doubleTapAt = Offset.zero;
   final _hearts = GlobalKey<HeartBurstLayerState>();
+
+  /// The plain mouse wheel turns pages: no vertical scroll view around the
+  /// carousel wants it (the wide panel). In the phone layout the wheel
+  /// scrolls the page; sideways and shift + wheel still turn pages.
+  bool _wheelPages = true;
 
   int get _count => math.max(1, widget.illust.pages.length);
 
@@ -96,12 +112,14 @@ class IllustCarouselState extends State<IllustCarousel>
       _scope = s;
       s?.addClaimer(this);
     }
+    _wheelPages = Scrollable.maybeOf(context, axis: Axis.vertical) == null;
   }
 
   @override
   void dispose() {
     _scope?.removeClaimer(this);
     _chipTimer?.cancel();
+    _controls.dispose();
     _pc.dispose();
     page.dispose();
     _chip.dispose();
@@ -122,17 +140,10 @@ class IllustCarouselState extends State<IllustCarousel>
     return _pc.position.drag(start, () {});
   }
 
-  /// Keyboard / arrow buttons.
+  /// Keyboard, arrow buttons and the mouse wheel.
   void go(int delta) {
-    if (!_pc.hasClients) return;
-    final target = (page.value + delta).clamp(0, _count - 1);
-    if (target == page.value) return;
+    if (!_controls.turn(page.value, _count, delta)) return;
     _showChip();
-    _pc.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
     _hideChipLater();
   }
 
@@ -178,9 +189,16 @@ class IllustCarouselState extends State<IllustCarousel>
       },
       child: pager,
     );
+    pager = RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: _count > 1
+          ? _controls.mouseDrag(slop: Motion.mousePageSlop)
+          : const <Type, GestureRecognizerFactory>{},
+      child: pager,
+    );
 
     final multi = i.pageCount > 1 || _count > 1;
-    return SizedBox(
+    final body = SizedBox(
       width: size.width,
       height: size.height,
       child: Listener(
@@ -190,6 +208,13 @@ class IllustCarouselState extends State<IllustCarousel>
         onPointerUp: (_) {
           if (multi) _hideChipLater();
         },
+        onPointerSignal: (e) => _controls.wheel(
+          e,
+          page: page.value,
+          count: _count,
+          vertical: _wheelPages,
+          onTurn: go,
+        ),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTapPage == null
@@ -228,6 +253,17 @@ class IllustCarouselState extends State<IllustCarousel>
             ],
           ),
         ),
+      ),
+    );
+    return ValueListenableBuilder<int>(
+      valueListenable: page,
+      child: body,
+      builder: (context, p, body) => PagerArrows(
+        page: p,
+        count: _count,
+        always: widget.alwaysShowArrows,
+        onTurn: go,
+        child: body!,
       ),
     );
   }
@@ -296,8 +332,9 @@ class IllustCarouselState extends State<IllustCarousel>
   }
 }
 
-/// No drag recognizer (drags arrive through [SideDragClaimer]); spring
-/// snapping with the carousel's numbers.
+/// No drag recognizer and no wheel (drags arrive through [SideDragClaimer],
+/// a mouse goes through [PagerControls]); spring snapping with the
+/// carousel's numbers.
 class _CarouselPhysics extends SpringPagePhysics {
   const _CarouselPhysics({super.parent})
     : super(pageSpring: Motion.carouselSpring);

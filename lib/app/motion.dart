@@ -39,6 +39,11 @@ abstract final class Motion {
   static const pageChipOut = Duration(milliseconds: 180);
   static const pageChipHold = Duration(seconds: 2);
 
+  /// An image pager turned by its arrow buttons, the keyboard or the mouse
+  /// wheel (a drag settles on `carouselSpring` instead).
+  static const pageTurn = Duration(milliseconds: 300);
+  static const pageTurnCurve = Curves.easeInOut;
+
   static const channelTap = Duration(milliseconds: 300);
 
   static const pushPage = Duration(milliseconds: 220);
@@ -85,6 +90,15 @@ abstract final class Motion {
   static const longPress = Duration(milliseconds: 400);
   static const viewerCloseDistance = 120.0;
   static const viewerCloseVelocity = 800.0;
+
+  /// Mouse wheel notches closer together than this are one flick, and a
+  /// flick turns an image pager by one page.
+  static const wheelFlickGap = Duration(milliseconds: 200);
+
+  /// How far a mouse moves sideways with the button down before it drags a
+  /// carousel's pages: a click that wobbles a little (a touchpad pressed
+  /// down) is still a tap.
+  static const mousePageSlop = 6.0;
 
   /// Load the next page when less than this many viewports remain below.
   static const loadMoreViewports = 1.5;

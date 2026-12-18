@@ -21,6 +21,7 @@ import '../search/open_search.dart';
 import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
+import '../widgets/circle_button.dart';
 import '../widgets/format.dart';
 import '../widgets/heart.dart';
 import '../widgets/toast.dart';
@@ -483,35 +484,17 @@ class _IllustPageState extends State<IllustPage> {
                           size: artSize,
                           fitAll: true,
                           onTapPage: _openViewer,
+                          alwaysShowArrows: true,
                         ),
                       ),
                       Positioned(
                         top: 16,
                         left: 16,
-                        child: _CircleButton(
+                        child: CircleButton(
                           icon: Icons.close_rounded,
                           onTap: _close,
                         ),
                       ),
-                      if (math.max(_illust.pages.length, _illust.pageCount) >
-                          1) ...[
-                        Positioned(
-                          left: 16,
-                          top: artSize.height / 2 - 20,
-                          child: _CircleButton(
-                            icon: Icons.chevron_left_rounded,
-                            onTap: () => _carousel.currentState?.go(-1),
-                          ),
-                        ),
-                        Positioned(
-                          right: 16,
-                          top: artSize.height / 2 - 20,
-                          child: _CircleButton(
-                            icon: Icons.chevron_right_rounded,
-                            onTap: () => _carousel.currentState?.go(1),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -1119,31 +1102,6 @@ class _ActionBar extends StatelessWidget {
           () => copyWorkLink(IllustWork(illust)),
         ),
       ],
-    );
-  }
-}
-
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.onTap});
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.35),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: Colors.white, size: 24),
-        ),
-      ),
     );
   }
 }
