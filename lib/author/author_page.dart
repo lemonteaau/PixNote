@@ -13,6 +13,7 @@ import '../app/physics.dart';
 import '../app/theme.dart';
 import '../detail/illust_page.dart' show FollowButton;
 import '../feed/cards.dart';
+import '../state/settings.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
 import '../feed/work_menu.dart' show openInBrowser;
@@ -403,11 +404,14 @@ class _AuthorPageState extends State<AuthorPage> {
       for (var j = 1; j < cols; j++) {
         if (heights[j] < heights[c]) c = j;
       }
-      final aspect = switch (work) {
-        IllustWork(:final illust) => cardAspect(illust),
-        NovelWork(:final novel) => novelAspect(novel),
+      final (aspect, textH) = switch (work) {
+        IllustWork(:final illust) => (
+          cardAspect(illust),
+          IllustCard.textHeight(Settings.instance.illustCardText.value),
+        ),
+        NovelWork(:final novel) => (novelAspect(novel), Sizes.cardTextHeight),
       };
-      final cardH = cardW * aspect + Sizes.cardTextHeight;
+      final cardH = cardW * aspect + textH;
       if (work is IllustWork && work.id == id) {
         return (_tabsHeight + gap + heights[c], cardH);
       }

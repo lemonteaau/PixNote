@@ -976,6 +976,42 @@ abstract class AppLocalizations {
   /// **'失效作品指已删除、设为非公开或仅好友可见的作品。开启后所有列表都不显示它们，包括“我的”里的收藏。'**
   String get hideUnavailableNote;
 
+  /// No description provided for @illustCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'插画卡片'**
+  String get illustCards;
+
+  /// No description provided for @cardText.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片文字'**
+  String get cardText;
+
+  /// No description provided for @cardTextAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整'**
+  String get cardTextAll;
+
+  /// No description provided for @cardTextNoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'无标题'**
+  String get cardTextNoTitle;
+
+  /// No description provided for @cardTextNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'纯图片'**
+  String get cardTextNone;
+
+  /// No description provided for @illustCardsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'插画和漫画在列表里的卡片。「无标题」只隐藏标题，「纯图片」连作者和收藏数也不显示，只剩图片；长按卡片仍能收藏。小说卡片不受影响。'**
+  String get illustCardsNote;
+
   /// No description provided for @ratingBadges.
   ///
   /// In zh, this message translates to:

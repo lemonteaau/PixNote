@@ -145,17 +145,32 @@ class IllustCard extends StatelessWidget {
               ],
             ),
           ),
-          _CardText(
-            title: i.title,
-            author: i.author,
-            bookmarks: i.totalBookmarks,
-            bookmarked: Toggles.instance.illust(i.id, i.isBookmarked),
-            compact: compact,
+          ValueListenableBuilder<CardText>(
+            valueListenable: Settings.instance.illustCardText,
+            builder: (context, text, _) => text == CardText.none
+                ? const SizedBox.shrink()
+                : _CardText(
+                    title: text == CardText.noTitle ? '' : i.title,
+                    author: i.author,
+                    bookmarks: i.totalBookmarks,
+                    bookmarked: Toggles.instance.illust(i.id, i.isBookmarked),
+                    compact: compact,
+                    tight: text == CardText.noTitle,
+                  ),
           ),
         ],
       ),
     );
   }
+
+  /// Height of the text under an illustration card's picture, for working
+  /// out where a card sits before it is laid out.
+  static double textHeight(CardText t) => switch (t) {
+    CardText.all => Sizes.cardTextHeight,
+    // Top padding, the 17 pt author row, bottom padding.
+    CardText.noTitle => 8.5 + 17 + 10,
+    CardText.none => 0,
+  };
 
   Widget _badges(Illust i) {
     final pills = <Widget>[
@@ -247,6 +262,7 @@ class _CardText extends StatelessWidget {
     required this.bookmarked,
     this.meta,
     this.compact = false,
+    this.tight = false,
   });
 
   final String title;
@@ -255,6 +271,9 @@ class _CardText extends StatelessWidget {
   final ValueNotifier<bool> bookmarked;
   final String? meta;
   final bool compact;
+
+  /// Only the author row: no gap above it where the title would be.
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +309,7 @@ class _CardText extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8.5),
+          if (!tight) const SizedBox(height: 8.5),
           Row(
             children: [
               ClipOval(

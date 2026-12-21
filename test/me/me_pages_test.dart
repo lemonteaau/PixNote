@@ -83,6 +83,14 @@ void main() {
     Settings.instance.hideUnavailable.value = false;
     await t.pumpAndSettle();
 
+    // 插画卡片 → 纯图片.
+    await t.scrollUntilVisible(find.text('纯图片'), 200, scrollable: list);
+    await t.tap(find.text('纯图片'));
+    await t.pumpAndSettle();
+    expect(Settings.instance.illustCardText.value, CardText.none);
+    Settings.instance.illustCardText.value = CardText.all;
+    await t.pumpAndSettle();
+
     // Rating pills: the illustration row's 仅 R-18G.
     await t.scrollUntilVisible(
       find.text('仅 R-18G').first,

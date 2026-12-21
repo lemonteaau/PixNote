@@ -379,6 +379,20 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   _Group(
+                    title: l10n.illustCards,
+                    footer: l10n.illustCardsNote,
+                    children: [
+                      _Row(
+                        label: l10n.cardText,
+                        trailing: _CardTextPicker(
+                          value: Settings.instance.illustCardText.value,
+                          onChanged: (c) =>
+                              Settings.instance.illustCardText.value = c,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Group(
                     title: l10n.ratingBadges,
                     footer: l10n.ratingBadgesNote,
                     children: [
@@ -711,6 +725,35 @@ class _BadgePicker extends StatelessWidget {
           child: Text(l10n.badgeR18gOnly, style: style()),
         ),
         R18Badge.none: Text(l10n.badgeNone, style: style()),
+      },
+    );
+  }
+}
+
+class _CardTextPicker extends StatelessWidget {
+  const _CardTextPicker({required this.value, required this.onChanged});
+  final CardText value;
+  final ValueChanged<CardText> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Text(
+        t,
+        style: TextStyle(fontSize: 13, color: Palette.text(context, 0)),
+      ),
+    );
+    return CupertinoSlidingSegmentedControl<CardText>(
+      proportionalWidth: true,
+      groupValue: value,
+      onValueChanged: (c) {
+        if (c != null) onChanged(c);
+      },
+      children: {
+        CardText.all: label(l10n.cardTextAll),
+        CardText.noTitle: label(l10n.cardTextNoTitle),
+        CardText.none: label(l10n.cardTextNone),
       },
     );
   }

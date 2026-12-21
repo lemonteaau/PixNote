@@ -20,6 +20,7 @@ class Settings {
     novelR18Badge.addListener(_saveNovelR18Badge);
     hideAi.addListener(_saveHideAi);
     hideUnavailable.addListener(_saveHideUnavailable);
+    illustCardText.addListener(_saveIllustCardText);
     autoCheckUpdates.addListener(_saveAutoCheckUpdates);
     language.addListener(_saveLanguage);
     novelMinChars.addListener(_saveNovelMinChars);
@@ -61,6 +62,10 @@ class Settings {
   /// bookmarks included, leaves out works Pixiv no longer shows
   /// (`hidesUnavailable` in feed.dart).
   final hideUnavailable = ValueNotifier<bool>(false);
+
+  /// Settings → 插画卡片: how much text an illustration card shows under
+  /// its picture. [CardText.none] makes a feed pure pictures.
+  final illustCardText = ValueNotifier<CardText>(CardText.all);
 
   /// Settings → 关于 → 自动检查更新; on by default. `UpdateChecker.autoCheck`
   /// reads it at start-up.
@@ -116,6 +121,9 @@ class Settings {
       hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
       hideUnavailable.value =
           await prefs.getBool('${_prefix}hideUnavailable') ?? false;
+      illustCardText.value = CardText.parse(
+        await prefs.getString('${_prefix}illustCardText'),
+      );
       autoCheckUpdates.value =
           await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
       language.value = AppLanguage.parse(
@@ -255,6 +263,11 @@ class Settings {
     unawaited(_write('language', language.value.name));
   }
 
+  void _saveIllustCardText() {
+    if (_loading) return;
+    unawaited(_write('illustCardText', illustCardText.value.name));
+  }
+
   void _saveIllustR18Badge() {
     if (_loading) return;
     unawaited(_write('illustR18Badge', illustR18Badge.value.name));
@@ -311,6 +324,21 @@ class Settings {
   /// `FF8E00`.
   static String hexOf(Color c) =>
       (c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+}
+
+/// What an illustration card shows under its picture.
+enum CardText {
+  /// Title, author and bookmarks.
+  all,
+
+  /// Author and bookmarks.
+  noTitle,
+
+  /// Nothing: the picture alone.
+  none;
+
+  static CardText parse(String? v) =>
+      values.firstWhere((c) => c.name == v, orElse: () => all);
 }
 
 /// Which rating pills a feed card shows.

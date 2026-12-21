@@ -484,6 +484,25 @@ class AppLocalizationsKo extends AppLocalizations {
       '삭제됐거나 비공개, 마이픽 한정으로 바뀐 작품이에요. 켜면 마이의 북마크를 포함한 모든 목록에서 보여 주지 않아요.';
 
   @override
+  String get illustCards => '일러스트 카드';
+
+  @override
+  String get cardText => '카드 글자';
+
+  @override
+  String get cardTextAll => '전체';
+
+  @override
+  String get cardTextNoTitle => '제목 없이';
+
+  @override
+  String get cardTextNone => '이미지만';
+
+  @override
+  String get illustCardsNote =>
+      '목록에 보이는 일러스트·만화 카드예요. \'제목 없이\'는 제목만 숨기고, \'이미지만\'은 작가와 북마크 수도 숨겨 이미지만 남겨요. 카드를 길게 눌러 북마크할 수 있어요. 소설 카드에는 영향이 없어요.';
+
+  @override
   String get ratingBadges => '카드의 연령 제한 배지';
 
   @override

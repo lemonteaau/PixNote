@@ -483,6 +483,25 @@ class AppLocalizationsJa extends AppLocalizations {
       '削除・非公開・マイピク限定になった作品です。オンにすると、マイページのブックマークを含むすべての一覧に表示しません。';
 
   @override
+  String get illustCards => 'イラストカード';
+
+  @override
+  String get cardText => 'カードの文字';
+
+  @override
+  String get cardTextAll => 'すべて';
+
+  @override
+  String get cardTextNoTitle => 'タイトルなし';
+
+  @override
+  String get cardTextNone => '画像のみ';
+
+  @override
+  String get illustCardsNote =>
+      '一覧に表示されるイラスト・マンガのカードです。「タイトルなし」はタイトルだけを隠し、「画像のみ」は作者とブックマーク数も隠して画像だけにします。長押しでブックマークできます。小説のカードには影響しません。';
+
+  @override
   String get ratingBadges => 'カードの年齢制限バッジ';
 
   @override

@@ -482,6 +482,25 @@ class AppLocalizationsZh extends AppLocalizations {
       '失效作品指已删除、设为非公开或仅好友可见的作品。开启后所有列表都不显示它们，包括“我的”里的收藏。';
 
   @override
+  String get illustCards => '插画卡片';
+
+  @override
+  String get cardText => '卡片文字';
+
+  @override
+  String get cardTextAll => '完整';
+
+  @override
+  String get cardTextNoTitle => '无标题';
+
+  @override
+  String get cardTextNone => '纯图片';
+
+  @override
+  String get illustCardsNote =>
+      '插画和漫画在列表里的卡片。「无标题」只隐藏标题，「纯图片」连作者和收藏数也不显示，只剩图片；长按卡片仍能收藏。小说卡片不受影响。';
+
+  @override
   String get ratingBadges => '卡片上的分级角标';
 
   @override
@@ -1740,6 +1759,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get hideUnavailableNote =>
       '失效作品指已刪除、設為非公開或僅好友可見的作品。開啟後所有列表都不顯示它們，包括「我的」裡的收藏。';
+
+  @override
+  String get illustCards => '插畫卡片';
+
+  @override
+  String get cardText => '卡片文字';
+
+  @override
+  String get cardTextAll => '完整';
+
+  @override
+  String get cardTextNoTitle => '無標題';
+
+  @override
+  String get cardTextNone => '純圖片';
+
+  @override
+  String get illustCardsNote =>
+      '插畫和漫畫在列表中的卡片。「無標題」只隱藏標題，「純圖片」連作者和收藏數也不顯示，只剩圖片；長按卡片仍可收藏。小說卡片不受影響。';
 
   @override
   String get ratingBadges => '卡片上的分級標記';

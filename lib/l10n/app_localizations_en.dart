@@ -506,6 +506,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unavailable works are ones that were deleted, made private or limited to My pixiv. When on, no list shows them, bookmarks under Me included.';
 
   @override
+  String get illustCards => 'Illustration cards';
+
+  @override
+  String get cardText => 'Card text';
+
+  @override
+  String get cardTextAll => 'Full';
+
+  @override
+  String get cardTextNoTitle => 'No title';
+
+  @override
+  String get cardTextNone => 'Image only';
+
+  @override
+  String get illustCardsNote =>
+      'Cards for illustrations and manga in lists. No title hides just the title; Image only also hides the author and bookmark count, leaving the picture. You can still bookmark by long-pressing a card. Novel cards aren’t affected.';
+
+  @override
   String get ratingBadges => 'Rating badges on cards';
 
   @override
