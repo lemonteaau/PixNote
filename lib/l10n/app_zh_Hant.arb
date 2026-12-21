@@ -144,6 +144,8 @@
   "browsing": "瀏覽",
   "hideAiNote": "首頁、搜尋、作者頁和相關作品中不顯示 AI 生成的插畫、漫畫和小說，搜尋時也會請 Pixiv 排除它們。「我的」裡的收藏和瀏覽紀錄不受影響。",
   "hideAi": "隱藏 AI 生成的作品",
+  "hideUnavailable": "隱藏失效作品",
+  "hideUnavailableNote": "失效作品指已刪除、設為非公開或僅好友可見的作品。開啟後所有列表都不顯示它們，包括「我的」裡的收藏。",
   "ratingBadges": "卡片上的分級標記",
   "ratingBadgesNote": "作品詳細中的 R-18 / R-18G 標籤不受影響。",
   "network": "網路",

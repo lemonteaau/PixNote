@@ -477,6 +477,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideAi => 'AI 생성 작품 숨기기';
 
   @override
+  String get hideUnavailable => '볼 수 없는 작품 숨기기';
+
+  @override
+  String get hideUnavailableNote =>
+      '삭제됐거나 비공개, 마이픽 한정으로 바뀐 작품이에요. 켜면 마이의 북마크를 포함한 모든 목록에서 보여 주지 않아요.';
+
+  @override
   String get ratingBadges => '카드의 연령 제한 배지';
 
   @override

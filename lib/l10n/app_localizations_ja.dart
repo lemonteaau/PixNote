@@ -476,6 +476,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hideAi => 'AI生成作品を非表示';
 
   @override
+  String get hideUnavailable => '閲覧できない作品を非表示';
+
+  @override
+  String get hideUnavailableNote =>
+      '削除・非公開・マイピク限定になった作品です。オンにすると、マイページのブックマークを含むすべての一覧に表示しません。';
+
+  @override
   String get ratingBadges => 'カードの年齢制限バッジ';
 
   @override

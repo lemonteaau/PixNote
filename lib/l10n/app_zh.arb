@@ -287,6 +287,8 @@
   "browsing": "浏览",
   "hideAiNote": "首页、搜索、作者页和相关作品里不显示 AI 生成的插画、漫画和小说，搜索也会请 Pixiv 排除它们。\"我的\"里的收藏和浏览记录不受影响。",
   "hideAi": "隐藏 AI 生成的作品",
+  "hideUnavailable": "隐藏失效作品",
+  "hideUnavailableNote": "失效作品指已删除、设为非公开或仅好友可见的作品。开启后所有列表都不显示它们，包括“我的”里的收藏。",
   "ratingBadges": "卡片上的分级角标",
   "ratingBadgesNote": "作品详情里的 R-18 / R-18G 标签不受影响。",
   "network": "网络",

@@ -189,6 +189,65 @@ void main() {
     });
   });
 
+  group('unavailable works', () {
+    final s = Settings.instance;
+    tearDown(() {
+      s.hideUnavailable.value = false;
+      s.hideAi.value = false;
+    });
+
+    Illust illust(int id, {bool visible = true, String thumb = ''}) => Illust(
+      id: id,
+      title: '',
+      type: WorkType.illust,
+      pages: [ImageUrls(thumb: thumb, regular: '', original: '')],
+      author: const Author(id: 1, name: '', avatar: ''),
+      createDate: DateTime(2026),
+      pageCount: 1,
+      width: 100,
+      height: 100,
+      isVisible: visible,
+    );
+
+    test('visible false or a stand-in picture marks a work unavailable', () {
+      expect(illust(1).isUnavailable, isFalse);
+      expect(illust(1, visible: false).isUnavailable, isTrue);
+      expect(
+        illust(
+          1,
+          thumb: 'https://s.pximg.net/common/images/limit_mypixiv_360.png',
+        ).isUnavailable,
+        isTrue,
+      );
+      final n = Novel(
+        id: 1,
+        title: '',
+        author: const Author(id: 1, name: '', avatar: ''),
+        createDate: DateTime(2026),
+        cover: 'https://s.pximg.net/common/images/limit_unknown_360.png',
+      );
+      expect(n.isUnavailable, isTrue);
+    });
+
+    test('every list hides them while on, the user\'s own included', () async {
+      final page = PageOf([illust(1, visible: false), illust(2)]);
+      final feed = illustFeed((_) async => page);
+      final own = illustFeed((_) async => page, filterAi: false);
+      await feed.refresh();
+      await own.refresh();
+      expect(own.items.map((w) => w.id), [1, 2]);
+
+      s.hideUnavailable.value = true;
+      expect(feed.items.map((w) => w.id), [2]);
+      expect(own.items.map((w) => w.id), [2]);
+
+      s.hideUnavailable.value = false;
+      expect(own.items.map((w) => w.id), [1, 2]);
+      feed.dispose();
+      own.dispose();
+    });
+  });
+
   group('novel search filter', () {
     final s = Settings.instance;
     tearDown(() {

@@ -144,6 +144,8 @@
   "browsing": "탐색",
   "hideAiNote": "홈, 검색, 작가 페이지, 관련 작품에서 AI 생성 일러스트·만화·소설을 보여 주지 않고, 검색할 때도 pixiv에 제외를 요청해요. 마이의 북마크와 열람 기록에는 영향이 없어요.",
   "hideAi": "AI 생성 작품 숨기기",
+  "hideUnavailable": "볼 수 없는 작품 숨기기",
+  "hideUnavailableNote": "삭제됐거나 비공개, 마이픽 한정으로 바뀐 작품이에요. 켜면 마이의 북마크를 포함한 모든 목록에서 보여 주지 않아요.",
   "ratingBadges": "카드의 연령 제한 배지",
   "ratingBadgesNote": "작품 상세의 R-18 / R-18G 태그에는 영향이 없어요.",
   "network": "네트워크",

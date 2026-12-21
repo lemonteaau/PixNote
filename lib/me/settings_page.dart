@@ -316,7 +316,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   _Group(
                     title: l10n.browsing,
-                    footer: l10n.hideAiNote,
+                    footer: '${l10n.hideAiNote}\n${l10n.hideUnavailableNote}',
                     children: [
                       _Row(
                         label: l10n.hideAi,
@@ -330,6 +330,21 @@ class _SettingsPageState extends State<SettingsPage> {
                             activeTrackColor: Palette.accent,
                             onChanged: (v) =>
                                 Settings.instance.hideAi.value = v,
+                          ),
+                        ),
+                      ),
+                      _Row(
+                        label: l10n.hideUnavailable,
+                        chevron: false,
+                        onTap: () => Settings.instance.hideUnavailable.value =
+                            !Settings.instance.hideUnavailable.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.hideUnavailable,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.hideUnavailable.value = v,
                           ),
                         ),
                       ),

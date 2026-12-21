@@ -74,6 +74,15 @@ void main() {
     Settings.instance.hideAi.value = false;
     await t.pumpAndSettle();
 
+    // 浏览 → 隐藏失效作品.
+    await t.scrollUntilVisible(find.text('隐藏失效作品'), 200, scrollable: list);
+    expect(Settings.instance.hideUnavailable.value, isFalse);
+    await t.tap(find.text('隐藏失效作品'));
+    await t.pump();
+    expect(Settings.instance.hideUnavailable.value, isTrue);
+    Settings.instance.hideUnavailable.value = false;
+    await t.pumpAndSettle();
+
     // Rating pills: the illustration row's 仅 R-18G.
     await t.scrollUntilVisible(
       find.text('仅 R-18G').first,

@@ -144,6 +144,8 @@
   "browsing": "Browsing",
   "hideAiNote": "AI-generated illustrations, manga and novels are left out of Home, Search, author pages and related works, and searches ask pixiv to exclude them. Bookmarks and history under Me aren’t affected.",
   "hideAi": "Hide AI-generated works",
+  "hideUnavailable": "Hide unavailable works",
+  "hideUnavailableNote": "Unavailable works are ones that were deleted, made private or limited to My pixiv. When on, no list shows them, bookmarks under Me included.",
   "ratingBadges": "Rating badges on cards",
   "ratingBadgesNote": "R-18 / R-18G tags on work pages aren’t affected.",
   "network": "Network",

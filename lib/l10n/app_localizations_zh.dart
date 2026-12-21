@@ -475,6 +475,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideAi => '隐藏 AI 生成的作品';
 
   @override
+  String get hideUnavailable => '隐藏失效作品';
+
+  @override
+  String get hideUnavailableNote =>
+      '失效作品指已删除、设为非公开或仅好友可见的作品。开启后所有列表都不显示它们，包括“我的”里的收藏。';
+
+  @override
   String get ratingBadges => '卡片上的分级角标';
 
   @override
@@ -1726,6 +1733,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get hideAi => '隱藏 AI 生成的作品';
+
+  @override
+  String get hideUnavailable => '隱藏失效作品';
+
+  @override
+  String get hideUnavailableNote =>
+      '失效作品指已刪除、設為非公開或僅好友可見的作品。開啟後所有列表都不顯示它們，包括「我的」裡的收藏。';
 
   @override
   String get ratingBadges => '卡片上的分級標記';

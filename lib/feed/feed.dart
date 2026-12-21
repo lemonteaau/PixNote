@@ -240,6 +240,14 @@ bool hidesWork(Work w) =>
       NovelWork(:final novel) => novel.isAi,
     };
 
+/// Settings → 浏览 → 隐藏失效作品: deleted, private or My pixiv only.
+bool hidesUnavailable(Work w) =>
+    Settings.instance.hideUnavailable.value &&
+    switch (w) {
+      IllustWork(:final illust) => illust.isUnavailable,
+      NovelWork(:final novel) => novel.isUnavailable,
+    };
+
 /// Search → 小说 → 筛选: too short, or too few bookmarks. A count Pixiv
 /// didn't give is not held against the novel.
 bool hidesNovelSearch(Work w) {
@@ -257,7 +265,8 @@ bool get novelSearchFiltered =>
     Settings.instance.novelMinBookmarks.value > 0;
 
 /// A feed of works that follows the AI setting. [filterAi] is off only for
-/// the user's own lists (我的: bookmarks, history). [alsoHides] adds a rule
+/// the user's own lists (我的: bookmarks, history). Unavailable works follow
+/// their own setting in every list, those included. [alsoHides] adds a rule
 /// of the list's own, read again whenever [alsoChanged] fires.
 Feed<Work> workFeed(
   Fetch<Work> fetch, {
@@ -265,15 +274,17 @@ Feed<Work> workFeed(
   bool Function(Work)? alsoHides,
   Listenable? alsoChanged,
 }) {
-  final rules = [if (filterAi) hidesWork, ?alsoHides];
-  final changes = [if (filterAi) Settings.instance.hideAi, ?alsoChanged];
+  final rules = [hidesUnavailable, if (filterAi) hidesWork, ?alsoHides];
+  final changes = [
+    Settings.instance.hideUnavailable,
+    if (filterAi) Settings.instance.hideAi,
+    ?alsoChanged,
+  ];
   return Feed<Work>(
     fetch,
     idOf: (w) => w is NovelWork ? -w.id : w.id,
-    hides: rules.isEmpty ? null : (w) => rules.any((r) => r(w)),
-    hidesChanged: changes.isEmpty
-        ? null
-        : changes.length == 1
+    hides: (w) => rules.any((r) => r(w)),
+    hidesChanged: changes.length == 1
         ? changes.single
         : Listenable.merge(changes),
   );

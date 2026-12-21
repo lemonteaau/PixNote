@@ -19,6 +19,7 @@ class Settings {
     illustR18Badge.addListener(_saveIllustR18Badge);
     novelR18Badge.addListener(_saveNovelR18Badge);
     hideAi.addListener(_saveHideAi);
+    hideUnavailable.addListener(_saveHideUnavailable);
     autoCheckUpdates.addListener(_saveAutoCheckUpdates);
     language.addListener(_saveLanguage);
     novelMinChars.addListener(_saveNovelMinChars);
@@ -55,6 +56,11 @@ class Settings {
   /// Settings → 浏览 → 隐藏 AI 生成的作品; off by default. Lists filter on
   /// it (`hidesWork` in feed.dart) and searches send it to Pixiv.
   final hideAi = ValueNotifier<bool>(false);
+
+  /// Settings → 浏览 → 隐藏失效作品; off by default. Every list, the user's
+  /// bookmarks included, leaves out works Pixiv no longer shows
+  /// (`hidesUnavailable` in feed.dart).
+  final hideUnavailable = ValueNotifier<bool>(false);
 
   /// Settings → 关于 → 自动检查更新; on by default. `UpdateChecker.autoCheck`
   /// reads it at start-up.
@@ -108,6 +114,8 @@ class Settings {
         await prefs.getString('${_prefix}novelR18Badge'),
       );
       hideAi.value = await prefs.getBool('${_prefix}hideAi') ?? false;
+      hideUnavailable.value =
+          await prefs.getBool('${_prefix}hideUnavailable') ?? false;
       autoCheckUpdates.value =
           await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
       language.value = AppLanguage.parse(
@@ -176,6 +184,19 @@ class Settings {
       try {
         await (_prefs ??= SharedPreferencesAsync()).setBool(
           '${_prefix}hideAi',
+          on,
+        );
+      } catch (_) {}
+    }());
+  }
+
+  void _saveHideUnavailable() {
+    if (_loading) return;
+    final on = hideUnavailable.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}hideUnavailable',
           on,
         );
       } catch (_) {}

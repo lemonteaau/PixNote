@@ -499,6 +499,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideAi => 'Hide AI-generated works';
 
   @override
+  String get hideUnavailable => 'Hide unavailable works';
+
+  @override
+  String get hideUnavailableNote =>
+      'Unavailable works are ones that were deleted, made private or limited to My pixiv. When on, no list shows them, bookmarks under Me included.';
+
+  @override
   String get ratingBadges => 'Rating badges on cards';
 
   @override

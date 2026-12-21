@@ -99,6 +99,10 @@ class Illust {
   final int? seriesId;
   final String? seriesTitle;
 
+  /// Pixiv's `visible`: false for a work that was deleted, made private or
+  /// limited to the author's My pixiv. See [isUnavailable].
+  final bool isVisible;
+
   /// False when only the card data is known (web ranking items): the
   /// detail page then loads the rest.
   final bool isComplete;
@@ -123,6 +127,7 @@ class Illust {
     this.xRestrict = 0,
     this.seriesId,
     this.seriesTitle,
+    this.isVisible = true,
     this.isComplete = true,
   });
 
@@ -130,6 +135,10 @@ class Illust {
   bool get isR18 => xRestrict >= 1;
   bool get isUgoira => type == WorkType.ugoira;
   String get thumb => pages.isEmpty ? '' : pages.first.thumb;
+
+  /// A work that can no longer be seen (deleted, private, My pixiv only):
+  /// Pixiv still lists it, in bookmarks above all, as a placeholder.
+  bool get isUnavailable => !isVisible || isPlaceholderImage(thumb);
 
   factory Illust.fromJson(Map<String, dynamic> j) {
     final pages = <ImageUrls>[];
@@ -178,6 +187,7 @@ class Illust {
       xRestrict: _int(j['x_restrict']),
       seriesId: series is Map ? _int(series['id']) : null,
       seriesTitle: series is Map ? series['title'] as String? : null,
+      isVisible: j['visible'] as bool? ?? true,
     );
   }
 
@@ -212,9 +222,15 @@ class Illust {
     xRestrict: xRestrict,
     seriesId: seriesId,
     seriesTitle: seriesTitle,
+    isVisible: isVisible,
     isComplete: isComplete ?? this.isComplete,
   );
 }
+
+/// Pixiv's stand-in picture for a work that can't be shown: `limit_unknown`
+/// (deleted or private) and `limit_mypixiv` (My pixiv only).
+bool isPlaceholderImage(String url) =>
+    url.contains('limit_unknown') || url.contains('limit_mypixiv');
 
 /// `large` is 600×1200; dropping the size prefix gives master1200, which
 /// fills a 3x phone (§22-4: master1200 chosen for detail for now).
@@ -257,6 +273,9 @@ class Novel {
   /// Reading time in seconds when Pixiv gives one.
   final int? readingTime;
 
+  /// Pixiv's `visible`; see [Illust.isVisible].
+  final bool isVisible;
+
   const Novel({
     required this.id,
     required this.title,
@@ -277,6 +296,7 @@ class Novel {
     this.isAi = false,
     this.xRestrict = 0,
     this.readingTime,
+    this.isVisible = true,
   });
 
   /// Pixiv's stock cover (no custom image): draw a text card instead (§12).
@@ -287,6 +307,9 @@ class Novel {
       cover.contains('/common/images/') ||
       cover.contains('novel-cover-default') ||
       cover.contains('/novel_thumb');
+
+  /// See [Illust.isUnavailable].
+  bool get isUnavailable => !isVisible || isPlaceholderImage(cover);
 
   /// About 500 characters a minute for Japanese / Chinese text.
   int get minutes => readingTime != null
@@ -326,6 +349,7 @@ class Novel {
       totalComments: j['total_comments'] as int?,
       isAi: j['novel_ai_type'] == 2,
       xRestrict: _int(j['x_restrict']),
+      isVisible: j['visible'] as bool? ?? true,
     );
   }
 
@@ -350,6 +374,7 @@ class Novel {
         isAi: isAi,
         xRestrict: xRestrict,
         readingTime: readingTime,
+        isVisible: isVisible,
       );
 }
 
