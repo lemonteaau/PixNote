@@ -1,0 +1,63 @@
+# Builds the Linux x64 package for a version tag (v1.2.3) and uploads it as
+# the `linux` artifact. release.yml calls it for every tag; run it by hand
+# to build one tag's Linux package on its own.
+#
+# Ubuntu 22.04, so the build runs on that and newer distributions. rhttp is
+# compiled from Rust; the runner image comes with rustup.
+
+name: Linux
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build, e.g. v0.5.3
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Keep in step with release.yml.
+  FLUTTER_VERSION: 3.47.7
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Read the version
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libsecret-1-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter build linux --release
+      - name: Package
+        run: |
+          name="PixNote-$VERSION-linux-x64"
+          mkdir -p dist
+          cp -R build/linux/x64/release/bundle "$name"
+          tar -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/
+          if-no-files-found: error

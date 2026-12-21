@@ -1,4 +1,4 @@
-# Builds the Android, iOS and macOS packages for a version tag (v1.2.3) and
+# Builds the Android, iOS, macOS and Linux packages for a version tag (v1.2.3) and
 # attaches them to that tag's GitHub release.
 #
 # The notes come from .github/release-notes/<tag>.md. With that file the
@@ -125,8 +125,14 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  linux:
+    needs: version
+    uses: ./.github/workflows/linux.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+
   release:
-    needs: [version, android, apple]
+    needs: [version, android, apple, linux]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
