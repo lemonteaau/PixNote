@@ -152,6 +152,7 @@
   "cardTextNoTitle": "無標題",
   "cardTextNone": "純圖片",
   "illustCardsNote": "插畫和漫畫在列表中的卡片。「無標題」只隱藏標題，「純圖片」連作者和收藏數也不顯示，只剩圖片；長按卡片仍可收藏。小說卡片不受影響。",
+  "hideBarsOnScroll": "捲動時收起頂欄和底欄",
   "ratingBadges": "卡片上的分級標記",
   "ratingBadgesNote": "作品詳細中的 R-18 / R-18G 標籤不受影響。",
   "network": "網路",

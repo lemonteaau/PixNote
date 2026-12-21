@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app/bars.dart';
 import 'app/layout.dart';
 import 'app/motion.dart';
 import 'app/theme.dart';
@@ -20,7 +21,8 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell>
+    with TickerProviderStateMixin, BarsAnimation {
   int _tab = 0;
   final _home = GlobalKey<HomePageState>();
   late final _statusBar = _StatusBarScroller(() {
@@ -47,6 +49,7 @@ class _ShellState extends State<Shell> {
       if (i == 2) MePage.scrollToTop();
       return;
     }
+    Bars.show();
     setState(() => _tab = i);
   }
 
@@ -67,6 +70,10 @@ class _ShellState extends State<Shell> {
           ),
       ],
     );
+    final body = NotificationListener<ScrollNotification>(
+      onNotification: Bars.onScroll,
+      child: pages,
+    );
     return PrimaryScrollController(
       controller: _statusBar,
       automaticallyInheritForPlatforms: const {},
@@ -86,13 +93,29 @@ class _ShellState extends State<Shell> {
                       width: 0.5,
                       thickness: 0.5,
                       color: Palette.divider(context)),
-                  Expanded(child: pages),
+                  Expanded(child: body),
                 ],
               )
-            : pages,
+            : body,
+        // Hidden by sliding down out of view: the page above grows into the
+        // space from the bottom, so nothing under the finger moves.
         bottomNavigationBar: wc.hasRail
             ? null
-            : _BottomBar(current: _tab, labels: _labels, onTap: _select),
+            : AnimatedBuilder(
+                animation: bars,
+                builder: (context, child) => ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: 1 - bars.value,
+                    child: child,
+                  ),
+                ),
+                child: _BottomBar(
+                  current: _tab,
+                  labels: _labels,
+                  onTap: _select,
+                ),
+              ),
       ),
     );
   }

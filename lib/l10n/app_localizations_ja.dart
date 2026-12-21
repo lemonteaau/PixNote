@@ -502,6 +502,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '一覧に表示されるイラスト・マンガのカードです。「タイトルなし」はタイトルだけを隠し、「画像のみ」は作者とブックマーク数も隠して画像だけにします。長押しでブックマークできます。小説のカードには影響しません。';
 
   @override
+  String get hideBarsOnScroll => 'スクロール時にバーを隠す';
+
+  @override
   String get ratingBadges => 'カードの年齢制限バッジ';
 
   @override

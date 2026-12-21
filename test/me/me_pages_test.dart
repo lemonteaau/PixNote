@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixnote/api/models.dart';
@@ -65,6 +66,19 @@ void main() {
     expect(Settings.instance.themeMode.value, ThemeMode.dark);
     Settings.instance.themeMode.value = ThemeMode.system;
 
+    // 外观 → 滚动时收起顶栏和底栏.
+    expect(Settings.instance.hideBarsOnScroll.value, isFalse);
+    await t.scrollUntilVisible(
+      find.text('滚动时收起顶栏和底栏'),
+      200,
+      scrollable: list,
+    );
+    await t.tap(find.text('滚动时收起顶栏和底栏'));
+    await t.pump();
+    expect(Settings.instance.hideBarsOnScroll.value, isTrue);
+    Settings.instance.hideBarsOnScroll.value = false;
+    await t.pumpAndSettle();
+
     // 浏览 → 隐藏 AI 生成的作品: tapping the row flips the switch.
     await t.scrollUntilVisible(find.text('隐藏 AI 生成的作品'), 200, scrollable: list);
     expect(Settings.instance.hideAi.value, isFalse);
@@ -88,6 +102,15 @@ void main() {
     await t.tap(find.text('纯图片'));
     await t.pumpAndSettle();
     expect(Settings.instance.illustCardText.value, CardText.none);
+    expect(
+      t
+          .widget<CupertinoSlidingSegmentedControl<CardText>>(
+            find.byType(CupertinoSlidingSegmentedControl<CardText>),
+          )
+          .groupValue,
+      CardText.none,
+      reason: 'the picker shows the new choice at once',
+    );
     Settings.instance.illustCardText.value = CardText.all;
     await t.pumpAndSettle();
 

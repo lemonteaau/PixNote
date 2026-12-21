@@ -21,6 +21,7 @@ class Settings {
     hideAi.addListener(_saveHideAi);
     hideUnavailable.addListener(_saveHideUnavailable);
     illustCardText.addListener(_saveIllustCardText);
+    hideBarsOnScroll.addListener(_saveHideBarsOnScroll);
     autoCheckUpdates.addListener(_saveAutoCheckUpdates);
     language.addListener(_saveLanguage);
     novelMinChars.addListener(_saveNovelMinChars);
@@ -66,6 +67,9 @@ class Settings {
   /// Settings → 插画卡片: how much text an illustration card shows under
   /// its picture. [CardText.none] makes a feed pure pictures.
   final illustCardText = ValueNotifier<CardText>(CardText.all);
+
+  /// Settings → 外观 → 滚动时收起顶栏和底栏; off by default. See `Bars`.
+  final hideBarsOnScroll = ValueNotifier<bool>(false);
 
   /// Settings → 关于 → 自动检查更新; on by default. `UpdateChecker.autoCheck`
   /// reads it at start-up.
@@ -124,6 +128,8 @@ class Settings {
       illustCardText.value = CardText.parse(
         await prefs.getString('${_prefix}illustCardText'),
       );
+      hideBarsOnScroll.value =
+          await prefs.getBool('${_prefix}hideBarsOnScroll') ?? false;
       autoCheckUpdates.value =
           await prefs.getBool('${_prefix}autoCheckUpdates') ?? true;
       language.value = AppLanguage.parse(
@@ -261,6 +267,19 @@ class Settings {
   void _saveLanguage() {
     if (_loading) return;
     unawaited(_write('language', language.value.name));
+  }
+
+  void _saveHideBarsOnScroll() {
+    if (_loading) return;
+    final on = hideBarsOnScroll.value;
+    unawaited(() async {
+      try {
+        await (_prefs ??= SharedPreferencesAsync()).setBool(
+          '${_prefix}hideBarsOnScroll',
+          on,
+        );
+      } catch (_) {}
+    }());
   }
 
   void _saveIllustCardText() {

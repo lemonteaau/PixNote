@@ -94,6 +94,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.novelR18Badge.addListener(_changed);
     Settings.instance.language.addListener(_changed);
     Settings.instance.playerInterval.addListener(_changed);
+    Settings.instance.illustCardText.addListener(_changed);
     _measure();
   }
 
@@ -108,6 +109,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Settings.instance.novelR18Badge.removeListener(_changed);
     Settings.instance.language.removeListener(_changed);
     Settings.instance.playerInterval.removeListener(_changed);
+    Settings.instance.illustCardText.removeListener(_changed);
     super.dispose();
   }
 
@@ -311,6 +313,21 @@ class _SettingsPageState extends State<SettingsPage> {
                             Settings.instance.language.value.nativeName ??
                             l10n.languageSystem,
                         onTap: _pickLanguage,
+                      ),
+                      _Row(
+                        label: l10n.hideBarsOnScroll,
+                        chevron: false,
+                        onTap: () => Settings.instance.hideBarsOnScroll.value =
+                            !Settings.instance.hideBarsOnScroll.value,
+                        trailing: ValueListenableBuilder<bool>(
+                          valueListenable: Settings.instance.hideBarsOnScroll,
+                          builder: (context, on, _) => CupertinoSwitch(
+                            value: on,
+                            activeTrackColor: Palette.accent,
+                            onChanged: (v) =>
+                                Settings.instance.hideBarsOnScroll.value = v,
+                          ),
+                        ),
                       ),
                     ],
                   ),

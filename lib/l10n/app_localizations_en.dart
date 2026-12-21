@@ -525,6 +525,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cards for illustrations and manga in lists. No title hides just the title; Image only also hides the author and bookmark count, leaving the picture. You can still bookmark by long-pressing a card. Novel cards aren’t affected.';
 
   @override
+  String get hideBarsOnScroll => 'Hide bars while scrolling';
+
+  @override
   String get ratingBadges => 'Rating badges on cards';
 
   @override

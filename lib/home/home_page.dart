@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
+import '../app/bars.dart';
 import '../app/layout.dart';
 import '../app/motion.dart';
 import '../app/physics.dart';
@@ -33,7 +34,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => HomePageState();
 }
 
-class HomePageState extends State<HomePage> with WidgetsBindingObserver {
+class HomePageState extends State<HomePage>
+    with WidgetsBindingObserver, TickerProviderStateMixin, BarsAnimation {
   late final PageController _pc = PageController(initialPage: _initial);
   late int _current = _initial;
   final _controllers = <HomeChannel, ScrollController>{};
@@ -159,6 +161,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _offerFresh(null);
     }
     setState(() => _current = i);
+    Bars.show();
     if (_goingTo == null || _goingTo == i) {
       _lastInGroup[HomeChannel.values[i].group] = i;
     }
@@ -211,67 +214,93 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (_watched?.refreshing ?? false) _offerFresh(null);
   }
 
+  /// The tabs and the channel row under the status bar.
+  static const headerHeight = 44.0 + 38.0;
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final headerBg = dark ? Palette.feedBgDark : Colors.white;
     final wc = WindowClass.of(context);
+    final safeTop = MediaQuery.paddingOf(context).top;
+    // The header lies over the lists, which start below it, so tucking it
+    // away (Settings → 滚动时收起顶栏和底栏) moves no card under the finger.
     return ColoredBox(
       color: Palette.feed(context),
-      child: Column(
+      child: Stack(
         children: [
-          ColoredBox(
-            color: headerBg,
-            child: SafeArea(
-              bottom: false,
-              child: _Header(
-                pager: _pc,
-                current: _current,
-                onTabTap: _onTabTap,
-                onChannelTap: _goTo,
-                onRefresh: wc.hasRail ? scrollToTopAndRefresh : null,
+          Positioned.fill(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: PageView.builder(
+                controller: _pc,
+                physics: const SpringPagePhysics(),
+                // The spring physics pick the target page; PageView's own
+                // snapping would wrap them and override that choice.
+                pageSnapping: false,
+                itemCount: HomeChannel.values.length,
+                onPageChanged: _onPageChanged,
+                itemBuilder: (context, i) {
+                  final c = HomeChannel.values[i];
+                  return _ChannelPage(
+                    key: ValueKey(c),
+                    channel: c,
+                    controller: _controllerFor(c),
+                    topPadding: safeTop + headerHeight,
+                  );
+                },
               ),
             ),
           ),
-          Expanded(
-            child: Stack(
-              children: [
-                MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: PageView.builder(
-                    controller: _pc,
-                    physics: const SpringPagePhysics(),
-                    // The spring physics pick the target page; PageView's own snapping
-                    // would wrap them and override that choice.
-                    pageSnapping: false,
-                    itemCount: HomeChannel.values.length,
-                    onPageChanged: _onPageChanged,
-                    itemBuilder: (context, i) {
-                      final c = HomeChannel.values[i];
-                      return _ChannelPage(
-                        key: ValueKey(c),
-                        channel: c,
-                        controller: _controllerFor(c),
-                      );
-                    },
-                  ),
+          AnimatedBuilder(
+            animation: bars,
+            builder: (context, _) => Positioned(
+              top: safeTop + headerHeight * (1 - bars.value) + 10,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: _FreshCapsule(
+                  visible: _freshFor != null && _freshFor == channel,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    scrollToTopAndRefresh();
+                  },
                 ),
-                Positioned(
-                  top: 10,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: _FreshCapsule(
-                      visible: _freshFor != null && _freshFor == channel,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        scrollToTopAndRefresh();
-                      },
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ColoredBox(
+              color: headerBg,
+              child: Padding(
+                padding: EdgeInsets.only(top: safeTop),
+                // Slides up under the status bar, clipped there.
+                child: AnimatedBuilder(
+                  animation: bars,
+                  builder: (context, child) => ClipRect(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      heightFactor: 1 - bars.value,
+                      child: child,
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: _Header(
+                      pager: _pc,
+                      current: _current,
+                      onTabTap: _onTabTap,
+                      onChannelTap: _goTo,
+                      onRefresh: wc.hasRail ? scrollToTopAndRefresh : null,
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -285,9 +314,11 @@ class _ChannelPage extends StatefulWidget {
     super.key,
     required this.channel,
     required this.controller,
+    required this.topPadding,
   });
   final HomeChannel channel;
   final ScrollController controller;
+  final double topPadding;
 
   @override
   State<_ChannelPage> createState() => _ChannelPageState();
@@ -306,6 +337,7 @@ class _ChannelPageState extends State<_ChannelPage>
       feed: HomeFeeds.instance.of(c),
       heroPrefix: 'home/${c.name}',
       controller: widget.controller,
+      topPadding: widget.topPadding,
       onNeedLogin: () => openLogin(context),
       novelList: c.group == 1 || c == HomeChannel.followNovel,
     );

@@ -152,6 +152,7 @@
   "cardTextNoTitle": "No title",
   "cardTextNone": "Image only",
   "illustCardsNote": "Cards for illustrations and manga in lists. No title hides just the title; Image only also hides the author and bookmark count, leaving the picture. You can still bookmark by long-pressing a card. Novel cards aren’t affected.",
+  "hideBarsOnScroll": "Hide bars while scrolling",
   "ratingBadges": "Rating badges on cards",
   "ratingBadgesNote": "R-18 / R-18G tags on work pages aren’t affected.",
   "network": "Network",

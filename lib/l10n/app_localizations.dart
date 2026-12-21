@@ -1012,6 +1012,12 @@ abstract class AppLocalizations {
   /// **'插画和漫画在列表里的卡片。「无标题」只隐藏标题，「纯图片」连作者和收藏数也不显示，只剩图片；长按卡片仍能收藏。小说卡片不受影响。'**
   String get illustCardsNote;
 
+  /// No description provided for @hideBarsOnScroll.
+  ///
+  /// In zh, this message translates to:
+  /// **'滚动时收起顶栏和底栏'**
+  String get hideBarsOnScroll;
+
   /// No description provided for @ratingBadges.
   ///
   /// In zh, this message translates to:
