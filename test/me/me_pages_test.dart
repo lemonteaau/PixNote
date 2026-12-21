@@ -108,8 +108,8 @@ void main() {
     expect(find.text('缓存上限'), findsOneWidget);
     expect(find.text('1 GB'), findsOneWidget);
 
-    await t.scrollUntilVisible(find.text('版本 0.5.1'), 200, scrollable: list);
-    expect(find.text('版本 0.5.1'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('版本 0.5.2'), 200, scrollable: list);
+    expect(find.text('版本 0.5.2'), findsOneWidget);
     expect(find.text('退出登录'), findsNothing);
     History.instance.items.value = const [];
     await t.pumpAndSettle();
