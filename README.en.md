@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/lemonteaau/PixNote/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lemonteaau/PixNote?color=FF8E00&style=flat-square"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/iOS%20%C2%B7%20Android%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-1d1d1f?style=flat-square">
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white">
+  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?style=flat-square&logo=flutter&logoColor=white">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/lemonteaau/PixNote?color=1d1d1f&style=flat-square"></a>
 </p>
 
@@ -63,7 +63,7 @@ Get the latest build from [Releases](https://github.com/lemonteaau/PixNote/relea
 
 ## Build from source
 
-Requires [Flutter](https://docs.flutter.dev/get-started/install) 3.47+ and a [Rust](https://rustup.rs) toolchain, because [rhttp](https://pub.dev/packages/rhttp) compiles Rust code.
+Requires [Flutter](https://docs.flutter.dev/get-started/install) 3.50+ and a [Rust](https://rustup.rs) toolchain, because [rhttp](https://pub.dev/packages/rhttp) compiles Rust code.
 
 ```bash
 git clone https://github.com/lemonteaau/PixNote.git

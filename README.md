@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/lemonteaau/PixNote/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lemonteaau/PixNote?color=FF8E00&label=%E4%B8%8B%E8%BD%BD&style=flat-square"></a>
   <img alt="平台" src="https://img.shields.io/badge/iOS%20%C2%B7%20Android%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-1d1d1f?style=flat-square">
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white">
+  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?style=flat-square&logo=flutter&logoColor=white">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/lemonteaau/PixNote?color=1d1d1f&style=flat-square"></a>
 </p>
 
@@ -133,7 +133,7 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 
 ## 从源码构建
 
-需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.47 以上，以及 [Rust](https://rustup.rs) 工具链（直连功能用到的 [rhttp](https://pub.dev/packages/rhttp) 要编译 Rust 代码）。
+需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.50 以上，以及 [Rust](https://rustup.rs) 工具链（直连功能用到的 [rhttp](https://pub.dev/packages/rhttp) 要编译 Rust 代码）。
 
 ```bash
 git clone https://github.com/lemonteaau/PixNote.git
