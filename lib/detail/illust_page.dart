@@ -28,6 +28,7 @@ import '../widgets/toast.dart';
 import 'carousel.dart';
 import 'detail_route.dart';
 import 'open.dart';
+import 'pinch_open.dart';
 import 'viewer.dart';
 import '../l10n/l10n.dart';
 
@@ -185,13 +186,14 @@ class _IllustPageState extends State<IllustPage> {
     if (!_bookmark.value) _toggleBookmark();
   }
 
-  void _openViewer(int page) {
+  void _openViewer(int page, [ViewerStart? from]) {
     openViewer(
       context,
       illust: _illust,
       heroTag: widget.heroTag,
       initialPage: page,
       onPageChanged: (p) => _carousel.currentState?.jumpTo(p),
+      from: from,
     );
   }
 
@@ -305,13 +307,19 @@ class _IllustPageState extends State<IllustPage> {
                           ),
                         ],
                       );
-                      return Stack(
-                        children: [
-                          list,
-                          Positioned.fill(
-                            child: HeartBurstLayer(key: _pageHearts),
-                          ),
-                        ],
+                      return PinchOpen(
+                        carousel: _carousel,
+                        illust: _illust,
+                        scroll: _scroll,
+                        onOpen: _openViewer,
+                        child: Stack(
+                          children: [
+                            list,
+                            Positioned.fill(
+                              child: HeartBurstLayer(key: _pageHearts),
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -477,14 +485,19 @@ class _IllustPageState extends State<IllustPage> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: IllustCarousel(
-                          key: _carousel,
+                        child: PinchOpen(
+                          carousel: _carousel,
                           illust: _illust,
-                          heroTag: widget.heroTag,
-                          size: artSize,
-                          fitAll: true,
-                          onTapPage: _openViewer,
-                          alwaysShowArrows: true,
+                          onOpen: _openViewer,
+                          child: IllustCarousel(
+                            key: _carousel,
+                            illust: _illust,
+                            heroTag: widget.heroTag,
+                            size: artSize,
+                            fitAll: true,
+                            onTapPage: _openViewer,
+                            alwaysShowArrows: true,
+                          ),
                         ),
                       ),
                       Positioned(

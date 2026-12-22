@@ -152,6 +152,14 @@ class DetailScope extends InheritedWidget {
   /// Close with the button / Esc timing.
   void close() => state._close();
 
+  /// A back swipe or a page turn is under way.
+  bool get dragging => state._backDrag || state._claimed != null;
+
+  /// Two fingers are pinching the image: the sideways drag the first one
+  /// started stops, and its page springs back. False when the page is too
+  /// far on its way out.
+  bool yieldDrag() => state._yieldDrag();
+
   /// The page's fade, for pieces that fade with it. Stays at 1 while a
   /// back swipe slides the page.
   Animation<double> get animation => state._contentOpacity;
@@ -307,6 +315,16 @@ class _DetailFrameState extends State<_DetailFrame>
     } else {
       _swipe.end(0, _width);
     }
+  }
+
+  bool _yieldDrag() {
+    if (_claimed == null && !_backDrag) return true;
+    if (_backDrag && !_wide && widget.route.animation!.value < 0.7) {
+      return false;
+    }
+    // Nothing more comes of this drag: [_decided] stays set until the next.
+    _onCancel();
+    return true;
   }
 
   void _snapBack() {

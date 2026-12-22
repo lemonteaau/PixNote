@@ -6,6 +6,7 @@ import 'package:pixnote/api/models.dart';
 import 'package:pixnote/app/routes.dart';
 import 'package:pixnote/detail/carousel.dart';
 import 'package:pixnote/detail/detail_route.dart';
+import 'package:pixnote/detail/pinch.dart';
 import 'package:pixnote/detail/viewer.dart';
 
 import '../search/fake_source.dart';
@@ -417,8 +418,8 @@ void main() {
     const center = Offset(201, 437);
 
     double scale(WidgetTester tester) => tester
-        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
-        .transformationController!
+        .widget<ZoomView>(find.byType(ZoomView))
+        .controller
         .value
         .getMaxScaleOnAxis();
 
@@ -436,7 +437,7 @@ void main() {
       await g.up();
       await tester.pumpAndSettle();
       expect(find.text('open'), findsOneWidget);
-      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(find.byType(ZoomView), findsNothing);
       await g.removePointer();
       await _finish(tester);
     }, variant: _android);
@@ -468,8 +469,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(scale(tester), greaterThan(1.5));
       final tc = tester
-          .widget<InteractiveViewer>(find.byType(InteractiveViewer))
-          .transformationController!;
+          .widget<ZoomView>(find.byType(ZoomView))
+          .controller;
       final before = tc.value.getTranslation().x;
 
       final g = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -499,7 +500,7 @@ void main() {
       // The viewer is still open: the click went to the arrow, not the
       // image (a tap on the image closes).
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byType(ZoomView), findsOneWidget);
       await _finish(tester);
     }, variant: _android);
 

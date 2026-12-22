@@ -36,6 +36,25 @@ String pageHeroTag(String heroTag, int i) => i == 0 ? heroTag : '$heroTag/p$i';
   return (size: Size(width, math.max(h, minH)), fillsView: false);
 }
 
+/// The page a pinch lifts out of the carousel, in screen coordinates.
+class CarouselTarget {
+  const CarouselTarget({
+    required this.page,
+    required this.urls,
+    required this.box,
+    required this.image,
+  });
+
+  final int page;
+  final ImageUrls urls;
+
+  /// The carousel's box.
+  final Rect box;
+
+  /// The whole image, also what the box crops off.
+  final Rect image;
+}
+
 /// The multi-page image carousel (§8 多页作品).
 ///
 /// The pager has no drag recognizer of its own: the detail route's
@@ -91,6 +110,9 @@ class IllustCarouselState extends State<IllustCarousel>
   late final _controls = PagerControls(_pc);
   final page = ValueNotifier<int>(0);
   final _chip = ValueNotifier<bool>(false);
+
+  /// The page is up in a pinch's overlay (`PinchOpen`): its place is empty.
+  final lifted = ValueNotifier<bool>(false);
   Timer? _chipTimer;
   DetailScope? _scope;
   Offset _doubleTapAt = Offset.zero;
@@ -123,6 +145,7 @@ class IllustCarouselState extends State<IllustCarousel>
     _pc.dispose();
     page.dispose();
     _chip.dispose();
+    lifted.dispose();
     super.dispose();
   }
 
@@ -153,6 +176,45 @@ class IllustCarouselState extends State<IllustCarousel>
     if (_pc.hasClients && i != page.value) _pc.jumpToPage(i);
   }
 
+  /// What a pinch over the carousel zooms; null before there is an image.
+  CarouselTarget? pinchTarget() {
+    final render = context.findRenderObject() as RenderBox?;
+    final p = page.value;
+    if (render == null || !render.attached) return null;
+    if (p >= widget.illust.pages.length) return null;
+    final box = render.localToGlobal(Offset.zero) & widget.size;
+    final (:size, :aspect, :cover) = _layout(p);
+    var whole = size;
+    if (cover && aspect != null && aspect > 0) {
+      final w = math.max(size.width, size.height / aspect);
+      whole = Size(w, w * aspect);
+    }
+    final at = cover
+        ? Offset(box.center.dx - whole.width / 2, box.top)
+        : box.center - whole.center(Offset.zero);
+    return CarouselTarget(
+      page: p,
+      urls: widget.illust.pages[p],
+      box: box,
+      image: at & whole,
+    );
+  }
+
+  /// How page [p] sits in the carousel's box: covering it from the top, or
+  /// fitted whole.
+  ({Size size, double? aspect, bool cover}) _layout(int p) {
+    final box = widget.size;
+    final urls = widget.illust.pages[p];
+    final aspect =
+        (urls.width != null && urls.height != null && urls.width! > 0)
+        ? urls.height! / urls.width!
+        : (p == 0 ? widget.illust.aspect : null);
+    if (p == 0 && !widget.fitAll) return (size: box, aspect: aspect, cover: true);
+    if (aspect == null) return (size: box, aspect: null, cover: false);
+    final w = math.min(box.width, box.height / aspect);
+    return (size: Size(w, w * aspect), aspect: aspect, cover: false);
+  }
+
   void showHeart(Offset at) => _hearts.currentState?.add(at);
 
   void _showChip() {
@@ -178,7 +240,7 @@ class IllustCarouselState extends State<IllustCarousel>
       pageSnapping: false,
       itemCount: _count,
       onPageChanged: (p) => page.value = p,
-      itemBuilder: (context, p) => _page(context, i, p, size, dpr),
+      itemBuilder: (context, p) => _page(context, i, p, dpr),
     );
     pager = NotificationListener<ScrollNotification>(
       onNotification: (n) {
@@ -229,7 +291,14 @@ class IllustCarouselState extends State<IllustCarousel>
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(child: pager),
+              Positioned.fill(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: lifted,
+                  builder: (context, up, child) =>
+                      Opacity(opacity: up ? 0 : 1, child: child),
+                  child: pager,
+                ),
+              ),
               Positioned.fill(child: HeartBurstLayer(key: _hearts)),
               if (multi)
                 Positioned(
@@ -268,25 +337,11 @@ class IllustCarouselState extends State<IllustCarousel>
     );
   }
 
-  Widget _page(BuildContext context, Illust i, int p, Size box, double dpr) {
+  Widget _page(BuildContext context, Illust i, int p, double dpr) {
     final urls = p < i.pages.length ? i.pages[p] : null;
     if (urls == null) return const SizedBox.shrink();
     final first = p == 0;
-    // Fitted size of this page inside the box.
-    final aspect =
-        (urls.width != null && urls.height != null && urls.width! > 0)
-        ? urls.height! / urls.width!
-        : (first ? i.aspect : null);
-    Size imageSize;
-    if (first && !widget.fitAll) {
-      imageSize = box;
-    } else if (aspect != null) {
-      final w = math.min(box.width, box.height / aspect);
-      imageSize = Size(w, w * aspect);
-    } else {
-      imageSize = box;
-    }
-    final cover = first && !widget.fitAll;
+    final (size: imageSize, :aspect, :cover) = _layout(p);
     final large = pixivImage(
       urls.regular,
       logicalWidth: imageSize.width,
