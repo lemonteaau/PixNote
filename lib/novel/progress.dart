@@ -54,6 +54,16 @@ class NovelProgressStore {
     } catch (_) {}
   }
 
+  /// Drops what is in memory and reads the storage again (after a restore).
+  Future<void> reload() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    for (final p in _map.values) {
+      p.value = null;
+    }
+    await load();
+  }
+
   ValueNotifier<ReadingProgress?> of(int novelId) =>
       _map.putIfAbsent(novelId, () => ValueNotifier(null));
 
@@ -69,10 +79,14 @@ class NovelProgressStore {
       of(novelId).value = p;
     }
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(seconds: 2), _flush);
+    _saveTimer = Timer(const Duration(seconds: 2), flush);
   }
 
-  Future<void> _flush() async {
+  /// Writes a pending change now.
+  Future<void> flush() async {
+    if (_saveTimer == null) return;
+    _saveTimer?.cancel();
+    _saveTimer = null;
     final m = <String, dynamic>{};
     _map.forEach((k, v) {
       final p = v.value;

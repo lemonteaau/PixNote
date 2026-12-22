@@ -13,6 +13,7 @@ import '../app/physics.dart';
 import '../app/theme.dart';
 import '../detail/illust_page.dart' show FollowButton;
 import '../feed/cards.dart';
+import '../state/blocked.dart';
 import '../state/settings.dart';
 import '../feed/feed.dart';
 import '../feed/waterfall.dart';
@@ -148,11 +149,16 @@ class _AuthorPageState extends State<AuthorPage> {
     return switch (k) {
       _Kind.illust => illustFeed(
         (n) => _src.userIllusts(_id, type: WorkType.illust, next: n),
+        author: _id,
       ),
       _Kind.manga => illustFeed(
         (n) => _src.userIllusts(_id, type: WorkType.manga, next: n),
+        author: _id,
       ),
-      _Kind.novel => novelFeed((n) => _src.userNovels(_id, next: n)),
+      _Kind.novel => novelFeed(
+        (n) => _src.userNovels(_id, next: n),
+        author: _id,
+      ),
       _Kind.bookmarks => illustFeed((n) => _src.userBookmarks(_id, next: n)),
     };
   });
@@ -440,6 +446,17 @@ class _AuthorPageState extends State<AuthorPage> {
           () => openInBrowser(_url),
           icon: Icons.open_in_browser_rounded,
         ),
+        if (!_isSelf)
+          if (Blocked.instance.hasAuthor(_id))
+            ActionItem(l10n.unblockThing(l10n.authorNamed(_author.name)), () {
+              Blocked.instance.unblockAuthor(_id);
+              showToast(l10n.unblocked);
+            }, icon: Icons.check_rounded)
+          else
+            ActionItem(l10n.blockThing(l10n.authorNamed(_author.name)), () {
+              Blocked.instance.blockAuthor(_author);
+              showToast(l10n.blockedToast);
+            }, icon: Icons.person_off_outlined),
       ],
     );
   }

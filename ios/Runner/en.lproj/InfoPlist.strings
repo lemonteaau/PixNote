@@ -1,0 +1,2 @@
+/* The system's "add to Photos" question. */
+"NSPhotoLibraryAddUsageDescription" = "PixNote saves the pictures you choose to your photo library.";

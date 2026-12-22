@@ -14,6 +14,8 @@ import '../widgets/format.dart';
 import 'book_page.dart' show ChapterMeta;
 import 'book_text.dart';
 import '../l10n/l10n.dart';
+import 'offline.dart';
+import 'offline_page.dart';
 
 /// From the series bar on a reading page: the series' chapters, to pick
 /// one. Tapping the chapter being read goes back to it.
@@ -39,10 +41,15 @@ class SeriesPage extends StatefulWidget {
     this.currentId,
     this.source,
     this.signedIn,
+    this.shelf,
   });
 
   final int seriesId;
   final String title;
+
+  /// Lists this saved shelf instead of a series: a book that has since come
+  /// apart.
+  final OfflineShelf? shelf;
 
   /// The novel the page was opened from; marked in the list.
   final int? currentId;
@@ -70,6 +77,11 @@ class _SeriesPageState extends State<SeriesPage> {
   }
 
   Future<void> _load() async {
+    final shelf = widget.shelf;
+    if (shelf != null) {
+      _chapters = shelf.novels;
+      return;
+    }
     setState(() => _failed = false);
     try {
       final all = await allSeriesNovels(
@@ -175,6 +187,16 @@ class _SeriesPageState extends State<SeriesPage> {
                     fontFeatures: tabular,
                   ),
                 ),
+                if (widget.shelf == null) ...[
+                  const SizedBox(height: 12),
+                  OfflineButton(
+                    shelfKey: OfflineShelf.seriesKey(widget.seriesId),
+                    onSave: () => saveSeriesOffline(
+                      widget.seriesId,
+                      widget.title,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -12,6 +12,13 @@ Future<void> openIllust(BuildContext context, Illust illust,
       context, (_) => IllustPage(illust: illust, heroTag: heroTag));
 }
 
+/// Another episode of the same series, in place of the one on screen.
+Future<void> replaceIllust(BuildContext context, Illust illust,
+    {required String heroTag}) {
+  return replaceDetail<void>(
+      context, (_) => IllustPage(illust: illust, heroTag: heroTag));
+}
+
 /// Card → novel reading page (§12: same transition as illusts).
 Future<void> openNovel(BuildContext context, Novel novel,
     {required String heroTag}) {

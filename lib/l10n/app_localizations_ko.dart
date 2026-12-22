@@ -1288,4 +1288,292 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get workDetails => '작품 상세';
+
+  @override
+  String episodeN(int n) {
+    return '$n화';
+  }
+
+  @override
+  String episodesCount(int count) {
+    return '총 $count화';
+  }
+
+  @override
+  String pagesCount(int count) {
+    return '$count페이지';
+  }
+
+  @override
+  String get isFirstEpisode => '첫 화예요';
+
+  @override
+  String get isLatestEpisode => '최신 화예요';
+
+  @override
+  String get readFromFirst => '1화부터 보기';
+
+  @override
+  String get blockMenu => '차단…';
+
+  @override
+  String get block => '차단';
+
+  @override
+  String get unblock => '차단 해제';
+
+  @override
+  String blockThing(String what) {
+    return '$what 차단';
+  }
+
+  @override
+  String unblockThing(String what) {
+    return '$what 차단 해제';
+  }
+
+  @override
+  String get thisWork => '이 작품';
+
+  @override
+  String authorNamed(String name) {
+    return '작가 $name';
+  }
+
+  @override
+  String get blockNote => '차단하면 홈, 검색, 관련 작품에 더 이상 나오지 않아요';
+
+  @override
+  String get blockedToast => '차단했어요. 설정에서 해제할 수 있어요';
+
+  @override
+  String get unblocked => '차단을 해제했어요';
+
+  @override
+  String get blockManage => '차단 관리';
+
+  @override
+  String get blockManageNote =>
+      '이 태그가 붙은 작품, 이 작가들의 작품, 따로 차단한 작품은 홈, 검색, 랭킹, 관련 작품에 나오지 않아요. 마이의 북마크와 열람 기록에는 영향이 없어요.';
+
+  @override
+  String get blockedTags => '태그';
+
+  @override
+  String get blockedAuthors => '작가';
+
+  @override
+  String get blockedWorks => '작품';
+
+  @override
+  String get blockAddTag => '태그 추가';
+
+  @override
+  String get blockTagHint => '태그 이름 (# 없이)';
+
+  @override
+  String get allHiddenBlocked => '이곳의 작품은 모두 설정에 따라 숨겨졌어요';
+
+  @override
+  String get publicOnes => '공개';
+
+  @override
+  String get privateOnes => '비공개';
+
+  @override
+  String get saveOriginal => '원본 저장';
+
+  @override
+  String get saveGif => 'GIF로 저장';
+
+  @override
+  String get saveThisPage => '이 장의 원본 저장';
+
+  @override
+  String savePagesOf(int count) {
+    return '여러 장 저장 (총 $count장)';
+  }
+
+  @override
+  String saveAllPages(int count) {
+    return '$count장 모두 저장';
+  }
+
+  @override
+  String saveSomePages(int count) {
+    return '$count장 저장';
+  }
+
+  @override
+  String get selectAll => '전체 선택';
+
+  @override
+  String get selectNone => '선택 해제';
+
+  @override
+  String get sharePicture => '이미지 공유';
+
+  @override
+  String get shareGif => 'GIF 공유';
+
+  @override
+  String get saveTo => '저장 위치';
+
+  @override
+  String get saving => '저장 중…';
+
+  @override
+  String savingProgress(int done, int total) {
+    return '저장 중 $done/$total';
+  }
+
+  @override
+  String get saveFailed => '저장하지 못했어요. 다시 시도해 주세요';
+
+  @override
+  String savedToPhotos(int count) {
+    return '사진에 $count장을 저장했어요';
+  }
+
+  @override
+  String savedToFolder(int count) {
+    return '$count장을 저장했어요';
+  }
+
+  @override
+  String savedBeforeCancel(int count) {
+    return '중지했어요. $count장은 저장됐어요';
+  }
+
+  @override
+  String savedSome(int saved, int failed) {
+    return '$saved장 저장, $failed장 실패';
+  }
+
+  @override
+  String get photosDenied => '사진 권한이 없어요. 시스템 설정에서 PixNote의 사진 추가를 허용해 주세요';
+
+  @override
+  String get noSpaceLeft => '저장 공간이 부족해요';
+
+  @override
+  String get makingGifPlain => 'GIF 만드는 중…';
+
+  @override
+  String makingGif(int percent) {
+    return 'GIF 만드는 중 $percent%';
+  }
+
+  @override
+  String get preparingShare => '이미지 준비 중…';
+
+  @override
+  String get shareFailed => '공유하지 못했어요. 다시 시도해 주세요';
+
+  @override
+  String get offlineNovels => '오프라인 소설';
+
+  @override
+  String get offlineSave => '오프라인 저장';
+
+  @override
+  String get offlineSaveSeries => '시리즈 전체 오프라인 저장';
+
+  @override
+  String get offlineStarted => '오프라인 저장을 시작했어요. 진행 상황은 설정 → 오프라인 소설에서 볼 수 있어요';
+
+  @override
+  String get offlineStop => '오프라인 저장 중지';
+
+  @override
+  String get offlineWaiting => '대기 중';
+
+  @override
+  String offlineProgress(int done, int total) {
+    return '저장 중 $done/$total장';
+  }
+
+  @override
+  String get offlineSaved => '오프라인 저장됨';
+
+  @override
+  String offlinePartly(int saved, int total) {
+    return '$saved/$total장 저장됨';
+  }
+
+  @override
+  String offlineDone(String title) {
+    return '‘$title’ 오프라인 저장 완료';
+  }
+
+  @override
+  String offlineSomeFailed(int count) {
+    return '$count장을 저장하지 못했어요. 나중에 이어서 할 수 있어요';
+  }
+
+  @override
+  String get offlineFailed => '오프라인 저장에 실패했어요. 다시 시도해 주세요';
+
+  @override
+  String get offlineUpdate => '새 장 확인하고 저장';
+
+  @override
+  String get offlineContinue => '이어서 저장';
+
+  @override
+  String get offlineRemove => '오프라인 데이터 삭제';
+
+  @override
+  String get offlineRemoved => '오프라인 데이터를 삭제했어요';
+
+  @override
+  String get offlineEmpty =>
+      '오프라인으로 저장한 소설이 아직 없어요.\n소설을 길게 누르거나 시리즈·책 페이지에서 ‘오프라인 저장’을 선택하세요';
+
+  @override
+  String get offlineNote =>
+      '본문, 삽화, 표지를 기기에 저장해요. 이미지 캐시 한도에 포함되지 않고, 네트워크 없이도 읽을 수 있어요.';
+
+  @override
+  String get backupAndRestore => '백업 및 복원';
+
+  @override
+  String get backUp => '백업 내보내기';
+
+  @override
+  String get restoreBackup => '백업에서 복원';
+
+  @override
+  String get backupNote =>
+      '설정, 책, 단어 바꾸기, 읽은 위치, 차단 목록, 열람 기록, 검색 기록이 포함돼요. 로그인 정보와 오프라인 소설은 포함되지 않아요.';
+
+  @override
+  String get backupDone => '백업을 저장했어요';
+
+  @override
+  String get backupFailed => '백업을 내보내지 못했어요';
+
+  @override
+  String get backupInvalid => 'PixNote 백업 파일이 아니에요';
+
+  @override
+  String get backupTooNew => '더 새로운 버전의 백업이에요. 먼저 PixNote를 업데이트해 주세요';
+
+  @override
+  String get restoreConfirm =>
+      '이 기기의 설정, 책, 읽은 위치, 기록을 백업 내용으로 바꿀까요? 되돌릴 수 없어요.';
+
+  @override
+  String get restore => '복원';
+
+  @override
+  String get restoreDone => '백업에서 복원했어요';
+
+  @override
+  String get restoreFailed => '백업을 복원하지 못했어요';
+
+  @override
+  String tagNamed(String name) {
+    return '태그 $name';
+  }
 }

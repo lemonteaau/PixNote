@@ -95,7 +95,15 @@ class _MenuRoute extends PopupRoute<void> {
                 style: TextStyle(fontSize: 13, color: Palette.text(context, 2)),
               ),
             ),
-          for (final it in items) row(it),
+          // Long menus (a work's tags) scroll; 取消 stays in reach.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [for (final it in items) row(it)],
+              ),
+            ),
+          ),
           Container(height: 8, color: Palette.feed(context)),
           _Row(
             item: ActionItem(l10n.cancel, () {}),
@@ -108,7 +116,10 @@ class _MenuRoute extends PopupRoute<void> {
     return Align(
       alignment: wide ? Alignment.center : Alignment.bottomCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: wide ? 360 : double.infinity),
+        constraints: BoxConstraints(
+          maxWidth: wide ? 360 : double.infinity,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
         child: panel,
       ),
     );

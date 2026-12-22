@@ -74,6 +74,7 @@ class IllustCarousel extends StatefulWidget {
     required this.size,
     this.fitAll = false,
     this.onTapPage,
+    this.onLongPressPage,
     this.onDoubleTap,
     this.showDots = true,
     this.alwaysShowArrows = false,
@@ -91,6 +92,9 @@ class IllustCarousel extends StatefulWidget {
   final bool fitAll;
 
   final ValueChanged<int>? onTapPage;
+
+  /// Long press or right click on page n.
+  final ValueChanged<int>? onLongPressPage;
 
   /// Local position of a double tap (bookmark with a big heart).
   final ValueChanged<Offset>? onDoubleTap;
@@ -282,6 +286,12 @@ class IllustCarouselState extends State<IllustCarousel>
           onTap: widget.onTapPage == null
               ? null
               : () => widget.onTapPage!(page.value),
+          onLongPress: widget.onLongPressPage == null
+              ? null
+              : () => widget.onLongPressPage!(page.value),
+          onSecondaryTap: widget.onLongPressPage == null
+              ? null
+              : () => widget.onLongPressPage!(page.value),
           onDoubleTapDown: widget.onDoubleTap == null
               ? null
               : (d) => _doubleTapAt = d.localPosition,

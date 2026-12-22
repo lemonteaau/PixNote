@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'direct.dart';
 import 'models.dart';
@@ -215,6 +216,7 @@ class WebPreviewSource implements PixivSource {
       );
     }
     final tagList = ((b['tags'] as Map?)?['tags'] as List?) ?? const [];
+    final series = b['seriesNavData'];
     return partial
         .copyWith(
           pages: pages.isEmpty ? partial.pages : pages,
@@ -229,6 +231,8 @@ class WebPreviewSource implements PixivSource {
           totalView: b['viewCount'] as int?,
           totalComments: b['commentCount'] as int?,
           createDate: DateTime.tryParse(b['createDate'] as String? ?? ''),
+          seriesId: series is Map ? parseInt(series['seriesId']) : null,
+          seriesTitle: series is Map ? series['title'] as String? : null,
           isComplete: true,
         )
         .copyWithBookmarks(b['bookmarkCount'] as int?);
@@ -243,6 +247,139 @@ class WebPreviewSource implements PixivSource {
       for (final c in (b['illusts'] as List?) ?? const [])
         if (_viewable(c as Map)) _fromAjaxItem(c),
     ]);
+  }
+
+  static const _seriesPageSize = 12;
+
+  @override
+  Future<IllustSeriesPage> illustSeries(int seriesId, {String? next}) async {
+    final p = int.tryParse(next ?? '1') ?? 1;
+    final b = await _ajax('/ajax/series/$seriesId', {
+      'p': p,
+      'lang': language,
+    }) as Map;
+    final page = parseSeries(seriesId, p, b);
+    if (page.next == null || p > 1) return page;
+    // The list is newest first; where it starts is only named.
+    Illust? first;
+    for (final s in (b['illustSeries'] as List?) ?? const []) {
+      if (parseInt((s as Map)['id']) == seriesId) {
+        first = await _card(s['firstIllustId']);
+      }
+    }
+    return IllustSeriesPage(
+      series: page.series,
+      items: page.items,
+      orders: page.orders,
+      first: first,
+      next: page.next,
+    );
+  }
+
+  /// Work [id] as far as a card needs it; null when a guest can't see it.
+  Future<Illust?> _card(Object? id) async {
+    if (id == null) return null;
+    try {
+      final j = await _ajax('/ajax/illust/$id') as Map;
+      return _viewable({...j, 'url': (j['urls'] as Map?)?['small']})
+          ? _fromDetail(j)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The body of `/ajax/series/{id}`: the page's works by id, next to every
+  /// other work the site's page shows.
+  @visibleForTesting
+  IllustSeriesPage parseSeries(int seriesId, int p, Map b) {
+    final page = b['page'] as Map? ?? const {};
+    final works = {
+      for (final w
+          in ((b['thumbnails'] as Map?)?['illust'] as List?) ?? const [])
+        '${(w as Map)['id']}': w,
+    };
+    Map? info;
+    for (final s in (b['illustSeries'] as List?) ?? const []) {
+      if (parseInt((s as Map)['id']) == seriesId) info = s;
+    }
+    final list = (page['series'] as List?) ?? const [];
+    final items = <Illust>[], orders = <int>[];
+    for (final e in list) {
+      final w = works['${(e as Map)['workId']}'];
+      if (w == null || !_viewable(w)) continue;
+      items.add(_fromAjaxItem(w));
+      orders.add(parseInt(e['order']));
+    }
+    final total = parseInt(page['total']);
+    return IllustSeriesPage(
+      series: IllustSeries(
+        id: seriesId,
+        title: info?['title'] as String? ?? '',
+        caption: info?['caption'] as String? ?? '',
+        cover: info?['url'] as String? ?? '',
+        total: total,
+        author: items.isEmpty ? null : items.first.author,
+      ),
+      items: items,
+      orders: orders,
+      next: list.isNotEmpty && p * _seriesPageSize < total ? '${p + 1}' : null,
+    );
+  }
+
+  @override
+  Future<SeriesNeighbours> seriesNeighbours(int illustId) async {
+    final b = await _ajax('/ajax/illust/$illustId') as Map;
+    final nav = b['seriesNavData'];
+    if (nav is! Map) return const SeriesNeighbours();
+    // The site only names them.
+    Future<Illust?> work(Object? w) => _card(w is Map ? w['id'] : null);
+    final (prev, next) = await (work(nav['prev']), work(nav['next'])).wait;
+    final order = parseInt(nav['order']);
+    return SeriesNeighbours(
+      order: order > 0 ? order : null,
+      prev: prev,
+      next: next,
+    );
+  }
+
+  /// A card's worth of `/ajax/illust/{id}`.
+  Illust _fromDetail(Map b) {
+    final urls = b['urls'] as Map? ?? const {};
+    final series = b['seriesNavData'];
+    return Illust(
+      id: parseInt(b['id']),
+      title: b['title'] as String? ?? '',
+      type: switch (parseInt(b['illustType'])) {
+        1 => WorkType.manga,
+        2 => WorkType.ugoira,
+        _ => WorkType.illust,
+      },
+      pages: [
+        ImageUrls(
+          thumb: urls['small'] as String? ?? '',
+          regular: urls['regular'] as String? ?? '',
+          original: urls['original'] as String? ?? '',
+          width: parseInt(b['width']),
+          height: parseInt(b['height']),
+        ),
+      ],
+      author: Author(
+        id: parseInt(b['userId']),
+        name: b['userName'] as String? ?? '',
+      ),
+      createDate:
+          DateTime.tryParse(b['createDate'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      pageCount: parseInt(b['pageCount'], 1),
+      width: parseInt(b['width']),
+      height: parseInt(b['height']),
+      isAi: b['aiType'] == 2,
+      xRestrict: parseInt(b['xRestrict']),
+      seriesId: series is Map ? parseInt(series['seriesId']) : null,
+      seriesTitle: series is Map ? series['title'] as String? : null,
+      isComplete: false,
+    );
   }
 
   // ---- novels ----
@@ -428,14 +565,43 @@ class WebPreviewSource implements PixivSource {
     return out;
   }
 
+  final Map<int, Author> _seriesAuthors = {};
+
+  /// Who writes novel series [id]: its list of chapters only has their id.
+  /// Null when that can't be had; the chapters still show.
+  Future<Author?> _seriesAuthor(int id) async {
+    final known = _seriesAuthors[id];
+    if (known != null) return known;
+    try {
+      final b = await _ajax('/ajax/novel/series/$id') as Map;
+      return _seriesAuthors[id] = Author(
+        id: parseInt(b['userId']),
+        name: b['userName'] as String? ?? '',
+        avatar: b['profileImageUrl'] as String? ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A chapter list's covers are 150 px thumbnails; cards everywhere else
+  /// (and the page a chapter opens) use this size.
+  static String _cardCover(String url) => url.replaceFirst(
+    RegExp(r'/c/[^/]+/novel-cover-master/'),
+    '/c/600x600/novel-cover-master/',
+  );
+
   @override
   Future<PageOf<Novel>> novelSeries(int seriesId, {String? next}) async {
     final offset = int.tryParse(next ?? '0') ?? 0;
+    // Never fails, so a failure of the list itself reaches the caller as is.
+    final who = _seriesAuthor(seriesId);
     final b = await _ajax('/ajax/novel/series_content/$seriesId', {
       'limit': _pageSize,
       'last_order': offset,
       'order_by': 'asc',
     }) as Map;
+    final author = await who;
     final list = (b['page'] as Map?)?['seriesContents'] as List? ?? const [];
     final items = [
       for (final c in list)
@@ -444,12 +610,12 @@ class WebPreviewSource implements PixivSource {
           Novel(
             id: parseInt(c['id']),
             title: c['title'] as String? ?? '',
-            cover: c['url'] as String? ?? '',
+            cover: _cardCover(c['url'] as String? ?? ''),
             createDate: DateTime.fromMillisecondsSinceEpoch(
               parseInt(c['uploadTimestamp']) * 1000,
             ),
             textLength: parseInt(c['textLength']),
-            author: Author(id: parseInt(c['userId']), name: ''),
+            author: author ?? Author(id: parseInt(c['userId']), name: ''),
             seriesId: seriesId,
             totalBookmarks: c['bookmarkCount'] as int?,
             isAi: c['aiType'] == 2,
@@ -542,7 +708,12 @@ class WebPreviewSource implements PixivSource {
   }
 
   @override
-  Future<PageOf<Illust>> userBookmarks(int id, {String? next}) async {
+  Future<PageOf<Illust>> userBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  }) async {
+    if (!public) throw const NeedLogin();
     final offset = int.tryParse(next ?? '0') ?? 0;
     final b = await _ajax('/ajax/user/$id/illusts/bookmarks', {
       'tag': '',
@@ -563,8 +734,11 @@ class WebPreviewSource implements PixivSource {
   // ---- things that need an account ----
 
   @override
-  Future<PageOf<Novel>> userNovelBookmarks(int id, {String? next}) =>
-      Future.error(const NeedLogin());
+  Future<PageOf<Novel>> userNovelBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  }) => Future.error(const NeedLogin());
 
   @override
   Future<PageOf<Illust>> followIllusts({String? next}) =>

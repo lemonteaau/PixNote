@@ -2361,6 +2361,492 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'作品详情'**
   String get workDetails;
+
+  /// No description provided for @episodeN.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {n} 话'**
+  String episodeN(int n);
+
+  /// No description provided for @episodesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 话'**
+  String episodesCount(int count);
+
+  /// No description provided for @pagesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页'**
+  String pagesCount(int count);
+
+  /// No description provided for @isFirstEpisode.
+  ///
+  /// In zh, this message translates to:
+  /// **'这是第一话'**
+  String get isFirstEpisode;
+
+  /// No description provided for @isLatestEpisode.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经是最新一话'**
+  String get isLatestEpisode;
+
+  /// No description provided for @readFromFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'从第 1 话看起'**
+  String get readFromFirst;
+
+  /// No description provided for @blockMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽…'**
+  String get blockMenu;
+
+  /// No description provided for @block.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽'**
+  String get block;
+
+  /// No description provided for @unblock.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消屏蔽'**
+  String get unblock;
+
+  /// No description provided for @blockThing.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽{what}'**
+  String blockThing(String what);
+
+  /// No description provided for @unblockThing.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消屏蔽{what}'**
+  String unblockThing(String what);
+
+  /// No description provided for @thisWork.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个作品'**
+  String get thisWork;
+
+  /// No description provided for @authorNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者 {name}'**
+  String authorNamed(String name);
+
+  /// No description provided for @blockNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽后不再出现在首页、搜索和相关作品里'**
+  String get blockNote;
+
+  /// No description provided for @blockedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽，可在设置里取消'**
+  String get blockedToast;
+
+  /// No description provided for @unblocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消屏蔽'**
+  String get unblocked;
+
+  /// No description provided for @blockManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽管理'**
+  String get blockManage;
+
+  /// No description provided for @blockManageNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'带有这些标签、出自这些作者的作品，以及单独屏蔽的作品，不会出现在首页、搜索、排行榜和相关作品里。\"我的\"里的收藏和浏览记录不受影响。'**
+  String get blockManageNote;
+
+  /// No description provided for @blockedTags.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get blockedTags;
+
+  /// No description provided for @blockedAuthors.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者'**
+  String get blockedAuthors;
+
+  /// No description provided for @blockedWorks.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品'**
+  String get blockedWorks;
+
+  /// No description provided for @blockAddTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签'**
+  String get blockAddTag;
+
+  /// No description provided for @blockTagHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签名，不用加 #'**
+  String get blockTagHint;
+
+  /// No description provided for @allHiddenBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里的作品都按你的设置隐藏了'**
+  String get allHiddenBlocked;
+
+  /// No description provided for @publicOnes.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开'**
+  String get publicOnes;
+
+  /// No description provided for @privateOnes.
+  ///
+  /// In zh, this message translates to:
+  /// **'私密'**
+  String get privateOnes;
+
+  /// No description provided for @saveOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存原图'**
+  String get saveOriginal;
+
+  /// No description provided for @saveGif.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存为 GIF'**
+  String get saveGif;
+
+  /// No description provided for @saveThisPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存这一张原图'**
+  String get saveThisPage;
+
+  /// No description provided for @savePagesOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存多张（共 {count} 张）'**
+  String savePagesOf(int count);
+
+  /// No description provided for @saveAllPages.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存全部 {count} 张'**
+  String saveAllPages(int count);
+
+  /// No description provided for @saveSomePages.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存 {count} 张'**
+  String saveSomePages(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAll;
+
+  /// No description provided for @selectNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'全不选'**
+  String get selectNone;
+
+  /// No description provided for @sharePicture.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享图片'**
+  String get sharePicture;
+
+  /// No description provided for @shareGif.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享 GIF'**
+  String get shareGif;
+
+  /// No description provided for @saveTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到'**
+  String get saveTo;
+
+  /// No description provided for @saving.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存…'**
+  String get saving;
+
+  /// No description provided for @savingProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存 {done}/{total}'**
+  String savingProgress(int done, int total);
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没保存成功，请再试一次'**
+  String get saveFailed;
+
+  /// No description provided for @savedToPhotos.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {count} 张到相册'**
+  String savedToPhotos(int count);
+
+  /// No description provided for @savedToFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {count} 张'**
+  String savedToFolder(int count);
+
+  /// No description provided for @savedBeforeCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停止，保存了 {count} 张'**
+  String savedBeforeCancel(int count);
+
+  /// No description provided for @savedSome.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存了 {saved} 张，{failed} 张没成功'**
+  String savedSome(int saved, int failed);
+
+  /// No description provided for @photosDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有相册权限，请到系统设置里允许 PixNote 添加照片'**
+  String get photosDenied;
+
+  /// No description provided for @noSpaceLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'存储空间不足'**
+  String get noSpaceLeft;
+
+  /// No description provided for @makingGifPlain.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在制作 GIF…'**
+  String get makingGifPlain;
+
+  /// No description provided for @makingGif.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在制作 GIF {percent}%'**
+  String makingGif(int percent);
+
+  /// No description provided for @preparingShare.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备图片…'**
+  String get preparingShare;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能分享，请再试一次'**
+  String get shareFailed;
+
+  /// No description provided for @offlineNovels.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线小说'**
+  String get offlineNovels;
+
+  /// No description provided for @offlineSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线保存'**
+  String get offlineSave;
+
+  /// No description provided for @offlineSaveSeries.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线保存整个系列'**
+  String get offlineSaveSeries;
+
+  /// No description provided for @offlineStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始离线保存，进度在设置 → 离线小说里'**
+  String get offlineStarted;
+
+  /// No description provided for @offlineStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止离线保存'**
+  String get offlineStop;
+
+  /// No description provided for @offlineWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待中'**
+  String get offlineWaiting;
+
+  /// No description provided for @offlineProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存 {done}/{total} 章'**
+  String offlineProgress(int done, int total);
+
+  /// No description provided for @offlineSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已离线保存'**
+  String get offlineSaved;
+
+  /// No description provided for @offlinePartly.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {saved}/{total} 章'**
+  String offlinePartly(int saved, int total);
+
+  /// No description provided for @offlineDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'《{title}》已离线保存'**
+  String offlineDone(String title);
+
+  /// No description provided for @offlineSomeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 章没保存成功，可以稍后继续'**
+  String offlineSomeFailed(int count);
+
+  /// No description provided for @offlineFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能离线保存，请再试一次'**
+  String get offlineFailed;
+
+  /// No description provided for @offlineUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查并保存新章节'**
+  String get offlineUpdate;
+
+  /// No description provided for @offlineContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续保存'**
+  String get offlineContinue;
+
+  /// No description provided for @offlineRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除离线内容'**
+  String get offlineRemove;
+
+  /// No description provided for @offlineRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除离线内容'**
+  String get offlineRemoved;
+
+  /// No description provided for @offlineEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有离线保存的小说。\n长按小说，或在系列、书籍页里点“离线保存”'**
+  String get offlineEmpty;
+
+  /// No description provided for @offlineNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文、插图和封面都存在本机，不占图片缓存的额度，没有网络也能读。'**
+  String get offlineNote;
+
+  /// No description provided for @backupAndRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份和恢复'**
+  String get backupAndRestore;
+
+  /// No description provided for @backUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出备份'**
+  String get backUp;
+
+  /// No description provided for @restoreBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'从备份恢复'**
+  String get restoreBackup;
+
+  /// No description provided for @backupNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份包含设置、书籍、替换词、阅读进度、屏蔽列表、浏览记录和搜索记录，不包含登录信息和离线小说的内容。'**
+  String get backupNote;
+
+  /// No description provided for @backupDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份已保存'**
+  String get backupDone;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能导出备份'**
+  String get backupFailed;
+
+  /// No description provided for @backupInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是 PixNote 的备份文件'**
+  String get backupInvalid;
+
+  /// No description provided for @backupTooNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个备份来自更新的版本，请先更新 PixNote'**
+  String get backupTooNew;
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'用备份替换这台设备上现有的设置、书籍、阅读进度和记录？此操作不能撤销。'**
+  String get restoreConfirm;
+
+  /// No description provided for @restore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get restore;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从备份恢复'**
+  String get restoreDone;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能恢复备份'**
+  String get restoreFailed;
+
+  /// No description provided for @tagNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签 {name}'**
+  String tagNamed(String name);
 }
 
 class _AppLocalizationsDelegate

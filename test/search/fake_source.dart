@@ -39,7 +39,11 @@ class FakeSource implements PixivSource {
       PageOf(userNovelList);
 
   @override
-  Future<PageOf<Illust>> userBookmarks(int id, {String? next}) async =>
+  Future<PageOf<Illust>> userBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  }) async =>
       const PageOf([]);
 
   @override

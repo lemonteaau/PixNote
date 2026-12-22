@@ -53,7 +53,10 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 ### ✨ 看图
 - 卡片封面飞进详情（Hero），多图轮播带页码
 - 整页任意位置右滑返回
-- 全屏看图：左右翻页、双击放大、下拉关闭
+- 全屏看图：左右翻页、双指或双击放大、下拉关闭；在详情页双指放大图片也能直接进来
+- 保存原图：单张、挑几张或整个作品，动图存成 GIF；分享走系统的分享面板
+- 漫画系列：看全部话数，上一话 / 下一话直接切换
+- 图片播放：把列表里的插画全屏连着放
 - 长图按比例完整展示，双击空白处收藏
 - 评论半屏面板，带楼中楼回复和"作者"标记
 
@@ -68,6 +71,8 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 - 进度按"读到第几个字"保存，换字号也不丢位置
 - 支持章节、分页、跳转、注音和插图标记
 - 系列小说读到结尾直接接下一篇
+- 离线保存：整个系列连同插图存到本机，没网也能读
+- 把分散的单篇合成一本书，给人名加替换词
 
 </td>
 <td valign="top">
@@ -87,7 +92,10 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 - 主题：跟随系统 / 浅色 / 深色
 - 主题色：默认 `#FF8E00`，7 种预设，也能手动输入色值
 - 界面语言：简体中文 / 繁體中文 / English / 日本語 / 한국어，默认跟随系统，也能在 设置 → 语言 里换
-- 浏览记录，图片缓存一键清理
+- 屏蔽作者、标签和单个作品，也能隐藏 AI 生成的作品和失效作品
+- 卡片可以只留图片，滚动时可以收起顶栏和底栏
+- "我的"里分开看公开收藏、私密收藏和浏览记录
+- 设置、书籍、阅读进度和各种记录可以备份成文件，换设备时恢复
 
 </td>
 <td valign="top">
@@ -111,7 +119,8 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 | iOS / iPadOS | `PixNote-x.y.z-ios.ipa` | 未签名，用 SideStore、AltStore、Feather 等工具自签安装 |
 | Android | `PixNote-x.y.z-android.apk` | arm64 / armv7 / x86_64 通用包 |
 | macOS | `PixNote-x.y.z-macos.zip` | Apple 芯片和 Intel 通用；未经 Apple 公证，第一次打开被拦时到「系统设置 → 隐私与安全性」点「仍要打开」 |
-| Windows / Linux | — | 暂时请从源码构建 |
+| Linux | `PixNote-x.y.z-linux-x64.tar.gz` | x86_64，解压后运行里面的 `pixnote`；系统需要有 GTK 3、WebKitGTK 4.1（`libwebkit2gtk-4.1-0`）和 libsecret |
+| Windows | — | 暂时请从源码构建 |
 
 ## 登录
 
@@ -140,6 +149,8 @@ flutter run -d macos --profile   # 桌面端看手感请用 profile 模式
 flutter build ios --release --no-codesign
 flutter build apk --release
 flutter build macos --release
+flutter build linux --release
+flutter build windows --release
 ```
 
 ## 项目结构
@@ -155,8 +166,10 @@ lib/
 ├── comments/  评论面板
 ├── search/    搜索
 ├── me/        我的、登录、设置
+├── player/    图片播放
+├── save/      保存原图、GIF 编码和系统分享
 ├── image/     图片下载、缓存和解码
-└── state/     登录态、设置、收藏、浏览记录
+└── state/     登录态、设置、收藏、浏览记录、屏蔽、备份
 ```
 
 ## 致谢

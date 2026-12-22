@@ -5,6 +5,7 @@ import '../api/source.dart';
 import '../state/session.dart';
 import 'books.dart';
 import 'markup.dart';
+import 'offline.dart';
 
 /// A chapter of a book with its parsed text (no replacements applied).
 class BookChapter {
@@ -17,8 +18,30 @@ class BookChapter {
 }
 
 /// Every novel of series [seriesId] in reading order. When a later page
-/// fails, the chapters loaded until then are returned.
+/// fails, the chapters loaded until then are returned; when the first does,
+/// the ones saved for offline reading, if any.
 Future<List<Novel>> allSeriesNovels(PixivSource src, int seriesId) async {
+  try {
+    return await _seriesNovels(src, seriesId);
+  } catch (_) {
+    final saved = OfflineNovels.instance.shelf(
+      OfflineShelf.seriesKey(seriesId),
+    );
+    if (saved == null) rethrow;
+    return saved.novels;
+  }
+}
+
+/// Every novel of series [seriesId], or an error: a list with its end
+/// missing must not pass for the whole series.
+Future<List<Novel>> wholeSeries(PixivSource src, int seriesId) =>
+    _seriesNovels(src, seriesId, partly: false);
+
+Future<List<Novel>> _seriesNovels(
+  PixivSource src,
+  int seriesId, {
+  bool partly = true,
+}) async {
   final all = <Novel>[];
   String? next;
   // The cap guards against a paging loop.
@@ -27,7 +50,7 @@ Future<List<Novel>> allSeriesNovels(PixivSource src, int seriesId) async {
     try {
       page = await src.novelSeries(seriesId, next: next);
     } catch (_) {
-      if (all.isEmpty) rethrow;
+      if (all.isEmpty || !partly) rethrow;
       break;
     }
     all.addAll(page.items);
@@ -62,7 +85,8 @@ class BookText extends ChangeNotifier {
     final s = src ?? source;
     return BookText(
       chapters: () => bookChaptersOf(novel, s),
-      fetch: (id) async => (await s.novelText(id)).text,
+      fetch: (id) async =>
+          (await OfflineNovels.instance.text(id) ?? await s.novelText(id)).text,
     );
   }
 

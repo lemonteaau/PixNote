@@ -169,6 +169,17 @@ class BookStore extends ChangeNotifier {
     }
   }
 
+  /// Done when every change so far is written.
+  Future<void> flush() => _writing;
+
+  /// Drops what is in memory and reads the storage again (after a restore).
+  Future<void> reload() async {
+    _books.clear();
+    _byNovel.clear();
+    await load();
+    notifyListeners();
+  }
+
   /// Every book, newest first.
   List<NovelBook> get books =>
       _books.values.toList()..sort((a, b) => b.id.compareTo(a.id));

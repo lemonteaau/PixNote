@@ -1,0 +1,2 @@
+/* The system's "add to Photos" question. */
+"NSPhotoLibraryAddUsageDescription" = "저장하기로 선택한 이미지를 사진 보관함에 추가하는 데 사용합니다.";

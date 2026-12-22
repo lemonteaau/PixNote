@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/models.dart';
 import '../api/source.dart';
+import '../state/blocked.dart';
 import '../state/session.dart';
 import '../state/settings.dart';
 import '../l10n/l10n.dart';
@@ -248,6 +249,10 @@ bool hidesUnavailable(Work w) =>
       NovelWork(:final novel) => novel.isUnavailable,
     };
 
+/// What an empty list says when everything in it was left out.
+String get allHiddenMessage =>
+    Blocked.instance.count == 0 ? l10n.allHiddenAi : l10n.allHiddenBlocked;
+
 /// Search → 小说 → 筛选: too short, or too few bookmarks. A count Pixiv
 /// didn't give is not held against the novel.
 bool hidesNovelSearch(Work w) {
@@ -264,20 +269,30 @@ bool get novelSearchFiltered =>
     Settings.instance.novelMinChars.value > 0 ||
     Settings.instance.novelMinBookmarks.value > 0;
 
-/// A feed of works that follows the AI setting. [filterAi] is off only for
-/// the user's own lists (我的: bookmarks, history). Unavailable works follow
+/// A feed of works that follows the AI setting and leaves out what the user
+/// blocked ([Blocked]). [filterAi] is off only for the user's own lists
+/// (我的: bookmarks, history), which show blocked works too. On the page of
+/// [author], blocking that author doesn't count. Unavailable works follow
 /// their own setting in every list, those included. [alsoHides] adds a rule
 /// of the list's own, read again whenever [alsoChanged] fires.
 Feed<Work> workFeed(
   Fetch<Work> fetch, {
   bool filterAi = true,
+  int? author,
   bool Function(Work)? alsoHides,
   Listenable? alsoChanged,
 }) {
-  final rules = [hidesUnavailable, if (filterAi) hidesWork, ?alsoHides];
+  final rules = [
+    hidesUnavailable,
+    if (filterAi) ...[
+      hidesWork,
+      (Work w) => Blocked.instance.hides(w, exceptAuthor: author),
+    ],
+    ?alsoHides,
+  ];
   final changes = [
     Settings.instance.hideUnavailable,
-    if (filterAi) Settings.instance.hideAi,
+    if (filterAi) ...[Settings.instance.hideAi, Blocked.instance],
     ?alsoChanged,
   ];
   return Feed<Work>(
@@ -293,14 +308,16 @@ Feed<Work> workFeed(
 Feed<Work> illustFeed(
   Future<PageOf<Illust>> Function(String? next) f, {
   bool filterAi = true,
+  int? author,
 }) => workFeed((next) async {
   final p = await f(next);
   return PageOf([for (final i in p.items) IllustWork(i)], p.next);
-}, filterAi: filterAi);
+}, filterAi: filterAi, author: author);
 
 Feed<Work> novelFeed(
   Future<PageOf<Novel>> Function(String? next) f, {
   bool filterAi = true,
+  int? author,
   bool Function(Work)? alsoHides,
   Listenable? alsoChanged,
 }) => workFeed(
@@ -309,6 +326,7 @@ Feed<Work> novelFeed(
     return PageOf([for (final n in p.items) NovelWork(n)], p.next);
   },
   filterAi: filterAi,
+  author: author,
   alsoHides: alsoHides,
   alsoChanged: alsoChanged,
 );

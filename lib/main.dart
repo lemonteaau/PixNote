@@ -12,11 +12,13 @@ import 'app/theme.dart';
 import 'home/home_page.dart';
 import 'image/pixiv_image.dart';
 import 'l10n/l10n.dart';
+import 'novel/offline.dart';
 import 'novel/progress.dart';
 import 'novel/reader_settings.dart';
 import 'novel/books.dart';
 import 'novel/replace_store.dart';
 import 'shell.dart';
+import 'state/blocked.dart';
 import 'state/bookmarks.dart';
 import 'state/history.dart';
 import 'state/session.dart';
@@ -46,6 +48,8 @@ Future<void> main() async {
     safe(ReaderSettings.instance.ensureLoaded()),
     safe(ReplaceStore.instance.load()),
     safe(BookStore.instance.load()),
+    safe(Blocked.instance.load()),
+    safe(OfflineNovels.instance.load()),
     safe(History.instance.load()),
     safe(Settings.instance.load()),
     safe(

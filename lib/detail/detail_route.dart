@@ -438,3 +438,11 @@ Future<T?> pushDetail<T>(BuildContext context, WidgetBuilder page) {
   final wide = WindowClass.of(context).splitDetail;
   return Navigator.of(context).push<T>(DetailRoute<T>(builder: page, wide: wide));
 }
+
+/// Like [pushDetail], but the detail on screen goes once the new one is in.
+Future<T?> replaceDetail<T>(BuildContext context, WidgetBuilder page) {
+  final wide = WindowClass.of(context).splitDetail;
+  return Navigator.of(context).pushReplacement<T, void>(
+    DetailRoute<T>(builder: page, wide: wide),
+  );
+}

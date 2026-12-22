@@ -5,8 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/models.dart';
 import '../app/routes.dart';
 import '../author/author_page.dart';
+import '../me/blocked_page.dart';
 import '../novel/book_page.dart';
 import '../novel/books.dart';
+import '../novel/offline_page.dart';
+import '../save/save.dart';
+import '../save/save_sheet.dart';
 import '../state/bookmarks.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
@@ -29,10 +33,10 @@ Future<void> openInBrowser(String url) async {
 }
 
 /// Long-press / right-click menu for a card (§4).
-/// Blocking authors / tags and saving originals come later. [onPlay], for
-/// an illustration in a feed, starts the player from it.
+/// [onPlay], for an illustration in a feed, starts the player from it.
+/// [page]: the page on screen, on the detail page.
 Future<void> showWorkMenu(BuildContext context, Work work,
-    {VoidCallback? onPlay}) async {
+    {VoidCallback? onPlay, int? page}) async {
   HapticFeedback.mediumImpact();
   final (title, author, bookmarked, toggle) = switch (work) {
     IllustWork(:final illust) => (
@@ -57,6 +61,9 @@ Future<void> showWorkMenu(BuildContext context, Work work,
     ActionItem(l10n.viewAuthor(author.name),
         () => pushPage(context, (_) => AuthorPage(author: author)),
         icon: Icons.person_outline_rounded),
+    if (work case IllustWork(:final illust))
+      ...saveItems(context, illust, page: page),
+    if (work case NovelWork(:final novel)) offlineItem(novel),
     if (work case NovelWork(:final novel) when novel.seriesId == null)
       if (BookStore.instance.bookOf(novel.id) case final book?)
         ActionItem(l10n.viewBook(book.title),
@@ -65,9 +72,13 @@ Future<void> showWorkMenu(BuildContext context, Work work,
       else
         ActionItem(l10n.mergeIntoBook, () => startBook(context, novel),
             icon: Icons.library_add_outlined),
+    ActionItem(l10n.share, () => shareWork(context, work),
+        icon: Icons.ios_share_rounded),
     ActionItem(l10n.copyLink, () => copyWorkLink(work), icon: Icons.link_rounded),
     ActionItem(l10n.openInBrowser, () => openInBrowser(workUrl(work)),
         icon: Icons.open_in_new_rounded),
+    ActionItem(l10n.blockMenu, () => showBlockMenu(context, work),
+        icon: Icons.block_rounded),
   ]);
 }
 

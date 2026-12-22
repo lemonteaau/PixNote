@@ -32,6 +32,7 @@ import 'series_page.dart';
 import 'book_text.dart';
 import 'books.dart';
 import 'markup.dart';
+import 'offline.dart';
 import 'progress.dart';
 import 'reader_settings.dart';
 import 'replace.dart';
@@ -256,7 +257,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
     final id = _novel.id;
     unawaited(_loadDetail(id, gen));
     try {
-      final text = await source.novelText(id);
+      final saved = await OfflineNovels.instance.text(id);
+      final text = saved ?? await source.novelText(id);
       final replacer = ReplaceStore.instance.replacer(_bookKey);
       final doc = await parseNovelReplaced(text.text, replacer);
       if (!mounted || gen != _gen) return;
@@ -279,6 +281,7 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
         });
       }
       _rulesChanged();
+      if (saved != null) unawaited(_refreshSaved(saved, gen));
     } catch (e) {
       if (!mounted || gen != _gen) return;
       setState(() => _error = e);
@@ -286,6 +289,17 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
         _stopAuto();
         _showBars();
       }
+    }
+  }
+
+  /// The text came from the device: see whether Pixiv has a newer one. A
+  /// changed text shows the next time, not under the reader's eyes; a next
+  /// chapter that came out since can be turned to at once.
+  Future<void> _refreshSaved(NovelText saved, int gen) async {
+    final now = await OfflineNovels.instance.refresh(saved);
+    if (now == null || !mounted || gen != _gen) return;
+    if (now.text == saved.text && now.nextId != null) {
+      setState(() => _text = now);
     }
   }
 
@@ -368,7 +382,8 @@ class _NovelPageState extends State<NovelPage> with TickerProviderStateMixin {
         .bookOf(id)
         ?.chapters
         .where((n) => n.id == id)
-        .firstOrNull;
+        .firstOrNull ??
+        OfflineNovels.instance.novel(id);
     _resetScroll(0);
     setState(() {
       _gen++;

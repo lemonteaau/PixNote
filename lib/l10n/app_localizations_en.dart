@@ -1413,4 +1413,326 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workDetails => 'Details';
+
+  @override
+  String episodeN(int n) {
+    return 'Episode $n';
+  }
+
+  @override
+  String episodesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get isFirstEpisode => 'This is the first';
+
+  @override
+  String get isLatestEpisode => 'This is the latest';
+
+  @override
+  String get readFromFirst => 'Start from episode 1';
+
+  @override
+  String get blockMenu => 'Block…';
+
+  @override
+  String get block => 'Block';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String blockThing(String what) {
+    return 'Block $what';
+  }
+
+  @override
+  String unblockThing(String what) {
+    return 'Unblock $what';
+  }
+
+  @override
+  String get thisWork => 'this work';
+
+  @override
+  String authorNamed(String name) {
+    return '$name';
+  }
+
+  @override
+  String get blockNote =>
+      'Blocked works no longer show up in Home, Search or related works';
+
+  @override
+  String get blockedToast => 'Blocked. Undo in Settings';
+
+  @override
+  String get unblocked => 'Unblocked';
+
+  @override
+  String get blockManage => 'Blocked';
+
+  @override
+  String get blockManageNote =>
+      'Works with these tags or by these artists, and works you blocked one by one, are left out of Home, Search, rankings and related works. Bookmarks and history under Me aren’t affected.';
+
+  @override
+  String get blockedTags => 'Tags';
+
+  @override
+  String get blockedAuthors => 'Artists';
+
+  @override
+  String get blockedWorks => 'Works';
+
+  @override
+  String get blockAddTag => 'Add tag';
+
+  @override
+  String get blockTagHint => 'Tag name, without #';
+
+  @override
+  String get allHiddenBlocked => 'Everything here is hidden by your settings';
+
+  @override
+  String get publicOnes => 'Public';
+
+  @override
+  String get privateOnes => 'Private';
+
+  @override
+  String get saveOriginal => 'Save original';
+
+  @override
+  String get saveGif => 'Save as GIF';
+
+  @override
+  String get saveThisPage => 'Save this original';
+
+  @override
+  String savePagesOf(int count) {
+    return 'Save several ($count pages)';
+  }
+
+  @override
+  String saveAllPages(int count) {
+    return 'Save all $count';
+  }
+
+  @override
+  String saveSomePages(int count) {
+    return 'Save $count';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get selectNone => 'Select none';
+
+  @override
+  String get sharePicture => 'Share picture';
+
+  @override
+  String get shareGif => 'Share GIF';
+
+  @override
+  String get saveTo => 'Save to';
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String savingProgress(int done, int total) {
+    return 'Saving $done/$total';
+  }
+
+  @override
+  String get saveFailed => 'Couldn’t save. Please try again';
+
+  @override
+  String savedToPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count to Photos',
+      one: 'Saved to Photos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedToFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count',
+      one: 'Saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedBeforeCancel(int count) {
+    return 'Stopped. $count saved';
+  }
+
+  @override
+  String savedSome(int saved, int failed) {
+    return '$saved saved, $failed failed';
+  }
+
+  @override
+  String get photosDenied =>
+      'No access to Photos. Allow PixNote to add photos in system settings';
+
+  @override
+  String get noSpaceLeft => 'Not enough storage';
+
+  @override
+  String get makingGifPlain => 'Making GIF…';
+
+  @override
+  String makingGif(int percent) {
+    return 'Making GIF $percent%';
+  }
+
+  @override
+  String get preparingShare => 'Preparing picture…';
+
+  @override
+  String get shareFailed => 'Couldn’t share. Please try again';
+
+  @override
+  String get offlineNovels => 'Offline novels';
+
+  @override
+  String get offlineSave => 'Save offline';
+
+  @override
+  String get offlineSaveSeries => 'Save whole series offline';
+
+  @override
+  String get offlineStarted =>
+      'Saving offline. See progress in Settings → Offline novels';
+
+  @override
+  String get offlineStop => 'Stop saving offline';
+
+  @override
+  String get offlineWaiting => 'Waiting';
+
+  @override
+  String offlineProgress(int done, int total) {
+    return 'Saving $done/$total';
+  }
+
+  @override
+  String get offlineSaved => 'Saved offline';
+
+  @override
+  String offlinePartly(int saved, int total) {
+    return '$saved/$total saved';
+  }
+
+  @override
+  String offlineDone(String title) {
+    return '“$title” is saved offline';
+  }
+
+  @override
+  String offlineSomeFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0 couldn’t be saved. You can continue later';
+  }
+
+  @override
+  String get offlineFailed => 'Couldn’t save offline. Please try again';
+
+  @override
+  String get offlineUpdate => 'Check for new chapters';
+
+  @override
+  String get offlineContinue => 'Continue saving';
+
+  @override
+  String get offlineRemove => 'Remove offline copy';
+
+  @override
+  String get offlineRemoved => 'Offline copy removed';
+
+  @override
+  String get offlineEmpty =>
+      'No novels saved offline yet.\nLong-press a novel, or use Save offline on a series or book page';
+
+  @override
+  String get offlineNote =>
+      'Text, illustrations and covers are kept on this device, outside the image cache limit, and can be read without a connection.';
+
+  @override
+  String get backupAndRestore => 'Backup and restore';
+
+  @override
+  String get backUp => 'Export backup';
+
+  @override
+  String get restoreBackup => 'Restore from backup';
+
+  @override
+  String get backupNote =>
+      'A backup holds settings, books, word replacements, reading progress, the block list, and browsing and search history. It doesn’t include your sign-in or offline novels.';
+
+  @override
+  String get backupDone => 'Backup saved';
+
+  @override
+  String get backupFailed => 'Couldn’t export the backup';
+
+  @override
+  String get backupInvalid => 'This isn’t a PixNote backup';
+
+  @override
+  String get backupTooNew =>
+      'This backup is from a newer version. Update PixNote first';
+
+  @override
+  String get restoreConfirm =>
+      'Replace the settings, books, reading progress and history on this device with the backup? This can’t be undone.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get restoreDone => 'Restored from backup';
+
+  @override
+  String get restoreFailed => 'Couldn’t restore the backup';
+
+  @override
+  String tagNamed(String name) {
+    return '#$name';
+  }
 }

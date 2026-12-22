@@ -1,0 +1,2 @@
+/* The system's "add to Photos" question. */
+"NSPhotoLibraryAddUsageDescription" = "用来把你选择保存的图片存进相册。";

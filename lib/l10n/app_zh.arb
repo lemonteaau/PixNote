@@ -932,5 +932,238 @@
   "playerLoadMoreFailed": "没能加载更多",
   "playerNothingPlayable": "接连几十张都没加载出来",
   "zoomIn": "放大查看",
-  "workDetails": "作品详情"
+  "workDetails": "作品详情",
+  "episodeN": "第 {n} 话",
+  "@episodeN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesCount": "共 {count} 话",
+  "@episodesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesCount": "{count} 页",
+  "@pagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "isFirstEpisode": "这是第一话",
+  "isLatestEpisode": "已经是最新一话",
+  "readFromFirst": "从第 1 话看起",
+  "blockMenu": "屏蔽…",
+  "block": "屏蔽",
+  "unblock": "取消屏蔽",
+  "blockThing": "屏蔽{what}",
+  "@blockThing": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "unblockThing": "取消屏蔽{what}",
+  "@unblockThing": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "thisWork": "这个作品",
+  "authorNamed": "作者 {name}",
+  "@authorNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockNote": "屏蔽后不再出现在首页、搜索和相关作品里",
+  "blockedToast": "已屏蔽，可在设置里取消",
+  "unblocked": "已取消屏蔽",
+  "blockManage": "屏蔽管理",
+  "blockManageNote": "带有这些标签、出自这些作者的作品，以及单独屏蔽的作品，不会出现在首页、搜索、排行榜和相关作品里。\"我的\"里的收藏和浏览记录不受影响。",
+  "blockedTags": "标签",
+  "blockedAuthors": "作者",
+  "blockedWorks": "作品",
+  "blockAddTag": "添加标签",
+  "blockTagHint": "标签名，不用加 #",
+  "allHiddenBlocked": "这里的作品都按你的设置隐藏了",
+  "publicOnes": "公开",
+  "privateOnes": "私密",
+  "saveOriginal": "保存原图",
+  "saveGif": "保存为 GIF",
+  "saveThisPage": "保存这一张原图",
+  "savePagesOf": "保存多张（共 {count} 张）",
+  "@savePagesOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveAllPages": "保存全部 {count} 张",
+  "@saveAllPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveSomePages": "保存 {count} 张",
+  "@saveSomePages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAll": "全选",
+  "selectNone": "全不选",
+  "sharePicture": "分享图片",
+  "shareGif": "分享 GIF",
+  "saveTo": "保存到",
+  "saving": "正在保存…",
+  "savingProgress": "正在保存 {done}/{total}",
+  "@savingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFailed": "没保存成功，请再试一次",
+  "savedToPhotos": "已保存 {count} 张到相册",
+  "@savedToPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedToFolder": "已保存 {count} 张",
+  "@savedToFolder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedBeforeCancel": "已停止，保存了 {count} 张",
+  "@savedBeforeCancel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedSome": "保存了 {saved} 张，{failed} 张没成功",
+  "@savedSome": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "photosDenied": "没有相册权限，请到系统设置里允许 PixNote 添加照片",
+  "noSpaceLeft": "存储空间不足",
+  "makingGifPlain": "正在制作 GIF…",
+  "makingGif": "正在制作 GIF {percent}%",
+  "@makingGif": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "preparingShare": "正在准备图片…",
+  "shareFailed": "没能分享，请再试一次",
+  "offlineNovels": "离线小说",
+  "offlineSave": "离线保存",
+  "offlineSaveSeries": "离线保存整个系列",
+  "offlineStarted": "开始离线保存，进度在设置 → 离线小说里",
+  "offlineStop": "停止离线保存",
+  "offlineWaiting": "等待中",
+  "offlineProgress": "正在保存 {done}/{total} 章",
+  "@offlineProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineSaved": "已离线保存",
+  "offlinePartly": "已保存 {saved}/{total} 章",
+  "@offlinePartly": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineDone": "《{title}》已离线保存",
+  "@offlineDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineSomeFailed": "有 {count} 章没保存成功，可以稍后继续",
+  "@offlineSomeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineFailed": "没能离线保存，请再试一次",
+  "offlineUpdate": "检查并保存新章节",
+  "offlineContinue": "继续保存",
+  "offlineRemove": "删除离线内容",
+  "offlineRemoved": "已删除离线内容",
+  "offlineEmpty": "还没有离线保存的小说。\n长按小说，或在系列、书籍页里点“离线保存”",
+  "offlineNote": "正文、插图和封面都存在本机，不占图片缓存的额度，没有网络也能读。",
+  "backupAndRestore": "备份和恢复",
+  "backUp": "导出备份",
+  "restoreBackup": "从备份恢复",
+  "backupNote": "备份包含设置、书籍、替换词、阅读进度、屏蔽列表、浏览记录和搜索记录，不包含登录信息和离线小说的内容。",
+  "backupDone": "备份已保存",
+  "backupFailed": "没能导出备份",
+  "backupInvalid": "这不是 PixNote 的备份文件",
+  "backupTooNew": "这个备份来自更新的版本，请先更新 PixNote",
+  "restoreConfirm": "用备份替换这台设备上现有的设置、书籍、阅读进度和记录？此操作不能撤销。",
+  "restore": "恢复",
+  "restoreDone": "已从备份恢复",
+  "restoreFailed": "没能恢复备份",
+  "tagNamed": "标签 {name}",
+  "@tagNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

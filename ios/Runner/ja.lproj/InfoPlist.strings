@@ -1,0 +1,2 @@
+/* The system's "add to Photos" question. */
+"NSPhotoLibraryAddUsageDescription" = "保存を選んだ画像を写真ライブラリに追加するために使います。";

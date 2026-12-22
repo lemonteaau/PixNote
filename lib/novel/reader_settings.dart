@@ -221,6 +221,13 @@ class ReaderSettings {
     }
   }
 
+  /// Reads the storage again (after a restore); what isn't there goes back
+  /// to its default.
+  Future<void> reload() {
+    prefs.value = const ReaderPrefs();
+    return _loading = _load();
+  }
+
   void update(ReaderPrefs next) {
     final old = prefs.value;
     if (next == old) return;

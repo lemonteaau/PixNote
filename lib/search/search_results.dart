@@ -144,7 +144,7 @@ class _SearchResultsState extends State<SearchResults> {
                 allHiddenText: i == 1
                     ? () => novelSearchFiltered
                           ? l10n.allHiddenFilter
-                          : l10n.allHiddenAi
+                          : allHiddenMessage
                     : null,
               ),
             ),

@@ -17,6 +17,7 @@ import '../feed/feed.dart';
 import '../feed/waterfall.dart' show PullSpinner;
 import '../feed/work_menu.dart';
 import '../image/pixiv_image.dart';
+import '../save/save.dart';
 import '../search/open_search.dart';
 import '../state/bookmarks.dart';
 import '../state/history.dart';
@@ -27,6 +28,7 @@ import '../widgets/heart.dart';
 import '../widgets/toast.dart';
 import 'carousel.dart';
 import 'detail_route.dart';
+import 'illust_series.dart';
 import 'open.dart';
 import 'pinch_open.dart';
 import 'viewer.dart';
@@ -54,6 +56,7 @@ class IllustPage extends StatefulWidget {
 class _IllustPageState extends State<IllustPage> {
   late Illust _illust = widget.illust;
   Object? _detailError;
+  SeriesNeighbours? _neighbours;
   late final Feed<Work> _related = illustFeed(
     (n) => source.relatedIllusts(widget.illust.id, next: n),
   );
@@ -133,9 +136,32 @@ class _IllustPageState extends State<IllustPage> {
         _detailError = null;
       });
       if (_relatedStarted) _precachePages();
+      _loadNeighbours();
     } catch (e) {
       if (mounted) setState(() => _detailError = e);
     }
+  }
+
+  Future<void> _loadNeighbours() async {
+    if (_illust.seriesId == null || _neighbours != null) return;
+    try {
+      final n = await source.seriesNeighbours(_illust.id);
+      if (mounted) setState(() => _neighbours = n);
+    } catch (_) {
+      // The series itself still opens from its name.
+    }
+  }
+
+  /// The next episode takes this one's place, so back returns to the list
+  /// and not through every episode read.
+  void _openEpisode(Illust work) {
+    // Without an account the neighbours come without the author's picture.
+    final same = work.author.id == _illust.author.id;
+    replaceIllust(
+      context,
+      same ? work.copyWith(author: _illust.author) : work,
+      heroTag: 'episode-${work.id}',
+    );
   }
 
   void _relatedChanged() {
@@ -197,6 +223,13 @@ class _IllustPageState extends State<IllustPage> {
     );
   }
 
+  /// [page]: the one on screen by default.
+  void _menu([int? page]) => showWorkMenu(
+    context,
+    IllustWork(_illust),
+    page: page ?? _carousel.currentState?.page.value ?? 0,
+  );
+
   void _openAuthor() => pushPage(
     context,
     (_) => AuthorPage(author: _illust.author, fromIllustId: _illust.id),
@@ -238,7 +271,7 @@ class _IllustPageState extends State<IllustPage> {
                   author: _illust.author,
                   onBack: _close,
                   onAuthor: _openAuthor,
-                  onMore: () => showWorkMenu(context, IllustWork(_illust)),
+                  onMore: _menu,
                 ),
               ),
             ),
@@ -271,6 +304,7 @@ class _IllustPageState extends State<IllustPage> {
                                   heroTag: widget.heroTag,
                                   size: art.size,
                                   onTapPage: _openViewer,
+                                  onLongPressPage: _menu,
                                   onDoubleTap: _doubleTap,
                                 ),
                                 // A tall image fills the screen between the
@@ -297,6 +331,8 @@ class _IllustPageState extends State<IllustPage> {
                               illust: _illust,
                               error: _detailError,
                               onRetry: _loadDetail,
+                              neighbours: _neighbours,
+                              onEpisode: _openEpisode,
                               onDoubleTap: _doubleTapBlank,
                             ),
                           ),
@@ -496,6 +532,7 @@ class _IllustPageState extends State<IllustPage> {
                             size: artSize,
                             fitAll: true,
                             onTapPage: _openViewer,
+                            onLongPressPage: _menu,
                             alwaysShowArrows: true,
                           ),
                         ),
@@ -523,8 +560,7 @@ class _IllustPageState extends State<IllustPage> {
                         onAuthor: _openAuthor,
                         trailing: IconButton(
                           icon: const Icon(Icons.more_horiz_rounded),
-                          onPressed: () =>
-                              showWorkMenu(context, IllustWork(_illust)),
+                          onPressed: _menu,
                         ),
                       ),
                     ),
@@ -545,6 +581,8 @@ class _IllustPageState extends State<IllustPage> {
                                   illust: _illust,
                                   error: _detailError,
                                   onRetry: _loadDetail,
+                                  neighbours: _neighbours,
+                                  onEpisode: _openEpisode,
                                   onDoubleTap: _doubleTapBlank,
                                 ),
                               ),
@@ -752,12 +790,18 @@ class _Info extends StatelessWidget {
     required this.illust,
     required this.error,
     required this.onRetry,
+    required this.onEpisode,
+    this.neighbours,
     this.onDoubleTap,
   });
 
   final Illust illust;
   final Object? error;
   final VoidCallback onRetry;
+
+  /// The episodes either side, for a work in a series.
+  final SeriesNeighbours? neighbours;
+  final ValueChanged<Illust> onEpisode;
   final ValueChanged<Offset>? onDoubleTap;
 
   @override
@@ -850,33 +894,10 @@ class _Info extends StatelessWidget {
           ),
           if (i.seriesTitle != null && i.seriesTitle!.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: Palette.feed(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.collections_bookmark_outlined,
-                    size: 16,
-                    color: Palette.text(context, 1),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.seriesLabel(i.seriesTitle ?? ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Palette.text(context, 1),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            SeriesCard(
+              illust: i,
+              neighbours: neighbours,
+              onOpen: onEpisode,
             ),
           ],
           if (error != null && !i.isComplete) ...[
@@ -1109,10 +1130,13 @@ class _ActionBar extends StatelessWidget {
           n == null || n == 0 ? l10n.comments : compactCount(n),
           onComments,
         ),
-        item(
-          Icons.ios_share_rounded,
-          l10n.share,
-          () => copyWorkLink(IllustWork(illust)),
+        // Its own context: the share sheet points at the button on an iPad.
+        Builder(
+          builder: (context) => item(
+            Icons.ios_share_rounded,
+            l10n.share,
+            () => shareWork(context, IllustWork(illust)),
+          ),
         ),
       ],
     );

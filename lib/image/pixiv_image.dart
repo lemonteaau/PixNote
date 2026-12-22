@@ -33,6 +33,9 @@ class ImageFetcher {
     ..autoUncompress = true;
 
   Directory? _dir;
+
+  /// Pictures kept outside the cache (novels saved for offline reading).
+  Future<Uint8List?> Function(String url)? kept;
   final _inFlight = <String, Future<Uint8List>>{};
 
   /// Bytes on disk: measured by the first trim, then kept up to date with
@@ -133,6 +136,8 @@ class ImageFetcher {
         // not cached
       }
     }
+    final saved = await kept?.call(url);
+    if (saved != null) return saved;
     final bytes = await _download(url);
     if (file != null) {
       // Write to a temp name, then rename: a crash never leaves half a file.
@@ -167,7 +172,7 @@ class ImageFetcher {
       final res = await req.close();
       if (res.statusCode != 200) {
         await res.drain<void>();
-        throw HttpException('HTTP ${res.statusCode}', uri: Uri.parse(url));
+        throw _BadStatus('HTTP ${res.statusCode}', uri: Uri.parse(url));
       }
       final builder = BytesBuilder(copy: false);
       await for (final chunk in res) {
@@ -175,13 +180,20 @@ class ImageFetcher {
       }
       return builder.takeBytes();
     } catch (e) {
-      if (attempt < 2 && e is! HttpException) {
+      // A kept-alive connection the server has closed meanwhile is an
+      // HttpException too, and the next try goes through.
+      if (attempt < 2 && e is! _BadStatus) {
         await Future<void>.delayed(Duration(milliseconds: 300 * (attempt + 1)));
         return _download(url, attempt + 1);
       }
       rethrow;
     }
   }
+}
+
+/// The server answered, and not with the picture: asking again won't help.
+class _BadStatus extends HttpException {
+  const _BadStatus(super.message, {super.uri});
 }
 
 /// Marks cache files as just used (their mtime is the LRU clock).

@@ -39,6 +39,12 @@ abstract class PixivSource {
   Future<Illust> illustDetail(Illust partial);
   Future<PageOf<Illust>> relatedIllusts(int id, {String? next});
 
+  /// The works of manga series [seriesId], newest first, a page at a time.
+  Future<IllustSeriesPage> illustSeries(int seriesId, {String? next});
+
+  /// The episodes before and after work [illustId] in its series.
+  Future<SeriesNeighbours> seriesNeighbours(int illustId);
+
   Future<Novel> novelDetail(int id);
   Future<NovelText> novelText(int id);
 
@@ -52,8 +58,19 @@ abstract class PixivSource {
     String? next,
   });
   Future<PageOf<Novel>> userNovels(int id, {String? next});
-  Future<PageOf<Illust>> userBookmarks(int id, {String? next});
-  Future<PageOf<Novel>> userNovelBookmarks(int id, {String? next});
+
+  /// Private bookmarks ([public] false) are only answered for the signed-in
+  /// user's own [id].
+  Future<PageOf<Illust>> userBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  });
+  Future<PageOf<Novel>> userNovelBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  });
 
   Future<PageOf<Comment>> illustComments(int id, {String? next});
   Future<PageOf<Comment>> novelComments(int id, {String? next});

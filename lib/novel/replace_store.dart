@@ -81,6 +81,17 @@ class ReplaceStore extends ChangeNotifier {
     }
   }
 
+  /// Done when every change so far is written.
+  Future<void> flush() => _writing;
+
+  /// Drops what is in memory and reads the storage again (after a restore).
+  Future<void> reload() async {
+    _rules.clear();
+    _replacers.clear();
+    await load();
+    notifyListeners();
+  }
+
   /// The replacements of [book], oldest first.
   List<ReplaceRule> rules(String book) => _rules[book] ?? const [];
 

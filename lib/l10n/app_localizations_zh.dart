@@ -1285,6 +1285,290 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workDetails => '作品详情';
+
+  @override
+  String episodeN(int n) {
+    return '第 $n 话';
+  }
+
+  @override
+  String episodesCount(int count) {
+    return '共 $count 话';
+  }
+
+  @override
+  String pagesCount(int count) {
+    return '$count 页';
+  }
+
+  @override
+  String get isFirstEpisode => '这是第一话';
+
+  @override
+  String get isLatestEpisode => '已经是最新一话';
+
+  @override
+  String get readFromFirst => '从第 1 话看起';
+
+  @override
+  String get blockMenu => '屏蔽…';
+
+  @override
+  String get block => '屏蔽';
+
+  @override
+  String get unblock => '取消屏蔽';
+
+  @override
+  String blockThing(String what) {
+    return '屏蔽$what';
+  }
+
+  @override
+  String unblockThing(String what) {
+    return '取消屏蔽$what';
+  }
+
+  @override
+  String get thisWork => '这个作品';
+
+  @override
+  String authorNamed(String name) {
+    return '作者 $name';
+  }
+
+  @override
+  String get blockNote => '屏蔽后不再出现在首页、搜索和相关作品里';
+
+  @override
+  String get blockedToast => '已屏蔽，可在设置里取消';
+
+  @override
+  String get unblocked => '已取消屏蔽';
+
+  @override
+  String get blockManage => '屏蔽管理';
+
+  @override
+  String get blockManageNote =>
+      '带有这些标签、出自这些作者的作品，以及单独屏蔽的作品，不会出现在首页、搜索、排行榜和相关作品里。\"我的\"里的收藏和浏览记录不受影响。';
+
+  @override
+  String get blockedTags => '标签';
+
+  @override
+  String get blockedAuthors => '作者';
+
+  @override
+  String get blockedWorks => '作品';
+
+  @override
+  String get blockAddTag => '添加标签';
+
+  @override
+  String get blockTagHint => '标签名，不用加 #';
+
+  @override
+  String get allHiddenBlocked => '这里的作品都按你的设置隐藏了';
+
+  @override
+  String get publicOnes => '公开';
+
+  @override
+  String get privateOnes => '私密';
+
+  @override
+  String get saveOriginal => '保存原图';
+
+  @override
+  String get saveGif => '保存为 GIF';
+
+  @override
+  String get saveThisPage => '保存这一张原图';
+
+  @override
+  String savePagesOf(int count) {
+    return '保存多张（共 $count 张）';
+  }
+
+  @override
+  String saveAllPages(int count) {
+    return '保存全部 $count 张';
+  }
+
+  @override
+  String saveSomePages(int count) {
+    return '保存 $count 张';
+  }
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get selectNone => '全不选';
+
+  @override
+  String get sharePicture => '分享图片';
+
+  @override
+  String get shareGif => '分享 GIF';
+
+  @override
+  String get saveTo => '保存到';
+
+  @override
+  String get saving => '正在保存…';
+
+  @override
+  String savingProgress(int done, int total) {
+    return '正在保存 $done/$total';
+  }
+
+  @override
+  String get saveFailed => '没保存成功，请再试一次';
+
+  @override
+  String savedToPhotos(int count) {
+    return '已保存 $count 张到相册';
+  }
+
+  @override
+  String savedToFolder(int count) {
+    return '已保存 $count 张';
+  }
+
+  @override
+  String savedBeforeCancel(int count) {
+    return '已停止，保存了 $count 张';
+  }
+
+  @override
+  String savedSome(int saved, int failed) {
+    return '保存了 $saved 张，$failed 张没成功';
+  }
+
+  @override
+  String get photosDenied => '没有相册权限，请到系统设置里允许 PixNote 添加照片';
+
+  @override
+  String get noSpaceLeft => '存储空间不足';
+
+  @override
+  String get makingGifPlain => '正在制作 GIF…';
+
+  @override
+  String makingGif(int percent) {
+    return '正在制作 GIF $percent%';
+  }
+
+  @override
+  String get preparingShare => '正在准备图片…';
+
+  @override
+  String get shareFailed => '没能分享，请再试一次';
+
+  @override
+  String get offlineNovels => '离线小说';
+
+  @override
+  String get offlineSave => '离线保存';
+
+  @override
+  String get offlineSaveSeries => '离线保存整个系列';
+
+  @override
+  String get offlineStarted => '开始离线保存，进度在设置 → 离线小说里';
+
+  @override
+  String get offlineStop => '停止离线保存';
+
+  @override
+  String get offlineWaiting => '等待中';
+
+  @override
+  String offlineProgress(int done, int total) {
+    return '正在保存 $done/$total 章';
+  }
+
+  @override
+  String get offlineSaved => '已离线保存';
+
+  @override
+  String offlinePartly(int saved, int total) {
+    return '已保存 $saved/$total 章';
+  }
+
+  @override
+  String offlineDone(String title) {
+    return '《$title》已离线保存';
+  }
+
+  @override
+  String offlineSomeFailed(int count) {
+    return '有 $count 章没保存成功，可以稍后继续';
+  }
+
+  @override
+  String get offlineFailed => '没能离线保存，请再试一次';
+
+  @override
+  String get offlineUpdate => '检查并保存新章节';
+
+  @override
+  String get offlineContinue => '继续保存';
+
+  @override
+  String get offlineRemove => '删除离线内容';
+
+  @override
+  String get offlineRemoved => '已删除离线内容';
+
+  @override
+  String get offlineEmpty => '还没有离线保存的小说。\n长按小说，或在系列、书籍页里点“离线保存”';
+
+  @override
+  String get offlineNote => '正文、插图和封面都存在本机，不占图片缓存的额度，没有网络也能读。';
+
+  @override
+  String get backupAndRestore => '备份和恢复';
+
+  @override
+  String get backUp => '导出备份';
+
+  @override
+  String get restoreBackup => '从备份恢复';
+
+  @override
+  String get backupNote => '备份包含设置、书籍、替换词、阅读进度、屏蔽列表、浏览记录和搜索记录，不包含登录信息和离线小说的内容。';
+
+  @override
+  String get backupDone => '备份已保存';
+
+  @override
+  String get backupFailed => '没能导出备份';
+
+  @override
+  String get backupInvalid => '这不是 PixNote 的备份文件';
+
+  @override
+  String get backupTooNew => '这个备份来自更新的版本，请先更新 PixNote';
+
+  @override
+  String get restoreConfirm => '用备份替换这台设备上现有的设置、书籍、阅读进度和记录？此操作不能撤销。';
+
+  @override
+  String get restore => '恢复';
+
+  @override
+  String get restoreDone => '已从备份恢复';
+
+  @override
+  String get restoreFailed => '没能恢复备份';
+
+  @override
+  String tagNamed(String name) {
+    return '标签 $name';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2567,4 +2851,288 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workDetails => '作品詳情';
+
+  @override
+  String episodeN(int n) {
+    return '第 $n 話';
+  }
+
+  @override
+  String episodesCount(int count) {
+    return '共 $count 話';
+  }
+
+  @override
+  String pagesCount(int count) {
+    return '$count 頁';
+  }
+
+  @override
+  String get isFirstEpisode => '這是第一話';
+
+  @override
+  String get isLatestEpisode => '已經是最新一話';
+
+  @override
+  String get readFromFirst => '從第 1 話看起';
+
+  @override
+  String get blockMenu => '封鎖…';
+
+  @override
+  String get block => '封鎖';
+
+  @override
+  String get unblock => '取消封鎖';
+
+  @override
+  String blockThing(String what) {
+    return '封鎖$what';
+  }
+
+  @override
+  String unblockThing(String what) {
+    return '取消封鎖$what';
+  }
+
+  @override
+  String get thisWork => '這個作品';
+
+  @override
+  String authorNamed(String name) {
+    return '作者 $name';
+  }
+
+  @override
+  String get blockNote => '封鎖後不再出現在首頁、搜尋和相關作品裡';
+
+  @override
+  String get blockedToast => '已封鎖，可在設定裡取消';
+
+  @override
+  String get unblocked => '已取消封鎖';
+
+  @override
+  String get blockManage => '封鎖管理';
+
+  @override
+  String get blockManageNote =>
+      '帶有這些標籤、出自這些作者的作品，以及單獨封鎖的作品，不會出現在首頁、搜尋、排行榜和相關作品裡。「我的」裡的收藏和瀏覽記錄不受影響。';
+
+  @override
+  String get blockedTags => '標籤';
+
+  @override
+  String get blockedAuthors => '作者';
+
+  @override
+  String get blockedWorks => '作品';
+
+  @override
+  String get blockAddTag => '新增標籤';
+
+  @override
+  String get blockTagHint => '標籤名稱，不用加 #';
+
+  @override
+  String get allHiddenBlocked => '這裡的作品都依你的設定隱藏了';
+
+  @override
+  String get publicOnes => '公開';
+
+  @override
+  String get privateOnes => '私密';
+
+  @override
+  String get saveOriginal => '儲存原圖';
+
+  @override
+  String get saveGif => '儲存為 GIF';
+
+  @override
+  String get saveThisPage => '儲存這一張原圖';
+
+  @override
+  String savePagesOf(int count) {
+    return '儲存多張（共 $count 張）';
+  }
+
+  @override
+  String saveAllPages(int count) {
+    return '儲存全部 $count 張';
+  }
+
+  @override
+  String saveSomePages(int count) {
+    return '儲存 $count 張';
+  }
+
+  @override
+  String get selectAll => '全選';
+
+  @override
+  String get selectNone => '全不選';
+
+  @override
+  String get sharePicture => '分享圖片';
+
+  @override
+  String get shareGif => '分享 GIF';
+
+  @override
+  String get saveTo => '儲存到';
+
+  @override
+  String get saving => '正在儲存…';
+
+  @override
+  String savingProgress(int done, int total) {
+    return '正在儲存 $done/$total';
+  }
+
+  @override
+  String get saveFailed => '沒有儲存成功，請再試一次';
+
+  @override
+  String savedToPhotos(int count) {
+    return '已儲存 $count 張到相簿';
+  }
+
+  @override
+  String savedToFolder(int count) {
+    return '已儲存 $count 張';
+  }
+
+  @override
+  String savedBeforeCancel(int count) {
+    return '已停止，儲存了 $count 張';
+  }
+
+  @override
+  String savedSome(int saved, int failed) {
+    return '儲存了 $saved 張，$failed 張沒成功';
+  }
+
+  @override
+  String get photosDenied => '沒有相簿權限，請到系統設定裡允許 PixNote 加入照片';
+
+  @override
+  String get noSpaceLeft => '儲存空間不足';
+
+  @override
+  String get makingGifPlain => '正在製作 GIF…';
+
+  @override
+  String makingGif(int percent) {
+    return '正在製作 GIF $percent%';
+  }
+
+  @override
+  String get preparingShare => '正在準備圖片…';
+
+  @override
+  String get shareFailed => '沒能分享，請再試一次';
+
+  @override
+  String get offlineNovels => '離線小說';
+
+  @override
+  String get offlineSave => '離線儲存';
+
+  @override
+  String get offlineSaveSeries => '離線儲存整個系列';
+
+  @override
+  String get offlineStarted => '開始離線儲存，進度在設定 → 離線小說裡';
+
+  @override
+  String get offlineStop => '停止離線儲存';
+
+  @override
+  String get offlineWaiting => '等待中';
+
+  @override
+  String offlineProgress(int done, int total) {
+    return '正在儲存 $done/$total 章';
+  }
+
+  @override
+  String get offlineSaved => '已離線儲存';
+
+  @override
+  String offlinePartly(int saved, int total) {
+    return '已儲存 $saved/$total 章';
+  }
+
+  @override
+  String offlineDone(String title) {
+    return '《$title》已離線儲存';
+  }
+
+  @override
+  String offlineSomeFailed(int count) {
+    return '有 $count 章沒儲存成功，可以稍後繼續';
+  }
+
+  @override
+  String get offlineFailed => '沒能離線儲存，請再試一次';
+
+  @override
+  String get offlineUpdate => '檢查並儲存新章節';
+
+  @override
+  String get offlineContinue => '繼續儲存';
+
+  @override
+  String get offlineRemove => '刪除離線內容';
+
+  @override
+  String get offlineRemoved => '已刪除離線內容';
+
+  @override
+  String get offlineEmpty => '還沒有離線儲存的小說。\n長按小說，或在系列、書籍頁裡點「離線儲存」';
+
+  @override
+  String get offlineNote => '正文、插圖和封面都存在本機，不佔圖片快取的額度，沒有網路也能讀。';
+
+  @override
+  String get backupAndRestore => '備份和還原';
+
+  @override
+  String get backUp => '匯出備份';
+
+  @override
+  String get restoreBackup => '從備份還原';
+
+  @override
+  String get backupNote => '備份包含設定、書籍、替換詞、閱讀進度、封鎖清單、瀏覽記錄和搜尋記錄，不包含登入資訊和離線小說的內容。';
+
+  @override
+  String get backupDone => '備份已儲存';
+
+  @override
+  String get backupFailed => '沒能匯出備份';
+
+  @override
+  String get backupInvalid => '這不是 PixNote 的備份檔案';
+
+  @override
+  String get backupTooNew => '這個備份來自較新的版本，請先更新 PixNote';
+
+  @override
+  String get restoreConfirm => '用備份取代這台裝置上現有的設定、書籍、閱讀進度和記錄？此操作無法復原。';
+
+  @override
+  String get restore => '還原';
+
+  @override
+  String get restoreDone => '已從備份還原';
+
+  @override
+  String get restoreFailed => '沒能還原備份';
+
+  @override
+  String tagNamed(String name) {
+    return '標籤 $name';
+  }
 }

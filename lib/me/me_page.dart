@@ -133,6 +133,11 @@ class _MeViewState extends State<_MeView> {
   bool _visible = true;
   final _softAt = <_Kind, DateTime>{};
 
+  /// Bookmark sections showing private bookmarks, and the feed each section
+  /// is not showing.
+  final _private = <_Kind>{};
+  final _aside = <_Kind, Feed<Work>>{};
+
   bool get _signedIn => widget.account != null;
 
   @override
@@ -177,7 +182,7 @@ class _MeViewState extends State<_MeView> {
     for (final c in _controllers) {
       c.dispose();
     }
-    for (final f in _feeds) {
+    for (final f in [..._feeds, ..._aside.values]) {
       f.dispose();
     }
     _shift.dispose();
@@ -194,14 +199,20 @@ class _MeViewState extends State<_MeView> {
 
   Feed<Work> _createFeed(_Kind k) {
     final uid = widget.account?.userId ?? 0;
+    final public = !_private.contains(k);
     return switch (k) {
       // The user's own bookmarks show everything, AI setting or not.
       _Kind.illusts => illustFeed(
-        (n) => Session.instance.source.userBookmarks(uid, next: n),
+        (n) =>
+            Session.instance.source.userBookmarks(uid, next: n, public: public),
         filterAi: false,
       ),
       _Kind.novels => novelFeed(
-        (n) => Session.instance.source.userNovelBookmarks(uid, next: n),
+        (n) => Session.instance.source.userNovelBookmarks(
+          uid,
+          next: n,
+          public: public,
+        ),
         filterAi: false,
       ),
       _Kind.illustHistory => _illustHistory,
@@ -287,7 +298,22 @@ class _MeViewState extends State<_MeView> {
       return;
     }
     setState(() => _feeds[i] = fresh);
+    _syncPlayFeed();
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// 公开 / 私密 above a bookmark list. Each keeps what it has loaded.
+  void _showPrivate(int i, bool private) {
+    final kind = _kinds[i];
+    if (_private.contains(kind) == private) return;
+    HapticFeedback.selectionClick();
+    private ? _private.add(kind) : _private.remove(kind);
+    final next = _aside.remove(kind) ?? _createFeed(kind);
+    _aside[kind] = _feeds[i];
+    setState(() => _feeds[i] = next);
+    _syncPlayFeed();
+    _softAt.remove(kind);
+    _softRefresh(i);
   }
 
   bool _nearTop(int i) {
@@ -465,6 +491,12 @@ class _MeViewState extends State<_MeView> {
                             refreshable: !_kinds[i].isHistory,
                             novelList: _kinds[i].novelList,
                             onNeedLogin: () => openLogin(context),
+                            header: _kinds[i].isHistory
+                                ? null
+                                : _PrivacySwitch(
+                                    private: _private.contains(_kinds[i]),
+                                    onChanged: (v) => _showPrivate(i, v),
+                                  ),
                           ),
                         ),
                     ],
@@ -535,6 +567,70 @@ class _MeViewState extends State<_MeView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 公开 | 私密, small, at the top of a bookmark list.
+class _PrivacySwitch extends StatelessWidget {
+  const _PrivacySwitch({required this.private, required this.onChanged});
+  final bool private;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pill(bool value, String label, IconData icon) {
+      final on = value == private;
+      final color = Palette.text(context, on ? 0 : 2);
+      return Semantics(
+        button: true,
+        selected: on,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: Palette.card(context).withValues(alpha: on ? 1 : 0),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: color),
+                    const SizedBox(width: 4),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: on ? FontWeight.w500 : FontWeight.w400,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Sizes.pageMargin),
+      child: Row(
+        children: [
+          pill(false, l10n.publicOnes, Icons.public_rounded),
+          const SizedBox(width: 4),
+          pill(true, l10n.privateOnes, Icons.lock_outline_rounded),
+        ],
       ),
     );
   }

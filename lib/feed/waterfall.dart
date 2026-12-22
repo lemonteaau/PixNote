@@ -35,6 +35,7 @@ class Waterfall extends StatefulWidget {
     this.onNeedLogin,
     this.novelList = false,
     this.allHiddenText,
+    this.header,
   });
 
   final Feed<Work> feed;
@@ -53,6 +54,9 @@ class Waterfall extends StatefulWidget {
   /// What to say when the feed's filter left nothing to show; the AI
   /// setting's message by default.
   final String Function()? allHiddenText;
+
+  /// Scrolls with the list, above it; also there while it is empty.
+  final Widget? header;
 
   @override
   State<Waterfall> createState() => _WaterfallState();
@@ -146,6 +150,13 @@ class _WaterfallState extends State<Waterfall> {
                 builder: _refreshBuilder,
               ),
             SliverToBoxAdapter(child: SizedBox(height: widget.topPadding)),
+            if (widget.header != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: side),
+                  child: widget.header,
+                ),
+              ),
             if (feed.refreshing && !_pulling)
               const SliverToBoxAdapter(
                 child: SizedBox(
@@ -204,7 +215,7 @@ class _WaterfallState extends State<Waterfall> {
             children: [
               Text(
                 feed.allHidden
-                    ? (widget.allHiddenText?.call() ?? l10n.allHiddenAi)
+                    ? (widget.allHiddenText?.call() ?? allHiddenMessage)
                     : l10n.emptyHere,
                 textAlign: TextAlign.center,
                 style: style,

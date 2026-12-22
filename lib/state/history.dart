@@ -79,6 +79,16 @@ class History {
     }
   }
 
+  /// Drops what is in memory and reads the storage again (after a restore).
+  Future<void> reload() async {
+    _timer?.cancel();
+    _timer = null;
+    _dirty = false;
+    _encoded.clear();
+    items.value = const [];
+    await load();
+  }
+
   void addIllust(Illust illust) => _addSafely(IllustWork(illust));
   void addNovel(Novel novel) => _addSafely(NovelWork(novel));
 

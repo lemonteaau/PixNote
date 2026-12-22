@@ -72,6 +72,12 @@ class SearchHistory {
     words.value = merged.take(max).toList();
   }
 
+  /// Drops what is in memory and reads the storage again (after a restore).
+  Future<void> reload() {
+    words.value = const [];
+    return _loading = _read();
+  }
+
   Future<void> add(String word) async {
     final w = word.trim();
     if (w.isEmpty) return;

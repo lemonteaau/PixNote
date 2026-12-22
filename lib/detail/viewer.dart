@@ -9,6 +9,7 @@ import '../app/motion.dart';
 import '../app/physics.dart';
 import '../app/theme.dart';
 import '../image/pixiv_image.dart';
+import '../save/save_sheet.dart';
 import 'carousel.dart';
 import 'pager_controls.dart';
 import 'pinch.dart';
@@ -217,6 +218,12 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
     Navigator.of(context).maybePop();
   }
 
+  /// ⋯ or a long press: save or share the picture.
+  void _menu() {
+    if (_closing || _pinching || _dragging) return;
+    showPictureMenu(context, _illust, page: _page);
+  }
+
   /// Two fingers are on the image. A page turn or a drag-to-close that the
   /// first finger already started gives way.
   void _onPinchStart(Offset at) {
@@ -317,6 +324,7 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
           if (z != _zoomed) setState(() => _zoomed = z);
         },
         onTap: _close,
+        onLongPress: _menu,
         zoom: _zoomOf(p),
         start: p == route.initialPage ? route.from?.rect : null,
         current: p == _page,
@@ -393,7 +401,7 @@ class _ViewerState extends State<_Viewer> with TickerProviderStateMixin {
                         ),
                       ),
                     const Spacer(),
-                    const SizedBox(width: 40),
+                    _RoundButton(icon: Icons.more_horiz_rounded, onTap: _menu),
                   ],
                 ),
               ),
@@ -435,6 +443,7 @@ class _ViewerPage extends StatefulWidget {
     required this.size,
     required this.onZoomChanged,
     required this.onTap,
+    required this.onLongPress,
     required this.zoom,
     required this.current,
     required this.mouseDrag,
@@ -449,6 +458,7 @@ class _ViewerPage extends StatefulWidget {
   final Size size;
   final ValueChanged<bool> onZoomChanged;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final GlobalKey<ZoomViewState> zoom;
 
   /// Where a pinch on the detail page left the image ([ViewerStart]).
@@ -611,6 +621,8 @@ class _ViewerPageState extends State<_ViewerPage> {
     }
     return GestureDetector(
       onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      onSecondaryTap: widget.onLongPress,
       onDoubleTapDown: (d) => _tapAt = d.localPosition,
       onDoubleTap: () => _zoom.currentState?.toggle(_tapAt),
       child: ZoomView(

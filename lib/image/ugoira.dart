@@ -176,11 +176,13 @@ class UgoiraClips {
   static const _keepMetas = 32;
 
   /// The clip of [illust], at the size that looks sharp [needPx] device
-  /// pixels wide. Falls back to the 600×600 zip if the large one fails.
+  /// pixels wide. Falls back to the 600×600 zip if the large one fails;
+  /// [small] always takes that one.
   static Future<UgoiraClip> load(
     Illust illust, {
     required double needPx,
     required Future<UgoiraMeta> Function(int id) fetchMeta,
+    bool small = false,
   }) async {
     final meta = await _memo(
       _metas,
@@ -192,7 +194,8 @@ class UgoiraClips {
       throw const FormatException('ugoira without frames');
     }
     final large = meta.zipLarge;
-    if (large != null &&
+    if (!small &&
+        large != null &&
         (_clips.containsKey(large) ||
             ugoiraNeedsLarge(
               width: illust.width,

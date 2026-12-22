@@ -14,6 +14,8 @@ import '../widgets/action_menu.dart';
 import '../widgets/format.dart';
 import '../widgets/toast.dart';
 import 'books.dart';
+import 'offline.dart';
+import 'offline_page.dart';
 import 'progress.dart';
 import 'replace_page.dart';
 import 'replace_store.dart';
@@ -119,6 +121,7 @@ class _BookPageState extends State<BookPage> {
       items: [
         ActionItem(l10n.rename, () => _rename(b), icon: Icons.edit_outlined),
         ActionItem(l10n.addChapters, () => _add(b), icon: Icons.add_rounded),
+        _offline(b),
         ActionItem(
           l10n.replacements,
           () => openReplacePage(context, b.chapters.first),
@@ -132,6 +135,30 @@ class _BookPageState extends State<BookPage> {
         ),
       ],
     );
+  }
+
+  ActionItem _offline(NovelBook b) {
+    final key = OfflineShelf.bookKey(b.id);
+    final store = OfflineNovels.instance;
+    final shelf = store.shelf(key);
+    if (store.job(key) != null) {
+      return ActionItem(
+        l10n.offlineStop,
+        () => store.cancel(key),
+        icon: Icons.stop_circle_outlined,
+      );
+    }
+    if (shelf != null) {
+      return ActionItem(
+        l10n.offlineSaved,
+        () => showOfflineMenu(context, shelf, onSave: () => saveBookOffline(b)),
+        icon: Icons.download_done_rounded,
+      );
+    }
+    return ActionItem(l10n.offlineSave, () {
+      showToast(l10n.offlineStarted);
+      saveBookOffline(b);
+    }, icon: Icons.download_for_offline_outlined);
   }
 
   Future<void> _rename(NovelBook b) async {

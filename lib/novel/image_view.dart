@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/motion.dart';
+import '../detail/pinch.dart';
 import '../image/pixiv_image.dart';
 import '../l10n/l10n.dart';
 
@@ -51,8 +52,23 @@ class _ImageViewState extends State<_ImageView>
     vsync: this,
     duration: Motion.viewerSnapBack,
   );
-  Offset? _doubleTapAt;
+  final _view = GlobalKey<ZoomViewState>();
+  Offset _doubleTapAt = Offset.zero;
   bool _zoomed = false;
+  bool _pinching = false;
+
+  /// The picture's own size once it has loaded; the zoom keeps the picture,
+  /// not the black around it, on the screen.
+  Size? _natural;
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener((info, _) {
+    final size = Size(
+      info.image.width.toDouble(),
+      info.image.height.toDouble(),
+    );
+    info.dispose();
+    if (mounted && size != _natural) setState(() => _natural = size);
+  }, onError: (_, _) {});
 
   @override
   void initState() {
@@ -61,7 +77,26 @@ class _ImageViewState extends State<_ImageView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stream = _provider.resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = stream..addListener(_listener);
+  }
+
+  ImageProvider get _provider {
+    final size = MediaQuery.sizeOf(context);
+    return pixivImage(
+      widget.url,
+      logicalWidth: math.max(size.width, size.height),
+      dpr: MediaQuery.devicePixelRatioOf(context),
+    );
+  }
+
+  @override
   void dispose() {
+    _stream?.removeListener(_listener);
     _zoom.removeListener(_zoomChanged);
     _zoom.dispose();
     _dy.dispose();
@@ -70,36 +105,41 @@ class _ImageViewState extends State<_ImageView>
   }
 
   void _zoomChanged() {
-    final z = _zoom.value.getMaxScaleOnAxis() > 1.01;
+    final z = _zoom.value.storage[0] > 1.01;
     if (z != _zoomed) setState(() => _zoomed = z);
   }
 
   void _close() => Navigator.of(context).maybePop();
 
-  void _toggleZoom() {
-    if (_zoomed) {
-      _zoom.value = Matrix4.identity();
-      return;
-    }
-    final at = _doubleTapAt ?? context.size!.center(Offset.zero);
-    const s = 2.5;
-    _zoom.value = Matrix4.identity()
-      ..translateByDouble(-at.dx * (s - 1), -at.dy * (s - 1), 0, 1)
-      ..scaleByDouble(s, s, 1, 1);
+  void _pinchStart(Offset at) {
+    _view.currentState?.pinchStart(at);
+    if (_dy.value != 0) _snapBack();
+    if (!_pinching) setState(() => _pinching = true);
+  }
+
+  void _pinchEnd(Offset speed) {
+    _view.currentState?.pinchEnd(speed);
+    if (_pinching) setState(() => _pinching = false);
   }
 
   void _dragUpdate(DragUpdateDetails d) {
+    if (_pinching) return;
     _back.stop();
     _dy.value += d.delta.dy;
   }
 
   void _dragEnd(DragEndDetails d) {
+    if (_pinching) return;
     final v = d.velocity.pixelsPerSecond.dy;
     if (_dy.value.abs() > Motion.viewerCloseDistance ||
         v.abs() > Motion.viewerCloseVelocity) {
       _close();
       return;
     }
+    _snapBack();
+  }
+
+  void _snapBack() {
     final from = _dy.value;
     final anim = CurvedAnimation(parent: _back, curve: Curves.easeOutCubic);
     void tick() => _dy.value = from * (1 - anim.value);
@@ -114,14 +154,10 @@ class _ImageViewState extends State<_ImageView>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     final pad = MediaQuery.paddingOf(context);
+    final natural = _natural;
     final image = Image(
-      image: pixivImage(
-        widget.url,
-        logicalWidth: math.max(size.width, size.height),
-        dpr: dpr,
-      ),
+      image: _provider,
       fit: BoxFit.contain,
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
@@ -183,19 +219,28 @@ class _ImageViewState extends State<_ImageView>
               ],
             );
           },
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _close,
-            onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
-            onDoubleTap: _toggleZoom,
-            onVerticalDragUpdate: _zoomed ? null : _dragUpdate,
-            onVerticalDragEnd: _zoomed ? null : _dragEnd,
-            child: InteractiveViewer(
-              transformationController: _zoom,
-              minScale: 1,
-              maxScale: 5,
-              panEnabled: _zoomed,
-              child: SizedBox.expand(child: image),
+          child: PinchDetector(
+            pan: _zoomed,
+            onStart: _pinchStart,
+            onUpdate: (u) => _view.currentState?.pinchUpdate(u),
+            onEnd: _pinchEnd,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _close,
+              onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
+              onDoubleTap: () => _view.currentState?.toggle(_doubleTapAt),
+              onVerticalDragUpdate: _zoomed ? null : _dragUpdate,
+              onVerticalDragEnd: _zoomed ? null : _dragEnd,
+              child: ZoomView(
+                key: _view,
+                controller: _zoom,
+                viewport: size,
+                content: natural == null
+                    ? size
+                    : applyBoxFit(BoxFit.contain, natural, size).destination,
+                maxScale: 5,
+                child: SizedBox.expand(child: image),
+              ),
             ),
           ),
         ),

@@ -5,11 +5,17 @@ import 'dart:isolate';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app/physics.dart';
+import '../app/routes.dart';
 import '../app/theme.dart';
 import '../image/pixiv_image.dart';
+import '../novel/offline.dart';
+import '../novel/offline_page.dart';
+import '../state/backup.dart';
+import '../state/blocked.dart';
 import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
@@ -19,6 +25,8 @@ import '../update/update_check.dart';
 import '../update/update_sheet.dart';
 import '../widgets/action_menu.dart';
 import '../widgets/toast.dart';
+import 'blocked_page.dart';
+import 'settings_ui.dart';
 import 'ui.dart';
 import '../l10n/l10n.dart';
 
@@ -86,6 +94,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     Session.instance.addListener(_changed);
+    Blocked.instance.addListener(_changed);
+    OfflineNovels.instance.addListener(_changed);
     History.instance.items.addListener(_changed);
     Settings.instance.themeMode.addListener(_changed);
     Settings.instance.accent.addListener(_changed);
@@ -101,6 +111,8 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void dispose() {
     Session.instance.removeListener(_changed);
+    Blocked.instance.removeListener(_changed);
+    OfflineNovels.instance.removeListener(_changed);
     History.instance.items.removeListener(_changed);
     Settings.instance.themeMode.removeListener(_changed);
     Settings.instance.accent.removeListener(_changed);
@@ -231,6 +243,54 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _backUp() async {
+    try {
+      final bytes = await Backup.export();
+      final saved = await FilePicker.saveFile(
+        fileName: Backup.fileName(DateTime.now()),
+        bytes: bytes,
+        mimeType: 'application/json',
+      );
+      if (saved != null) showToast(l10n.backupDone);
+    } catch (e) {
+      debugPrint('backup: $e');
+      showToast(l10n.backupFailed);
+    }
+  }
+
+  Future<void> _restore() async {
+    final Map<String, Object> data;
+    try {
+      final file = await FilePicker.pickFile();
+      if (file == null) return;
+      data = Backup.read(await file.readAsBytes());
+    } on BadBackup catch (e) {
+      showToast(e.tooNew ? l10n.backupTooNew : l10n.backupInvalid);
+      return;
+    } catch (e) {
+      debugPrint('restore: $e');
+      showToast(l10n.restoreFailed);
+      return;
+    }
+    if (!mounted) return;
+    showActionMenu(
+      context,
+      title: l10n.restoreConfirm,
+      items: [
+        ActionItem(l10n.restore, () async {
+          try {
+            await Backup.restore(data);
+            showToast(l10n.restoreDone);
+          } catch (e) {
+            debugPrint('restore: $e');
+            showToast(l10n.restoreFailed);
+          }
+          if (mounted) setState(() {});
+        }, destructive: true),
+      ],
+    );
+  }
+
   void _pickLanguage() {
     final current = Settings.instance.language.value;
     showActionMenu(
@@ -291,10 +351,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 physics: pixAlwaysScroll,
                 padding: EdgeInsets.fromLTRB(0, 8, 0, bottom + 24),
                 children: [
-                  _Group(
+                  SettingsGroup(
                     title: l10n.appearance,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.theme,
                         trailing: _ThemePicker(
                           value: Settings.instance.themeMode.value,
@@ -307,14 +367,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         onChanged: (c) => Settings.instance.accent.value = c,
                         onCustom: _customAccent,
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.language,
                         value:
                             Settings.instance.language.value.nativeName ??
                             l10n.languageSystem,
                         onTap: _pickLanguage,
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.hideBarsOnScroll,
                         chevron: false,
                         onTap: () => Settings.instance.hideBarsOnScroll.value =
@@ -331,11 +391,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.browsing,
                     footer: '${l10n.hideAiNote}\n${l10n.hideUnavailableNote}',
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.hideAi,
                         chevron: false,
                         onTap: () => Settings.instance.hideAi.value =
@@ -350,7 +410,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.hideUnavailable,
                         chevron: false,
                         onTap: () => Settings.instance.hideUnavailable.value =
@@ -365,20 +425,28 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                       ),
+                      SettingsRow(
+                        label: l10n.blockManage,
+                        value: Blocked.instance.count == 0
+                            ? l10n.none
+                            : l10n.itemsCount(Blocked.instance.count),
+                        onTap: () =>
+                            pushPage<void>(context, (_) => const BlockedPage()),
+                      ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.playback,
                     footer: l10n.playbackNote,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.playerInterval,
                         value: l10n.seconds(
                           Settings.instance.playerInterval.value,
                         ),
                         onTap: _pickPlayerInterval,
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.playerWaitForLoad,
                         chevron: false,
                         onTap: () => Settings.instance.playerWaitForLoad.value =
@@ -395,11 +463,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.illustCards,
                     footer: l10n.illustCardsNote,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.cardText,
                         trailing: _CardTextPicker(
                           value: Settings.instance.illustCardText.value,
@@ -409,11 +477,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.ratingBadges,
                     footer: l10n.ratingBadgesNote,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.illusts,
                         trailing: _BadgePicker(
                           value: Settings.instance.illustR18Badge.value,
@@ -421,7 +489,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               Settings.instance.illustR18Badge.value = b,
                         ),
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.novels,
                         trailing: _BadgePicker(
                           value: Settings.instance.novelR18Badge.value,
@@ -431,11 +499,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.network,
                     footer: l10n.directNote,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.directConnect,
                         chevron: false,
                         onTap: () => Settings.instance.directConnect.value =
@@ -452,10 +520,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.storage,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: l10n.clearImageCache,
                         value: _clearing
                             ? l10n.clearing
@@ -464,27 +532,45 @@ class _SettingsPageState extends State<SettingsPage> {
                                   : formatBytes(_cacheBytes!)),
                         onTap: _clearCache,
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.cacheLimit,
                         value: formatLimit(
                           Settings.instance.cacheLimitMB.value,
                         ),
                         onTap: _pickCacheLimit,
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.clearHistory,
                         value: historyCount == 0
                             ? l10n.none
                             : l10n.itemsCount(historyCount),
                         onTap: _clearHistory,
                       ),
+                      SettingsRow(
+                        label: l10n.offlineNovels,
+                        value: OfflineNovels.instance.shelves.isEmpty
+                            ? l10n.none
+                            : l10n.itemsCount(
+                                OfflineNovels.instance.shelves.length,
+                              ),
+                        onTap: () =>
+                            pushPage<void>(context, (_) => const OfflinePage()),
+                      ),
+                    ],
+                  ),
+                  SettingsGroup(
+                    title: l10n.backupAndRestore,
+                    footer: l10n.backupNote,
+                    children: [
+                      SettingsRow(label: l10n.backUp, onTap: _backUp),
+                      SettingsRow(label: l10n.restoreBackup, onTap: _restore),
                     ],
                   ),
                   if (account != null)
-                    _Group(
+                    SettingsGroup(
                       title: l10n.account,
                       children: [
-                        _Row(
+                        SettingsRow(
                           label: account.name.isEmpty
                               ? l10n.pixivAccount
                               : account.name,
@@ -492,7 +578,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ? null
                               : '@${account.account}',
                         ),
-                        _Row(
+                        SettingsRow(
                           label: l10n.logout,
                           labelColor: const Color(0xFFE5484D),
                           onTap: _signOut,
@@ -500,26 +586,26 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                     ),
-                  _Group(
+                  SettingsGroup(
                     title: l10n.about,
                     children: [
-                      _Row(
+                      SettingsRow(
                         label: 'PixNote',
                         value: l10n.versionLabel(appVersion),
                       ),
-                      _Row(label: l10n.unofficialClient, labelLevel: 2),
+                      SettingsRow(label: l10n.unofficialClient, labelLevel: 2),
                       ListenableBuilder(
                         listenable: Listenable.merge([
                           UpdateChecker.instance,
                           ApkUpdater.instance,
                         ]),
-                        builder: (context, _) => _Row(
+                        builder: (context, _) => SettingsRow(
                           label: l10n.checkForUpdates,
                           value: _updateLabel(UpdateChecker.instance),
                           onTap: _checkUpdate,
                         ),
                       ),
-                      _Row(
+                      SettingsRow(
                         label: l10n.autoCheckUpdates,
                         chevron: false,
                         onTap: () => Settings.instance.autoCheckUpdates.value =
@@ -539,149 +625,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Rounded white group with a small grey title above it.
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.children, this.footer});
-  final String title;
-  final List<Widget> children;
-
-  /// Small grey note under the group.
-  final String? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Sizes.pageMargin,
-            12,
-            Sizes.pageMargin,
-            4,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 6),
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Palette.text(context, 2),
-                  ),
-                ),
-              ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(Sizes.radius),
-                child: ColoredBox(
-                  color: Palette.card(context),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < children.length; i++) ...[
-                        if (i > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 16),
-                            child: Container(
-                              height: 0.5,
-                              color: Palette.divider(context),
-                            ),
-                          ),
-                        children[i],
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              if (footer != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                  child: Text(
-                    footer!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: Palette.text(context, 2),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.label,
-    this.value,
-    this.trailing,
-    this.onTap,
-    this.labelColor,
-    this.labelLevel = 0,
-    this.chevron = true,
-  });
-
-  final String label;
-  final String? value;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final Color? labelColor;
-  final int labelLevel;
-  final bool chevron;
-
-  @override
-  Widget build(BuildContext context) {
-    return PressableRow(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: labelColor ?? Palette.text(context, labelLevel),
-                ),
-              ),
-            ),
-            if (value != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  value!,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Palette.text(context, 2),
-                    fontFeatures: tabular,
-                  ),
-                ),
-              ),
-            ?trailing,
-            if (onTap != null && chevron)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 14,
-                  color: Palette.text(context, 3),
-                ),
-              ),
           ],
         ),
       ),

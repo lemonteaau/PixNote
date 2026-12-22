@@ -334,6 +334,26 @@ class AppApiSource implements PixivSource {
         });
 
   @override
+  Future<IllustSeriesPage> illustSeries(int seriesId, {String? next}) async {
+    final j = await _get(
+      next ?? '/v1/illust/series',
+      next == null
+          ? {'illust_series_id': seriesId, 'filter': 'for_android'}
+          : null,
+    );
+    return IllustSeriesPage.fromAppJson(j);
+  }
+
+  @override
+  Future<SeriesNeighbours> seriesNeighbours(int illustId) async =>
+      SeriesNeighbours.fromAppJson(
+        await _get('/v1/illust-series/illust', {
+          'illust_id': illustId,
+          'filter': 'for_android',
+        }),
+      );
+
+  @override
   Future<Novel> novelDetail(int id) async {
     final j = await _get('/v2/novel/detail', {'novel_id': id});
     return Novel.fromJson(j['novel'] as Map<String, dynamic>);
@@ -387,20 +407,27 @@ class AppApiSource implements PixivSource {
   );
 
   @override
-  Future<PageOf<Illust>> userBookmarks(int id, {String? next}) => next != null
+  Future<PageOf<Illust>> userBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  }) => next != null
       ? _illustPage(next)
       : _illustPage('/v1/user/bookmarks/illust', {
           'user_id': id,
-          'restrict': 'public',
+          'restrict': public ? 'public' : 'private',
         });
 
   @override
-  Future<PageOf<Novel>> userNovelBookmarks(int id, {String? next}) =>
-      next != null
+  Future<PageOf<Novel>> userNovelBookmarks(
+    int id, {
+    String? next,
+    bool public = true,
+  }) => next != null
       ? _novelPage(next)
       : _novelPage('/v1/user/bookmarks/novel', {
           'user_id': id,
-          'restrict': 'public',
+          'restrict': public ? 'public' : 'private',
         });
 
   Future<PageOf<Comment>> _comments(

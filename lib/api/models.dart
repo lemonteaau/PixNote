@@ -202,6 +202,8 @@ class Illust {
     int? totalComments,
     bool? isComplete,
     DateTime? createDate,
+    int? seriesId,
+    String? seriesTitle,
   }) => Illust(
     id: id,
     title: title,
@@ -220,8 +222,8 @@ class Illust {
     isBookmarked: isBookmarked ?? this.isBookmarked,
     isAi: isAi,
     xRestrict: xRestrict,
-    seriesId: seriesId,
-    seriesTitle: seriesTitle,
+    seriesId: seriesId ?? this.seriesId,
+    seriesTitle: seriesTitle ?? this.seriesTitle,
     isVisible: isVisible,
     isComplete: isComplete ?? this.isComplete,
   );
@@ -558,6 +560,105 @@ class PageOf<T> {
   final String? next;
 
   const PageOf(this.items, [this.next]);
+}
+
+/// A manga series as Pixiv describes it.
+class IllustSeries {
+  const IllustSeries({
+    required this.id,
+    this.title = '',
+    this.caption = '',
+    this.cover = '',
+    this.total = 0,
+    this.author,
+  });
+
+  final int id;
+  final String title;
+  final String caption;
+  final String cover;
+
+  /// How many episodes it has.
+  final int total;
+  final Author? author;
+
+  factory IllustSeries.fromAppJson(Map j) {
+    final user = j['user'];
+    return IllustSeries(
+      id: _int(j['id']),
+      title: j['title'] as String? ?? '',
+      caption: j['caption'] as String? ?? '',
+      cover: (j['cover_image_urls'] as Map?)?['medium'] as String? ?? '',
+      total: _int(j['series_work_count']),
+      author: user is Map<String, dynamic> ? Author.fromJson(user) : null,
+    );
+  }
+}
+
+/// One page of a series' episodes, newest first.
+class IllustSeriesPage {
+  const IllustSeriesPage({
+    required this.series,
+    required this.items,
+    this.orders,
+    this.first,
+    this.next,
+  });
+
+  final IllustSeries series;
+  final List<Illust> items;
+
+  /// Which episode each of [items] is (from 1); null when Pixiv doesn't say
+  /// and the list has no gaps, so counting down from the total works.
+  final List<int>? orders;
+
+  /// Episode 1.
+  final Illust? first;
+  final String? next;
+
+  /// `/v1/illust/series`.
+  factory IllustSeriesPage.fromAppJson(Map<String, dynamic> j) {
+    final first = j['illust_series_first_illust'];
+    return IllustSeriesPage(
+      series: IllustSeries.fromAppJson(
+        j['illust_series_detail'] as Map? ?? const {},
+      ),
+      items: [
+        for (final e in (j['illusts'] as List?) ?? const [])
+          Illust.fromJson(e as Map<String, dynamic>),
+      ],
+      first: first is Map<String, dynamic> ? Illust.fromJson(first) : null,
+      next: j['next_url'] as String?,
+    );
+  }
+}
+
+/// Where a work is in its series, and the episodes either side.
+class SeriesNeighbours {
+  const SeriesNeighbours({this.order, this.total, this.prev, this.next});
+
+  /// Which episode it is, from 1.
+  final int? order;
+  final int? total;
+  final Illust? prev;
+  final Illust? next;
+
+  /// `/v1/illust-series/illust`.
+  factory SeriesNeighbours.fromAppJson(Map<String, dynamic> j) {
+    final c = j['illust_series_context'] as Map? ?? const {};
+    Illust? work(Object? w) =>
+        w is Map<String, dynamic> && w['id'] != null ? Illust.fromJson(w) : null;
+    final order = _int(c['content_order']);
+    final total = _int(
+      (j['illust_series_detail'] as Map?)?['series_work_count'],
+    );
+    return SeriesNeighbours(
+      order: order > 0 ? order : null,
+      total: total > 0 ? total : null,
+      prev: work(c['prev']),
+      next: work(c['next']),
+    );
+  }
 }
 
 /// Something a feed can show: an illust/manga or a novel.

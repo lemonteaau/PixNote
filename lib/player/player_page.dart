@@ -21,6 +21,8 @@ import '../feed/feed.dart';
 import '../feed/work_menu.dart';
 import '../image/pixiv_image.dart';
 import '../l10n/l10n.dart';
+import '../save/save.dart';
+import '../save/save_sheet.dart';
 import '../state/bookmarks.dart';
 import '../state/history.dart';
 import '../state/session.dart';
@@ -724,6 +726,17 @@ class PlayerPageState extends State<PlayerPage>
           l10n.viewAuthor(illust.author.name),
           () => openAuthor(illust.author),
           icon: Icons.person_outline_rounded,
+        ),
+        ...saveItems(
+          context,
+          illust,
+          page: shown?.page,
+          onPick: () => then = () => showSaveSheet(context, illust),
+        ),
+        ActionItem(
+          l10n.share,
+          () => shareWork(context, IllustWork(illust)),
+          icon: Icons.ios_share_rounded,
         ),
         ActionItem(
           l10n.copyLink,
