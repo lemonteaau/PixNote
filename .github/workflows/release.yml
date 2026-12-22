@@ -24,7 +24,7 @@ permissions:
   contents: write
 
 env:
-  FLUTTER_VERSION: 3.47.7
+  FLUTTER_VERSION: 3.50.3
   TAG: ${{ inputs.tag || github.ref_name }}
   # SHA-256 of the release key's certificate (CN=PixNote, alias pixnote).
   APK_CERT_SHA256: 3dfed8bc9671530c4042065dcd79b23207bbb97b1cdd752a8e83b36c777165a9
