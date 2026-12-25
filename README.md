@@ -119,7 +119,7 @@ PixNote 把 Pixiv 做成双列瀑布的信息流：卡片飞进详情，整页�
 | iOS / iPadOS | `PixNote-x.y.z-ios.ipa` | 未签名，用 SideStore、AltStore、Feather 等工具自签安装 |
 | Android | `PixNote-x.y.z-android.apk` | arm64 / armv7 / x86_64 通用包 |
 | macOS | `PixNote-x.y.z-macos.zip` | Apple 芯片和 Intel 通用；未经 Apple 公证，第一次打开被拦时到「系统设置 → 隐私与安全性」点「仍要打开」 |
-| Linux | `PixNote-x.y.z-linux-x64.tar.gz` | x86_64，解压后运行里面的 `pixnote`；系统需要有 GTK 3、WebKitGTK 4.1（`libwebkit2gtk-4.1-0`）和 libsecret |
+| Linux | `PixNote-x.y.z-linux-x64.tar.gz` | x86_64，解压后运行里面的 `pixnote`；运行一次 `./install.sh` 可以把它加进应用菜单并显示图标（`--uninstall` 移除）；系统需要有 GTK 3、WebKitGTK 4.1（`libwebkit2gtk-4.1-0`）和 libsecret |
 | Windows | — | 暂时请从源码构建 |
 
 ## 登录

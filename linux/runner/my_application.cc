@@ -19,6 +19,34 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Gives every window the app icon, from data/icons next to the executable.
+// X11 desktops show it; Wayland ones take the icon from the .desktop file that
+// install.sh adds.
+static void set_default_icon() {
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  if (executable == nullptr) {
+    return;
+  }
+  g_autofree gchar* directory = g_path_get_dirname(executable);
+  const int sizes[] = {16, 24, 32, 48, 64, 128, 256};
+  GList* icons = nullptr;
+  for (int size : sizes) {
+    g_autofree gchar* folder = g_strdup_printf("%dx%d", size, size);
+    g_autofree gchar* path =
+        g_build_filename(directory, "data", "icons", "hicolor", folder, "apps",
+                         APPLICATION_ID ".png", nullptr);
+    g_autoptr(GError) error = nullptr;
+    GdkPixbuf* icon = gdk_pixbuf_new_from_file(path, &error);
+    if (icon == nullptr) {
+      g_warning("Failed to load the app icon: %s", error->message);
+      continue;
+    }
+    icons = g_list_append(icons, icon);
+  }
+  gtk_window_set_default_icon_list(icons);
+  g_list_free_full(icons, g_object_unref);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -103,9 +131,9 @@ static gboolean my_application_local_command_line(GApplication* application,
 static void my_application_startup(GApplication* application) {
   // MyApplication* self = MY_APPLICATION(object);
 
-  // Perform any actions required at application startup.
-
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
+
+  set_default_icon();
 }
 
 // Implements GApplication::shutdown.

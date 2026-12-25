@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PixNote
+Comment=An unofficial Pixiv client
+Comment[zh_CN]=非官方 Pixiv 客户端
+Exec="@EXEC@"
+Icon=net.lemontea.pixnote
+Terminal=false
+Categories=Graphics;Network;
+StartupWMClass=net.lemontea.pixnote

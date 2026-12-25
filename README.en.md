@@ -58,7 +58,7 @@ Get the latest build from [Releases](https://github.com/lemonteaau/PixNote/relea
 | iOS / iPadOS | `PixNote-x.y.z-ios.ipa` | Unsigned; sideload with SideStore, AltStore, Feather or similar |
 | Android | `PixNote-x.y.z-android.apk` | Universal (arm64 / armv7 / x86_64) |
 | macOS | `PixNote-x.y.z-macos.zip` | Universal (Apple silicon and Intel). Not notarized: if macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway |
-| Linux | `PixNote-x.y.z-linux-x64.tar.gz` | x86_64; unpack it and run `pixnote`. Needs GTK 3, WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`) and libsecret |
+| Linux | `PixNote-x.y.z-linux-x64.tar.gz` | x86_64; unpack it and run `pixnote`. Run `./install.sh` once to add it to your app menu with its icon (`--uninstall` removes it). Needs GTK 3, WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`) and libsecret |
 | Windows | — | Build from source for now |
 
 ## Build from source
