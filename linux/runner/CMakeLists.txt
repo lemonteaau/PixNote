@@ -24,3 +24,11 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+# Load libgcc_s before every other library. libflutter_linux_gtk.so exports part
+# of its own copy of the unwinder (_Unwind_*). When libstdc++ picks those up and
+# takes the rest from libgcc_s, no C++ exception can be caught anywhere in the
+# process: flutter_secure_storage then crashed the app at launch on systems
+# without a keyring. These flags come before all libraries on the link line.
+target_link_options(${BINARY_NAME} PRIVATE
+  "LINKER:--push-state,--no-as-needed,-lgcc_s,--pop-state")
